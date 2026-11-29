@@ -779,14 +779,14 @@ class CasaPanel extends HTMLElement {
   _echoBar() {
     const m = this._cfg.musica; if (!m.alexa) return '';
     const cands = [m.alexa_player, this._st('media_player.everywhere') ? 'media_player.everywhere' : null, m.alexa].filter((x) => x && this._st(x));
-    const id = cands.find((x) => ['playing', 'paused'].includes(this._v(x))); if (!id) return '';
-    const a = this._st(id).attributes, playing = this._v(id) === 'playing', vol = a.volume_level;
+    const id = cands.find((x) => this._v(x) === 'playing') || cands.find((x) => this._v(x) === 'paused'); if (!id) return '';
+    const a = this._st(id).attributes, playing = cands.some((x) => this._v(x) === 'playing'), vol = a.volume_level;
     return `<div class="echobar"><div class="eb-i">${ic('mdi:speaker-multiple')}</div>
       <div class="eb-t"><b>${esc(a.media_title || 'Echo')}</b><small>${esc([a.friendly_name, playing ? 'in riproduzione' : 'in pausa'].filter(Boolean).join(' · '))}</small></div><span class="sp"></span>
       <button class="cb sm" data-a="vol" data-id="${id}" data-d="-0.05">${ic('mdi:volume-minus')}</button>
       ${vol != null ? `<b class="eb-v">${fmt(vol * 100)}%</b>` : ''}
       <button class="cb sm" data-a="vol" data-id="${id}" data-d="0.05">${ic('mdi:volume-plus')}</button>
-      <button class="cb play sm" data-a="mp" data-s="${playing ? 'media_pause' : 'media_play'}" data-id="${id}">${ic(playing ? 'mdi:pause' : 'mdi:play')}</button></div>`;
+      <button class="cb play sm" data-a="mp" data-s="media_play_pause" data-id="${id}">${ic(playing ? 'mdi:pause' : 'mdi:play')}</button></div>`;
   }
   _vMusica() {
     const m = this._cfg.musica, id = this._spotifyId(), s = this._st(id);
