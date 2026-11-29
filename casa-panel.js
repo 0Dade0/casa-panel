@@ -291,7 +291,10 @@ class CasaPanel extends HTMLElement {
         const now = Date.now(); if (this._lastAx && now - this._lastAx < 8000) { this._note('Comando già inviato, attendi qualche secondo'); break; } this._lastAx = now;
         if (!this._st(ax)) { this._note(`Alexa: entità ${ax} non trovata, controlla la riga "alexa:" nella configurazione`); break; }
         h.callService('media_player', 'play_media', { entity_id: ax, media_content_type: 'custom', media_content_id: r.comando_alexa || `metti ${r.nome}` })
-          .then(() => this._note(`${r.nome}: comando inviato ad Alexa`)).catch((e) => this._note(`Alexa: ${(e && e.message) || 'errore'}`)); break; }
+          .then(() => { this._echoNow = r.nome; this._echoPlaying = true; this._note(`${r.nome}: comando inviato ad Alexa`); if (this._tab === 'musica') this._render(true); }).catch((e) => this._note(`Alexa: ${(e && e.message) || 'errore'}`)); break; }
+      case 'echo-pp': { const t = this._echoTarget(); if (!t) break; const pl = this._echoNow ? this._echoPlaying : true;
+        h.callService('media_player', pl ? 'media_pause' : 'media_play', { entity_id: t }).catch(() => {}); if (!this._echoNow) this._echoNow = 'Echo'; this._echoPlaying = !pl; this._render(true); break; }
+      case 'echo-stop': { const t = this._echoTarget(); if (t) h.callService('media_player', 'media_pause', { entity_id: t }).catch(() => {}); this._echoNow = null; this._echoPlaying = false; this._echoHideUntil = Date.now() + 60000; this._render(true); break; }
       case 'radio-min': this._dock.classList.toggle('min'); break;
       case 'radio-close': this._radio = null; this._dock.innerHTML = ''; this._dock.className = 'dock'; if (this._tab === 'musica') this._render(true); break;
       case 'vac': this._guard(() => h.callService('vacuum', d.s, { entity_id: d.id, ...(d.v != null ? JSON.parse(d.v) : {}) })); break;
@@ -776,17 +779,26 @@ class CasaPanel extends HTMLElement {
       <iframe src="${esc(r.player)}" allow="autoplay; encrypted-media" referrerpolicy="no-referrer-when-downgrade" scrolling="no"></iframe>`;
     if (this._tab === 'musica') this._render(true);
   }
+  _echoTarget() { const m = this._cfg.musica; return [m.alexa_player, this._st('media_player.everywhere') ? 'media_player.everywhere' : null, m.alexa].find((x) => x && this._st(x)); }
   _echoBar() {
     const m = this._cfg.musica; if (!m.alexa) return '';
-    const cands = [m.alexa_player, this._st('media_player.everywhere') ? 'media_player.everywhere' : null, m.alexa].filter((x) => x && this._st(x));
-    const id = cands.find((x) => this._v(x) === 'playing') || cands.find((x) => this._v(x) === 'paused'); if (!id) return '';
-    const a = this._st(id).attributes, playing = cands.some((x) => this._v(x) === 'playing'), vol = a.volume_level;
+    const amp = Object.keys(this._hass.states).filter((k) => k.startsWith('media_player.') && 'last_called' in (this._hass.states[k].attributes || {}));
+    const ampPlay = amp.filter((k) => this._v(k) === 'playing');
+    const tgt = this._echoTarget(); if (!tgt) return '';
+    // stato "ottimistico": Alexa Media Player non aggiorna bene lo stato dei gruppi multi-stanza
+    const local = this._echoNow;
+    if (!local && (!ampPlay.length || (this._echoHideUntil && Date.now() < this._echoHideUntil))) return '';
+    const playing = local ? this._echoPlaying : true;
+    const title = local || (this._st(ampPlay[0]).attributes.media_title) || 'Echo';
+    const vol = this._st(tgt).attributes.volume_level;
+    const where = tgt === 'media_player.everywhere' ? 'Everywhere' : (this._st(tgt).attributes.friendly_name || 'Echo');
     return `<div class="echobar"><div class="eb-i">${ic('mdi:speaker-multiple')}</div>
-      <div class="eb-t"><b>${esc(a.media_title || 'Echo')}</b><small>${esc([a.friendly_name, playing ? 'in riproduzione' : 'in pausa'].filter(Boolean).join(' · '))}</small></div><span class="sp"></span>
-      <button class="cb sm" data-a="vol" data-id="${id}" data-d="-0.05">${ic('mdi:volume-minus')}</button>
+      <div class="eb-t"><b>${esc(title)}</b><small>${esc(where)} · ${playing ? 'in riproduzione' : 'in pausa'}</small></div><span class="sp"></span>
+      <button class="cb sm" data-a="vol" data-id="${tgt}" data-d="-0.05">${ic('mdi:volume-minus')}</button>
       ${vol != null ? `<b class="eb-v">${fmt(vol * 100)}%</b>` : ''}
-      <button class="cb sm" data-a="vol" data-id="${id}" data-d="0.05">${ic('mdi:volume-plus')}</button>
-      <button class="cb play sm" data-a="mp" data-s="media_play_pause" data-id="${id}">${ic(playing ? 'mdi:pause' : 'mdi:play')}</button></div>`;
+      <button class="cb sm" data-a="vol" data-id="${tgt}" data-d="0.05">${ic('mdi:volume-plus')}</button>
+      <button class="cb sm" data-a="echo-stop" title="Stop">${ic('mdi:stop')}</button>
+      <button class="cb play sm" data-a="echo-pp">${ic(playing ? 'mdi:pause' : 'mdi:play')}</button></div>`;
   }
   _vMusica() {
     const m = this._cfg.musica, id = this._spotifyId(), s = this._st(id);
