@@ -4,7 +4,7 @@
  * Copiare in  homeassistant/www/casa-panel.js  (sulla scheda dell'AI Hub)
  * Risorsa:    /local/casa-panel.js?v=1   (tipo: Modulo JavaScript)
  */
-const CP_VERSION = '1.5.2';
+const CP_VERSION = '1.5.3';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -293,8 +293,9 @@ class CasaPanel extends HTMLElement {
         h.callService('media_player', 'play_media', { entity_id: ax, media_content_type: 'custom', media_content_id: r.comando_alexa || `metti ${r.nome}` })
           .then(() => { this._echoNow = r.nome; this._echoPlaying = true; this._note(`${r.nome}: comando inviato ad Alexa`); if (this._tab === 'musica') this._render(true); }).catch((e) => this._note(`Alexa: ${(e && e.message) || 'errore'}`)); break; }
       case 'echo-pp': { const t = this._echoTarget(); if (!t) break; const pl = this._echoNow ? this._echoPlaying : true;
-        h.callService('media_player', pl ? 'media_pause' : 'media_play', { entity_id: t }).catch(() => {}); if (!this._echoNow) this._echoNow = 'Echo'; this._echoPlaying = !pl; this._render(true); break; }
-      case 'echo-stop': { const t = this._echoTarget(); if (t) h.callService('media_player', 'media_pause', { entity_id: t }).catch(() => {}); this._echoNow = null; this._echoPlaying = false; this._echoHideUntil = Date.now() + 60000; this._render(true); break; }
+        if (pl) this._echoAll('media_pause'); else [...new Set([this._cfg.musica.alexa, t])].filter((x) => x && this._st(x)).forEach((x) => h.callService('media_player', 'media_play', { entity_id: x }).catch(() => {}));
+        if (!this._echoNow) this._echoNow = 'Echo'; this._echoPlaying = !pl; this._render(true); break; }
+      case 'echo-stop': { this._echoAll('media_pause'); this._echoNow = null; this._echoPlaying = false; this._echoHideUntil = Date.now() + 60000; this._render(true); break; }
       case 'radio-min': this._dock.classList.toggle('min'); break;
       case 'radio-close': this._radio = null; this._dock.innerHTML = ''; this._dock.className = 'dock'; if (this._tab === 'musica') this._render(true); break;
       case 'vac': this._guard(() => h.callService('vacuum', d.s, { entity_id: d.id, ...(d.v != null ? JSON.parse(d.v) : {}) })); break;
@@ -778,6 +779,11 @@ class CasaPanel extends HTMLElement {
     this._dock.innerHTML = `<div class="dk-h">${ic('mdi:radio')}<b>${esc(r.nome)}</b><span class="sub dk-s">sul tablet</span><span class="sp"></span><button class="dk-x" data-a="radio-min" title="Riduci">${ic('mdi:chevron-down')}</button><button class="dk-x" data-a="radio-close" title="Stop">${ic('mdi:stop')}</button></div>
       <iframe src="${esc(r.player)}" allow="autoplay; encrypted-media" referrerpolicy="no-referrer-when-downgrade" scrolling="no"></iframe>`;
     if (this._tab === 'musica') this._render(true);
+  }
+  // pausa/stop su TUTTI gli Echo di Alexa Media Player (gruppo + singoli dispositivi): il gruppo da solo spesso non risponde
+  _echoAll(svc) {
+    const ids = Object.keys(this._hass.states).filter((k) => k.startsWith('media_player.') && 'last_called' in (this._hass.states[k].attributes || {}) && this._v(k) !== 'unavailable');
+    ids.forEach((x) => this._hass.callService('media_player', svc, { entity_id: x }).catch(() => {}));
   }
   _echoTarget() { const m = this._cfg.musica; return [m.alexa_player, this._st('media_player.everywhere') ? 'media_player.everywhere' : null, m.alexa].find((x) => x && this._st(x)); }
   _echoBar() {
