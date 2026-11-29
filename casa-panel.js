@@ -4,7 +4,7 @@
  * Copiare in  homeassistant/www/casa-panel.js  (sulla scheda dell'AI Hub)
  * Risorsa:    /local/casa-panel.js?v=1   (tipo: Modulo JavaScript)
  */
-const CP_VERSION = '1.5.3';
+const CP_VERSION = '1.5.5';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -409,17 +409,42 @@ class CasaPanel extends HTMLElement {
     if (c.robot) ids.push(c.robot.entita);
     return [...new Set(ids)];
   }
+  // dispositivi non raggiungibili: quelli della dashboard + sensori "connesso" spenti + dispositivi con TUTTE le entita' non disponibili
+  _offlineNames() {
+    const names = new Set(this._configuredIds().filter((id) => !this._ok(id)).map((id) => this._name(id)));
+    Object.values(this._hass.states).forEach((x) => { if (x.entity_id.startsWith('binary_sensor.') && x.attributes.device_class === 'connectivity' && x.state === 'off' && !this._excluded(x.entity_id)) names.add(this._name(x.entity_id)); });
+    const ents = this._hass.entities || {}, devs = this._hass.devices || {}, by = {};
+    Object.values(ents).forEach((e) => { if (!e.device_id || e.hidden || e.entity_category) return; const st = this._hass.states[e.entity_id]; if (!st) return; (by[e.device_id] = by[e.device_id] || []).push(e.entity_id); });
+    Object.entries(by).forEach(([d, ids]) => {
+      if (ids.every((id) => this._excluded(id))) return;
+      if (ids.every((id) => this._v(id) === 'unavailable')) { const dv = devs[d] || {}; names.add(dv.name_by_user || dv.name || this._name(ids[0])); }
+    });
+    return [...names];
+  }
   _alerts() {
     const c = this._cfg, s = c.sicurezza, A = [];
     if (s.co_allarme && this._on(s.co_allarme)) A.push({ l: 'bad', i: 'mdi:molecule-co', t: 'ALLARME MONOSSIDO', s: 'Aerare subito e uscire di casa', id: s.co_allarme });
+    if (s.co_connesso && this._st(s.co_connesso) && this._v(s.co_connesso) === 'off') A.push({ l: 'warn', i: 'mdi:wifi-off', t: 'Sensore CO offline', s: 'Non comunica con Home Assistant', id: s.co_connesso });
+    if (s.co_fine_vita && this._on(s.co_fine_vita)) A.push({ l: 'warn', i: 'mdi:smoke-detector-alert', t: 'Sensore CO da sostituire', s: 'Fine vita del rilevatore', id: s.co_fine_vita });
     s.perdite.forEach((id) => { if (this._on(id)) A.push({ l: 'bad', i: 'mdi:water-alert', t: "Perdita d'acqua", s: this._name(id), id }); });
+    // sensori di sicurezza / problema di QUALSIASI dispositivo (non solo quelli in configurazione)
+    const covered = new Set([s.co_allarme, s.co_connesso, s.co_fine_vita, ...(s.perdite || [])].filter(Boolean));
+    const DCB = { smoke: ['mdi:smoke-detector-alert', 'Fumo rilevato'], carbon_monoxide: ['mdi:molecule-co', 'Monossido rilevato'], gas: ['mdi:gas-cylinder', 'Gas rilevato'], moisture: ['mdi:water-alert', "Perdita d'acqua"], safety: ['mdi:shield-alert-outline', 'Allarme sicurezza'] };
+    Object.values(this._hass.states).forEach((x) => {
+      const id = x.entity_id; if (!id.startsWith('binary_sensor.') || x.state !== 'on' || covered.has(id) || this._excluded(id)) return;
+      const dc = x.attributes.device_class;
+      if (DCB[dc]) A.push({ l: 'bad', i: DCB[dc][0], t: DCB[dc][1], s: this._name(id), id });
+      else if (dc === 'problem' || dc === 'tamper') A.push({ l: 'warn', i: 'mdi:alert-circle-outline', t: dc === 'tamper' ? 'Manomissione' : 'Problema dispositivo', s: this._name(id), id });
+    });
     c.stanze.forEach((r) => { const v = this._n(r.co2); if (v != null && v >= 1200) A.push({ l: v >= 2000 ? 'bad' : 'warn', i: 'mdi:molecule-co2', t: `CO₂ alta in ${r.nome}`, s: `${fmt(v)} ppm · arieggiare`, id: r.co2 }); });
     const rn = this._n(s.radon); if (rn != null && rn >= 100) A.push({ l: rn >= 300 ? 'bad' : 'warn', i: 'mdi:radioactive', t: 'Radon sopra il riferimento', s: `${fmt(rn)} Bq/m³`, id: s.radon });
     c.purificatori.forEach((p) => { const v = this._n(p.pm25); if (v != null && v >= 35) A.push({ l: 'warn', i: 'mdi:air-filter', t: `Polveri alte · ${p.nome}`, s: `PM2.5 ${fmt(v)} µg/m³`, id: p.pm25 }); });
-    const low = this._batteries().filter((b) => b.v <= c.soglia_batteria);
-    if (low.length) A.push({ l: 'info', i: 'mdi:battery-alert-variant-outline', t: `${low.length} ${low.length === 1 ? 'batteria scarica' : 'batterie scariche'}`, s: low.slice(0, 3).map((b) => `${b.name} ${fmt(b.v)}%`).join(', '), go: 'avvisi' });
-    const off = this._configuredIds().filter((id) => !this._ok(id));
-    if (off.length) A.push({ l: 'warn', i: 'mdi:lan-disconnect', t: `${off.length} ${off.length === 1 ? 'dispositivo non raggiungibile' : 'dispositivi non raggiungibili'}`, s: off.slice(0, 3).map((id) => this._name(id)).join(', '), go: 'avvisi' });
+    const sb = c.soglie_batteria || {};
+    const low = this._batteries().filter((b) => b.v <= (sb[b.id] ?? c.soglia_batteria)).map((b) => `${b.name} ${fmt(b.v)}%`);
+    Object.values(this._hass.states).forEach((x) => { if (x.entity_id.startsWith('binary_sensor.') && x.attributes.device_class === 'battery' && x.state === 'on' && !this._excluded(x.entity_id)) low.push(this._name(x.entity_id)); });
+    if (low.length) A.push({ l: 'info', i: 'mdi:battery-alert-variant-outline', t: `${low.length} ${low.length === 1 ? 'batteria scarica' : 'batterie scariche'}`, s: low.slice(0, 3).join(', '), go: 'avvisi' });
+    const offN = this._offlineNames();
+    if (offN.length) A.push({ l: 'warn', i: 'mdi:lan-disconnect', t: `${offN.length} ${offN.length === 1 ? 'dispositivo non raggiungibile' : 'dispositivi non raggiungibili'}`, s: offN.slice(0, 3).join(', '), go: 'avvisi' });
     const upd = Object.values(this._hass.states).filter((x) => x.entity_id.startsWith('update.') && x.state === 'on');
     c.elettrodomestici.forEach((a) => { const dn = !(this._n(a.potenza) > (a.soglia ?? 5)) && this._appDone(a);
       if (dn) A.push({ l: 'done', i: 'mdi:basket-check', t: `${a.nome}: ciclo finito, da scaricare`, s: dn.txt, id: a.stato }); });
