@@ -265,6 +265,8 @@ class CasaPanel extends HTMLElement {
     this._hass.callService('input_button', 'press', { entity_id: btn }).catch(() => {});
   }
 
+  _note(msg) { this.dispatchEvent(new CustomEvent('hass-notification', { detail: { message: msg }, bubbles: true, composed: true })); }
+
   /* ----- azioni ----- */
   _act(a, d) {
     const h = this._hass;
@@ -285,7 +287,11 @@ class CasaPanel extends HTMLElement {
       case 'src': this._saveSrc(d.src); h.callService('media_player', 'select_source', { entity_id: d.id, source: d.src }); break;
       case 'pl': this._playSpotify(d.uri); break;
       case 'radio': this._openRadio(+d.i); break;
-      case 'radio-alexa': { const r = this._cfg.musica.radio[+d.i]; const ax = this._cfg.musica.alexa; if (r && ax) h.callService('media_player', 'play_media', { entity_id: ax, media_content_type: 'custom', media_content_id: r.comando_alexa || `metti ${r.nome}` }); break; }
+      case 'radio-alexa': { const r = this._cfg.musica.radio[+d.i]; const ax = this._cfg.musica.alexa; if (!r || !ax) break;
+        const now = Date.now(); if (this._lastAx && now - this._lastAx < 8000) { this._note('Comando già inviato, attendi qualche secondo'); break; } this._lastAx = now;
+        if (!this._st(ax)) { this._note(`Alexa: entità ${ax} non trovata, controlla la riga "alexa:" nella configurazione`); break; }
+        h.callService('media_player', 'play_media', { entity_id: ax, media_content_type: 'custom', media_content_id: r.comando_alexa || `metti ${r.nome}` })
+          .then(() => this._note(`${r.nome}: comando inviato ad Alexa`)).catch((e) => this._note(`Alexa: ${(e && e.message) || 'errore'}`)); break; }
       case 'radio-min': this._dock.classList.toggle('min'); break;
       case 'radio-close': this._radio = null; this._dock.innerHTML = ''; this._dock.className = 'dock'; if (this._tab === 'musica') this._render(true); break;
       case 'vac': this._guard(() => h.callService('vacuum', d.s, { entity_id: d.id, ...(d.v != null ? JSON.parse(d.v) : {}) })); break;
@@ -770,6 +776,18 @@ class CasaPanel extends HTMLElement {
       <iframe src="${esc(r.player)}" allow="autoplay; encrypted-media" referrerpolicy="no-referrer-when-downgrade" scrolling="no"></iframe>`;
     if (this._tab === 'musica') this._render(true);
   }
+  _echoBar() {
+    const m = this._cfg.musica; if (!m.alexa) return '';
+    const cands = [m.alexa_player, this._st('media_player.everywhere') ? 'media_player.everywhere' : null, m.alexa].filter((x) => x && this._st(x));
+    const id = cands.find((x) => ['playing', 'paused'].includes(this._v(x))); if (!id) return '';
+    const a = this._st(id).attributes, playing = this._v(id) === 'playing', vol = a.volume_level;
+    return `<div class="echobar"><div class="eb-i">${ic('mdi:speaker-multiple')}</div>
+      <div class="eb-t"><b>${esc(a.media_title || 'Echo')}</b><small>${esc([a.friendly_name, playing ? 'in riproduzione' : 'in pausa'].filter(Boolean).join(' · '))}</small></div><span class="sp"></span>
+      <button class="cb sm" data-a="vol" data-id="${id}" data-d="-0.05">${ic('mdi:volume-minus')}</button>
+      ${vol != null ? `<b class="eb-v">${fmt(vol * 100)}%</b>` : ''}
+      <button class="cb sm" data-a="vol" data-id="${id}" data-d="0.05">${ic('mdi:volume-plus')}</button>
+      <button class="cb play sm" data-a="mp" data-s="${playing ? 'media_pause' : 'media_play'}" data-id="${id}">${ic(playing ? 'mdi:pause' : 'mdi:play')}</button></div>`;
+  }
   _vMusica() {
     const m = this._cfg.musica, id = this._spotifyId(), s = this._st(id);
     let sp;
@@ -818,7 +836,7 @@ class CasaPanel extends HTMLElement {
       <div class="mcol">${sp}</div>
       <div class="mcol">
         <div class="card"><div class="cn">${ic('mdi:playlist-music', 'xs')} Playlist</div>${pls}</div>
-        ${m.radio.length ? `<div class="card"><div class="cn">${ic('mdi:radio', 'xs')} Radio</div>${radios}</div>` : ''}
+        ${m.radio.length ? `<div class="card"><div class="cn">${ic('mdi:radio', 'xs')} Radio</div>${this._echoBar()}${radios}</div>` : ''}
       </div></div>`;
   }
 
@@ -1088,6 +1106,9 @@ ha-icon.spbig{--mdc-icon-size:72px;color:#1db954}
 .rlogo{width:54px;height:54px;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#ff5d8f,#7b2ff7);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .rlogo img{width:100%;height:100%;object-fit:cover} .rlogo ha-icon{--mdc-icon-size:30px;color:#fff}
 .rinfo b{display:block;font-size:17px} .rinfo small{color:var(--sub)}
+.echobar{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;margin-top:12px;background:rgba(29,185,84,.08);border:1px solid rgba(29,185,84,.35)}
+.eb-i ha-icon{--mdc-icon-size:26px;color:#1db954} .eb-t b{display:block;font-size:15px} .eb-t small{color:var(--sub);font-size:12px} .eb-v{font-size:13px;min-width:38px;text-align:center}
+.echobar .cb.play.sm{background:#1db954;border-color:#1db954} .echobar .cb.play.sm ha-icon{color:#06140b}
 .dock{display:none}
 .dock.on{display:block;position:fixed;right:18px;bottom:18px;width:min(420px,calc(100vw - 36px));z-index:5;border-radius:20px;overflow:hidden;
   background:linear-gradient(180deg,#1b2c49,#0f1b2f);border:1px solid rgba(79,209,232,.45);box-shadow:0 20px 60px rgba(0,0,0,.55)}
