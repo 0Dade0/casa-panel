@@ -811,8 +811,8 @@ class CasaPanel extends HTMLElement {
       const on = this._radio === i;
       return `<div class="radio ${on ? 'on' : ''}"><div class="rlogo">${r.logo ? `<img src="${esc(r.logo)}">` : ic('mdi:radio-tower')}</div>
         <div class="rinfo"><b>${esc(r.nome)}</b><small>${on ? 'In ascolto sul tablet' : esc(r.descrizione || 'Diretta')}</small></div><span class="sp"></span>
-        ${on ? `<button class="btn ghost sm" data-a="radio-close">${ic('mdi:stop')} Stop</button>` : `<button class="btn pri sm" data-a="radio" data-i="${i}">${ic('mdi:tablet')} Tablet</button>`}
-        ${m.alexa ? `<button class="btn ghost sm" data-a="radio-alexa" data-i="${i}">${ic('mdi:speaker')} Echo</button>` : ''}</div>`;
+        ${m.alexa ? (() => { const ev = /everywhere|ovunque/i.test(r.comando_alexa || ''); return `<button class="btn pri sm" data-a="radio-alexa" data-i="${i}">${ic(ev ? 'mdi:speaker-multiple' : 'mdi:speaker')} ${ev ? 'Everywhere' : 'Echo'}</button>`; })() : ''}
+        ${on ? `<button class="btn ghost sm" data-a="radio-close">${ic('mdi:stop')} Stop</button>` : `<button class="btn ${m.alexa ? 'ghost' : 'pri'} sm" data-a="radio" data-i="${i}">${ic('mdi:tablet')} Qui</button>`}</div>`;
     }).join('');
     return `<div class="g mus-g">
       <div class="mcol">${sp}</div>
