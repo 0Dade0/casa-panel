@@ -4,7 +4,7 @@
  * Copiare in  homeassistant/www/casa-panel.js  (sulla scheda dell'AI Hub)
  * Risorsa:    /local/casa-panel.js?v=1   (tipo: Modulo JavaScript)
  */
-const CP_VERSION = '1.5.0';
+const CP_VERSION = '1.5.1';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -282,7 +282,7 @@ class CasaPanel extends HTMLElement {
       case 'close': this._modal = null; this._pending = null; this._pin = ''; this._pinErr = ''; this._renderModal(); break;
       case 'mp': this._hass.callService('media_player', d.s, { entity_id: d.id, ...(d.v != null ? JSON.parse(d.v) : {}) }); break;
       case 'vol': { const st = this._st(d.id); const v = Math.min(1, Math.max(0, (st?.attributes.volume_level ?? 0.3) + Number(d.d))); h.callService('media_player', 'volume_set', { entity_id: d.id, volume_level: Math.round(v * 100) / 100 }); break; }
-      case 'src': h.callService('media_player', 'select_source', { entity_id: d.id, source: d.src }); break;
+      case 'src': this._saveSrc(d.src); h.callService('media_player', 'select_source', { entity_id: d.id, source: d.src }); break;
       case 'pl': this._playSpotify(d.uri); break;
       case 'radio': this._openRadio(+d.i); break;
       case 'radio-alexa': { const r = this._cfg.musica.radio[+d.i]; const ax = this._cfg.musica.alexa; if (r && ax) h.callService('media_player', 'play_media', { entity_id: ax, media_content_type: 'custom', media_content_id: r.comando_alexa || `metti ${r.nome}` }); break; }
@@ -744,13 +744,20 @@ class CasaPanel extends HTMLElement {
 
   /* ===== MUSICA ===== */
   _spotifyId() { return this._cfg.musica.spotify || Object.keys(this._hass.states).find((k) => k.startsWith('media_player.spotify')); }
+  _saveSrc(x) { if (!x) return; this._lastSrc = x; try { localStorage.setItem('cp_sp_src', x); } catch (e) {} }
+  _getSrc() { if (this._lastSrc) return this._lastSrc; try { return localStorage.getItem('cp_sp_src'); } catch (e) { return null; } }
   _playSpotify(uri) {
     const id = this._spotifyId(); if (!id || !uri) return;
     const type = uri.split(':')[1] || 'playlist';
-    const src = this._cfg.musica.dispositivo_predefinito;
-    const st = this._st(id);
+    const st = this._st(id); const a = (st && st.attributes) || {};
+    const list = a.source_list || [];
     const go = () => this._hass.callService('media_player', 'play_media', { entity_id: id, media_content_id: uri, media_content_type: type === 'track' ? 'music' : type });
-    if (src && st && st.attributes.source !== src && (st.attributes.source_list || []).includes(src)) this._hass.callService('media_player', 'select_source', { entity_id: id, source: src }).then(() => setTimeout(go, 1200));
+    // 1) se Spotify è già attivo su un dispositivo, suona lì
+    if (st && ['playing', 'paused'].includes(st.state) && a.source) { this._saveSrc(a.source); go(); return; }
+    // 2) altrimenti: ultimo dispositivo usato, poi quello predefinito
+    const cand = [this._getSrc(), a.source, this._cfg.musica.dispositivo_predefinito].filter((x) => x && list.includes(x));
+    const target = cand[0];
+    if (target) this._hass.callService('media_player', 'select_source', { entity_id: id, source: target }).then(() => setTimeout(go, 1500)).catch(() => go());
     else go();
   }
   _openRadio(i) {
@@ -777,6 +784,7 @@ class CasaPanel extends HTMLElement {
       const mmss = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
       const vol = a.volume_level;
       const srcs = (a.source_list || []);
+      if (a.source && ['playing', 'paused'].includes(s.state)) this._saveSrc(a.source);
       sp = `<div class="card np">
         <div class="art">${a.entity_picture && !idle ? `<img src="${esc(a.entity_picture)}">` : ic('mdi:spotify', 'spbig')}</div>
         <div class="npi">
