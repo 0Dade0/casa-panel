@@ -4,7 +4,7 @@
  * Copiare in  homeassistant/www/casa-panel.js  (sulla scheda dell'AI Hub)
  * Risorsa:    /local/casa-panel.js?v=1   (tipo: Modulo JavaScript)
  */
-const CP_VERSION = '1.5.5';
+const CP_VERSION = '1.5.6';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -443,6 +443,9 @@ class CasaPanel extends HTMLElement {
     const low = this._batteries().filter((b) => b.v <= (sb[b.id] ?? c.soglia_batteria)).map((b) => `${b.name} ${fmt(b.v)}%`);
     Object.values(this._hass.states).forEach((x) => { if (x.entity_id.startsWith('binary_sensor.') && x.attributes.device_class === 'battery' && x.state === 'on' && !this._excluded(x.entity_id)) low.push(this._name(x.entity_id)); });
     if (low.length) A.push({ l: 'info', i: 'mdi:battery-alert-variant-outline', t: `${low.length} ${low.length === 1 ? 'batteria scarica' : 'batterie scariche'}`, s: low.slice(0, 3).join(', '), go: 'avvisi' });
+    // dati fermi: dispositivi cloud che restano "disponibili" ma non aggiornano piu' il valore (config dati_fermi: {entita: ore})
+    const stale = Object.entries(c.dati_fermi || {}).map(([id, h]) => { const st = this._hass.states[id]; const t = st ? Date.parse(st.last_changed) : NaN; const ore = (Date.now() - t) / 3600000; return !isNaN(t) && ore > Number(h) ? `${this._name(id)} (${Math.floor(ore)} h)` : null; }).filter(Boolean);
+    if (stale.length) A.push({ l: 'warn', i: 'mdi:clock-alert-outline', t: stale.length === 1 ? 'Dati fermi: 1 dispositivo' : `Dati fermi: ${stale.length} dispositivi`, s: stale.slice(0, 3).join(', ') + ' · forse offline', go: 'avvisi' });
     const offN = this._offlineNames();
     if (offN.length) A.push({ l: 'warn', i: 'mdi:lan-disconnect', t: `${offN.length} ${offN.length === 1 ? 'dispositivo non raggiungibile' : 'dispositivi non raggiungibili'}`, s: offN.slice(0, 3).join(', '), go: 'avvisi' });
     const upd = Object.values(this._hass.states).filter((x) => x.entity_id.startsWith('update.') && x.state === 'on');
