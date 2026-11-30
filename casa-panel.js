@@ -4,7 +4,7 @@
  * Copiare in  homeassistant/www/casa-panel.js  (sulla scheda dell'AI Hub)
  * Risorsa:    /local/casa-panel.js?v=1   (tipo: Modulo JavaScript)
  */
-const CP_VERSION = '1.5.6';
+const CP_VERSION = '1.5.7';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -436,6 +436,10 @@ class CasaPanel extends HTMLElement {
       if (DCB[dc]) A.push({ l: 'bad', i: DCB[dc][0], t: DCB[dc][1], s: this._name(id), id });
       else if (dc === 'problem' || dc === 'tamper') A.push({ l: 'warn', i: 'mdi:alert-circle-outline', t: dc === 'tamper' ? 'Manomissione' : 'Problema dispositivo', s: this._name(id), id });
     });
+    // soglie temperatura per stanza/dispositivo (temp_max / temp_min nella config della stanza)
+    c.stanze.forEach((r) => { const t = this._n(r.temperatura); if (t == null) return;
+      if (r.temp_max != null && t > r.temp_max) A.push({ l: t > r.temp_max + 10 ? 'bad' : 'warn', i: 'mdi:thermometer-alert', t: `${r.nome} troppo calda`, s: `${fmt(t, 1)}° · soglia ${r.temp_max}°`, id: r.temperatura });
+      if (r.temp_min != null && t < r.temp_min) A.push({ l: 'warn', i: 'mdi:snowflake-alert', t: `${r.nome} troppo fredda`, s: `${fmt(t, 1)}° · soglia ${r.temp_min}°`, id: r.temperatura }); });
     c.stanze.forEach((r) => { const v = this._n(r.co2); if (v != null && v >= 1200) A.push({ l: v >= 2000 ? 'bad' : 'warn', i: 'mdi:molecule-co2', t: `CO₂ alta in ${r.nome}`, s: `${fmt(v)} ppm · arieggiare`, id: r.co2 }); });
     const rn = this._n(s.radon); if (rn != null && rn >= 100) A.push({ l: rn >= 300 ? 'bad' : 'warn', i: 'mdi:radioactive', t: 'Radon sopra il riferimento', s: `${fmt(rn)} Bq/m³`, id: s.radon });
     c.purificatori.forEach((p) => { const v = this._n(p.pm25); if (v != null && v >= 35) A.push({ l: 'warn', i: 'mdi:air-filter', t: `Polveri alte · ${p.nome}`, s: `PM2.5 ${fmt(v)} µg/m³`, id: p.pm25 }); });
