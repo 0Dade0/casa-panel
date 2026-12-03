@@ -4,7 +4,7 @@
  * Copiare in  homeassistant/www/casa-panel.js  (sulla scheda dell'AI Hub)
  * Risorsa:    /local/casa-panel.js?v=1   (tipo: Modulo JavaScript)
  */
-const CP_VERSION = '1.5.7';
+const CP_VERSION = '1.5.8';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -410,17 +410,19 @@ class CasaPanel extends HTMLElement {
     return [...new Set(ids)];
   }
   // dispositivi non raggiungibili: quelli della dashboard + sensori "connesso" spenti + dispositivi con TUTTE le entita' non disponibili
-  _offlineNames() {
-    const names = new Set(this._configuredIds().filter((id) => !this._ok(id)).map((id) => this._name(id)));
-    Object.values(this._hass.states).forEach((x) => { if (x.entity_id.startsWith('binary_sensor.') && x.attributes.device_class === 'connectivity' && x.state === 'off' && !this._excluded(x.entity_id)) names.add(this._name(x.entity_id)); });
+  _offlineItems() {
+    const out = new Map(), add = (name, id, why) => { if (!out.has(name)) out.set(name, { name, id, why }); };
+    this._configuredIds().filter((id) => !this._ok(id) && !this._excluded(id)).forEach((id) => add(this._name(id), id, this._v(id) === 'unknown' ? 'stato sconosciuto' : this._hass.states[id] ? 'non disponibile' : 'entità non trovata'));
+    Object.values(this._hass.states).forEach((x) => { if (x.entity_id.startsWith('binary_sensor.') && x.attributes.device_class === 'connectivity' && x.state === 'off' && !this._excluded(x.entity_id)) add(this._name(x.entity_id), x.entity_id, 'disconnesso'); });
     const ents = this._hass.entities || {}, devs = this._hass.devices || {}, by = {};
     Object.values(ents).forEach((e) => { if (!e.device_id || e.hidden || e.entity_category) return; const st = this._hass.states[e.entity_id]; if (!st) return; (by[e.device_id] = by[e.device_id] || []).push(e.entity_id); });
     Object.entries(by).forEach(([d, ids]) => {
       if (ids.every((id) => this._excluded(id))) return;
-      if (ids.every((id) => this._v(id) === 'unavailable')) { const dv = devs[d] || {}; names.add(dv.name_by_user || dv.name || this._name(ids[0])); }
+      if (ids.every((id) => this._v(id) === 'unavailable')) { const dv = devs[d] || {}; add(dv.name_by_user || dv.name || this._name(ids[0]), ids[0], `dispositivo offline · ${ids[0].split('.')[0]}`); }
     });
-    return [...names];
+    return [...out.values()];
   }
+  _offlineNames() { return this._offlineItems().map((o) => o.name); }
   _alerts() {
     const c = this._cfg, s = c.sicurezza, A = [];
     if (s.co_allarme && this._on(s.co_allarme)) A.push({ l: 'bad', i: 'mdi:molecule-co', t: 'ALLARME MONOSSIDO', s: 'Aerare subito e uscire di casa', id: s.co_allarme });
@@ -451,7 +453,7 @@ class CasaPanel extends HTMLElement {
     const stale = Object.entries(c.dati_fermi || {}).map(([id, h]) => { const st = this._hass.states[id]; const t = st ? Date.parse(st.last_changed) : NaN; const ore = (Date.now() - t) / 3600000; return !isNaN(t) && ore > Number(h) ? `${this._name(id)} (${Math.floor(ore)} h)` : null; }).filter(Boolean);
     if (stale.length) A.push({ l: 'warn', i: 'mdi:clock-alert-outline', t: stale.length === 1 ? 'Dati fermi: 1 dispositivo' : `Dati fermi: ${stale.length} dispositivi`, s: stale.slice(0, 3).join(', ') + ' · forse offline', go: 'avvisi' });
     const offN = this._offlineNames();
-    if (offN.length) A.push({ l: 'warn', i: 'mdi:lan-disconnect', t: `${offN.length} ${offN.length === 1 ? 'dispositivo non raggiungibile' : 'dispositivi non raggiungibili'}`, s: offN.slice(0, 3).join(', '), go: 'avvisi' });
+    if (offN.length) A.push({ l: 'warn', i: 'mdi:lan-disconnect', t: `${offN.length} ${offN.length === 1 ? 'dispositivo non raggiungibile' : 'dispositivi non raggiungibili'}`, s: offN.slice(0, 3).join(', ') + ' · elenco in Salute della casa', go: 'avvisi' });
     const upd = Object.values(this._hass.states).filter((x) => x.entity_id.startsWith('update.') && x.state === 'on');
     c.elettrodomestici.forEach((a) => { const dn = !(this._n(a.potenza) > (a.soglia ?? 5)) && this._appDone(a);
       if (dn) A.push({ l: 'done', i: 'mdi:basket-check', t: `${a.nome}: ciclo finito, da scaricare`, s: dn.txt, id: a.stato }); });
@@ -893,7 +895,7 @@ class CasaPanel extends HTMLElement {
   /* ===== AVVISI ===== */
   _vAvvisi(alerts) {
     const bats = this._batteries();
-    const off = this._configuredIds().filter((id) => !this._ok(id));
+    const offI = this._offlineItems();
     const unav = Object.values(this._hass.states).filter((s) => s.state === 'unavailable').length;
     const upd = Object.values(this._hass.states).filter((x) => x.entity_id.startsWith('update.') && x.state === 'on');
     const colB = (v) => (v <= 15 ? COL.bad : v <= 30 ? COL.warn : COL.ok);
@@ -905,8 +907,8 @@ class CasaPanel extends HTMLElement {
       <div class="card"><div class="cn">Salute della casa</div>
         <div class="kv"><span>Aggiornamenti</span><b class="${upd.length ? 'warn' : 'ok'}">${upd.length ? upd.length + ' disponibili' : 'tutto aggiornato'}</b></div>
         ${upd.map((u) => `<div class="kv sm" data-a="more" data-id="${u.entity_id}"><span>${esc(u.attributes.friendly_name)}</span><b class="sub">${esc(u.attributes.latest_version || '')}</b></div>`).join('')}
-        <div class="kv"><span>Dispositivi della dashboard non raggiungibili</span><b class="${off.length ? 'warn' : 'ok'}">${off.length}</b></div>
-        ${off.map((id) => `<div class="kv sm" data-a="more" data-id="${id}"><span>${esc(this._name(id))}</span><b class="sub">${this._v(id) === 'unavailable' ? 'non raggiungibile' : this._v(id) === 'unknown' ? 'sconosciuto' : 'non trovato'}</b></div>`).join('')}
+        <div class="kv"><span>Dispositivi non raggiungibili</span><b class="${offI.length ? 'warn' : 'ok'}">${offI.length}</b></div>
+        ${offI.map((o) => `<div class="kv sm" data-a="more" data-id="${o.id}"><span>${esc(o.name)}<br><small class="sub">${esc(o.id)}</small></span><b class="sub">${esc(o.why)}</b></div>`).join('')}
         <div class="bignum"><b>${unav}</b><span>entità non disponibili in tutto Home Assistant<br><small class="sub">molte sono normali: doppioni disattivati, dispositivi spenti</small></span></div>
         <div class="sub small">casa-panel v${CP_VERSION}</div></div>
     </div>`;
