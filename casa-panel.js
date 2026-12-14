@@ -4,7 +4,7 @@
  * Copiare in  homeassistant/www/casa-panel.js  (sulla scheda dell'AI Hub)
  * Risorsa:    /local/casa-panel.js?v=1   (tipo: Modulo JavaScript)
  */
-const CP_VERSION = '1.5.9';
+const CP_VERSION = '1.6.0';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -299,7 +299,7 @@ class CasaPanel extends HTMLElement {
       case 'echo-stop': { this._echoAll('media_pause'); this._echoNow = null; this._echoPlaying = false; this._echoHideUntil = Date.now() + 60000; this._render(true); break; }
       case 'radio-min': this._dock.classList.toggle('min'); break;
       case 'radio-close': this._radio = null; this._dock.innerHTML = ''; this._dock.className = 'dock'; if (this._tab === 'musica') this._render(true); break;
-      case 'vac': this._guard(() => h.callService('vacuum', d.s, { entity_id: d.id, ...(d.v != null ? JSON.parse(d.v) : {}) })); break;
+      case 'vac': this._guard(() => this._vacCall(d.id, d.s, d.v != null ? JSON.parse(d.v) : {})); break;
       case 'room': { const k = d.k; if (this._rooms.has(k)) this._rooms.delete(k); else this._rooms.add(k); this._render(true); break; }
       case 'passes': this._passes = this._passes === 1 ? 2 : 1; this._render(true); break;
       case 'rooms-go': { const R = this._robot(); if (!R || !this._rooms.size) break; const rooms = [...this._rooms].map((k) => R.rooms[k]).filter((x) => x != null).join(',');
@@ -317,7 +317,7 @@ class CasaPanel extends HTMLElement {
     const dom = id.split('.')[0];
     if (dom === 'cover') return this._hass.callService('cover', 'toggle', { entity_id: id });
     if (dom === 'lock') return this._hass.callService('lock', this._v(id) === 'locked' ? 'unlock' : 'lock', { entity_id: id });
-    if (dom === 'vacuum') return this._hass.callService('vacuum', this._v(id) === 'cleaning' ? 'return_to_base' : 'start', { entity_id: id });
+    if (dom === 'vacuum') return this._vacCall(id, this._v(id) === 'cleaning' ? 'return_to_base' : 'start');
     return this._hass.callService('homeassistant', 'toggle', { entity_id: id });
   }
   _guard(fn, confirm = false, label = '') {
@@ -411,6 +411,15 @@ class CasaPanel extends HTMLElement {
     return [...new Set(ids)];
   }
   // dispositivi non raggiungibili: quelli della dashboard + sensori "connesso" spenti + dispositivi con TUTTE le entita' non disponibili
+  // robot: i modelli Ecovacs recenti (es. T90) rifiutano i comandi vecchi -> con robot.comandi_v2 usa clean_V2
+  _vacCall(id, svc, extra = {}) {
+    const R = this._cfg.robot || {}, act = { start: 'start', pause: 'pause', stop: 'stop', resume: 'resume' }[svc];
+    if (R.comandi_v2 && act) {
+      const a = svc === 'start' && this._v(id) === 'paused' ? 'resume' : act;
+      return this._hass.callService('vacuum', 'send_command', { entity_id: id, command: 'clean_V2', params: a === 'start' ? { act: 'start', content: { type: 'auto' } } : { act: a } });
+    }
+    return this._hass.callService('vacuum', svc, { entity_id: id, ...extra });
+  }
   _offlineItems() {
     const out = new Map(), add = (name, id, why) => { if (!out.has(name)) out.set(name, { name, id, why }); };
     this._configuredIds().filter((id) => !this._ok(id) && !this._excluded(id)).forEach((id) => add(this._name(id), id, this._v(id) === 'unknown' ? 'stato sconosciuto' : this._hass.states[id] ? 'non disponibile' : 'entità non trovata'));
