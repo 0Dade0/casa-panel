@@ -4,8 +4,9 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Cruscotto Finanze · v48</title>
-<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.coingecko.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
+<title>Cruscotto Finanze · v49</title>
+
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
 <style>
@@ -346,7 +347,7 @@ main{overflow-x:clip}
 <div class="topbar">
 <div class="topbar-in">
 <div class="brand">
-<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v48 · Fiscale crypto</small></h1>
+<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v49 · Fiscale crypto</small></h1>
 <span class="sub" id="srcLabel">archivio locale</span>
 </div>
 <span class="filemeta" id="fileMeta"></span><span class="syncbadge hidden" id="syncBadge"></span>
@@ -535,7 +536,7 @@ main{overflow-x:clip}
 <p>Uso le entrate registrate nel cruscotto come entrate nette: non sottraggo altre tasse. Con la spunta disattivata includo tutte le entrate, anche eventuali rimborsi, trasferimenti e incassi straordinari. Con la spunta attivata includo solo i movimenti con categoria o sottocategoria identificata come stipendio (anche “salario” o “retribuzione”). Il filtro non cambia i mesi confrontati: un mese senza stipendio registrato conta come zero, senza aumentare artificialmente la media. La scelta resta salvata nel browser e nel backup JSON.</p>
 <p>Per confrontare periodi omogenei, considero gli stessi mesi presenti in tutti gli anni selezionati e ne calcolo la media mensile. Un mese è presente se contiene almeno un movimento; controlla che la registrazione sia completa. I periodi del cruscotto vanno dal 27 al 26; il periodo aperto e quelli futuri sono esclusi.</p>
 <p>Gli importi sono espressi in euro del primo anno selezionato. Divido le entrate per l’aumento composto dei prezzi NIC ISTAT tra quell’anno e l’anno osservato. L’uso delle medie annue è un’approssimazione per i periodi parziali. Gli anni senza tasso ufficiale disponibile non hanno un valore reale calcolato.</p>
-<p>Il pulsante scarica le serie NIC mensili 167_744 e 167_745 e le medie annue 167_742 e 167_747 dal servizio ufficiale ISTAT. I dati scaricati restano nel browser e nel backup JSON. Se il servizio non risponde, mantengo gli ultimi dati validi; senza aggiornamenti uso gli indici mensili incorporati fino ad agosto 2026 e le medie annue fino al 2025. Le ipotesi manuali della versione precedente non vengono usate. Avvia questa versione con “Apri_Cruscotto_v48.command” per usare il collegamento locale a ISTAT.</p>
+<p>Il pulsante scarica le serie NIC mensili 167_744 e 167_745 e le medie annue 167_742 e 167_747 dal servizio ufficiale ISTAT. I dati scaricati restano nel browser e nel backup JSON. Se il servizio non risponde, mantengo gli ultimi dati validi; senza aggiornamenti uso gli indici mensili incorporati fino ad agosto 2026 e le medie annue fino al 2025. Le ipotesi manuali della versione precedente non vengono usate. Avvia questa versione con “Apri_Cruscotto_v49.command” per usare il collegamento locale a ISTAT.</p>
 <p class="hint">Fonti: <a href="https://www.istat.it/comunicato-stampa/prezzi-al-consumo-dicembre-2021/" rel="noopener" target="_blank">ISTAT 2020–2021</a> · <a href="https://www.istat.it/comunicato-stampa/prezzi-al-consumo-dicembre-2023-2/" rel="noopener" target="_blank">2022–2023</a> · <a href="https://www.istat.it/comunicato-stampa/prezzi-al-consumo-dicembre-2025/" rel="noopener" target="_blank">2024–2025</a>.</p>
 </div></div></div>
 </section>
@@ -739,7 +740,7 @@ main{overflow-x:clip}
 </div>
 <div class="card">
 <div class="card-head"><div><h2>Salva e ripristina</h2><div class="hint">I dati vivono nel browser: salva ogni tanto</div></div></div>
-<p class="note"><b>Per riaprire il cruscotto:</b> conserva tutta la cartella e avvia sempre <b>Apri_Cruscotto_v48.command</b>, anche dopo aver riacceso il computer. <b>Scarica HTML</b> salva soltanto la pagina; il <b>backup JSON</b> salva i tuoi dati e le impostazioni. ETF e ISTAT richiedono il servizio di avvio.</p>
+<p class="note"><b>Per riaprire il cruscotto:</b> conserva tutta la cartella e avvia sempre <b>Apri_Cruscotto_v49.command</b>, anche dopo aver riacceso il computer. <b>Scarica HTML</b> salva soltanto la pagina; il <b>backup JSON</b> salva i tuoi dati e le impostazioni. ETF e ISTAT richiedono il servizio di avvio.</p>
 <p class="hintline" style="margin:0 0 14px">Il salvataggio scarica una <b>copia aggiornata del file Excel</b>: appende le righe in SPESE e GUADAGNI e le colonne mese in ASSET PATRIMONIO. Fogli, grafici e formattazione restano intatti. In Excel poi fai <b>Dati → Aggiorna tutto</b> per allineare le pivot.</p>
 <div class="rowbtns" style="margin-top:0">
 <button class="filebtn" id="dlExcel">Salva il file Excel</button>
@@ -1731,7 +1732,7 @@ function backupCartella(forza){
     .finally(function(){ bkCartBusy = false; });
 }
 function cartellaHtml(){
-  if(!servizioLocale()) return '<div class="note" style="margin-top:14px"><b>Backup automatico nella cartella</b> disponibile aprendo il cruscotto con Apri_Cruscotto_v48.command.</div>';
+  if(!servizioLocale()) return '<div class="note" style="margin-top:14px"><b>Backup automatico nella cartella</b> disponibile aprendo il cruscotto con Apri_Cruscotto_v49.command.</div>';
   return '<div class="note" style="margin-top:14px" id="bkCartBox"></div>';
 }
 function aggiornaCartella(){
@@ -1825,12 +1826,12 @@ function cambiMancanti(){
 }
 async function aggiornaCambi(manuale){
   if(fxBusy) return;
-  if(location.protocol === "file:"){ if(manuale) toast("Apri il cruscotto con Apri_Cruscotto_v48.command per scaricare i cambi"); return; }
+  if(location.protocol === "file:"){ if(manuale) toast("Apri il cruscotto con Apri_Cruscotto_v49.command per scaricare i cambi"); return; }
   fxBusy = true; fxTried = Date.now(); var owner = DB;
   try{
     var r = await fetch("/fx-history", { signal:AbortSignal.timeout(45000) });
     var j = await r.json().catch(function(){ return {}; });
-    if(r.status === 404) throw new Error("servizio della versione precedente: chiudi la finestra di avvio e riapri Apri_Cruscotto_v48.command");
+    if(r.status === 404) throw new Error("servizio della versione precedente: chiudi la finestra di avvio e riapri Apri_Cruscotto_v49.command");
     if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
     var n = Object.keys(j.rates || {}).length;
     if(n < 50) throw new Error("risposta incompleta");
@@ -2240,13 +2241,13 @@ async function refreshPrices(automatic){
   currentPricesBusy=true;currentPricesAttempt=Date.now();var btn=el('refreshPrices');btn.disabled=true;btn.textContent='Aggiorno…';var errors=[],hit=0,marketHit=0,cryptoHit=0;currentPriceErrors={};
   async function quote(symbol){
     var response=await fetch('/quote?symbol='+encodeURIComponent(symbol),{signal:AbortSignal.timeout(25000)});
-    if(response.status===404)throw new Error('Servizio precedente: chiudi la finestra di avvio con Ctrl+C e riapri Apri_Cruscotto_v48.command della nuova cartella.');
-    var data;try{data=await response.json();}catch(e){throw new Error('Il servizio prezzi non risponde correttamente. Riavvia Apri_Cruscotto_v48.command della nuova cartella.');}
+    if(response.status===404)throw new Error('Servizio precedente: chiudi la finestra di avvio con Ctrl+C e riapri Apri_Cruscotto_v49.command della nuova cartella.');
+    var data;try{data=await response.json();}catch(e){throw new Error('Il servizio prezzi non risponde correttamente. Riavvia Apri_Cruscotto_v49.command della nuova cartella.');}
     if(!response.ok)throw new Error(data.error||'Quotazione non disponibile');
     if(data.symbol!==symbol||!isNum(data.price)||data.price<=0||!isNum(data.ts)||!['EUR','USD'].includes(data.currency))throw new Error('Quotazione non valida');return data;
   }
   try{
-    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v48.command per aggiornare ETF e azioni.');
+    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v49.command per aggiornare ETF e azioni.');
     try{var fx=await quote('EURUSD=X');DB.fx={eurusd:fx.price,ts:fx.ts,src:'Yahoo Finance'};}catch(e){errors.push('Cambio non aggiornato');}
     var assets=DB.assets.filter(function(a){return a.attivo!==false&&a.tipo!=='CONTO'&&!/^(LIQUIDITA|CASH)$/.test(String(a.nome).trim().toUpperCase());});
     var others=[];
@@ -3051,7 +3052,7 @@ function paParseIstat(xml,type){
 async function paUpdateIstat(){
   if(paUpdating)return;
   if(location.origin!=='http://127.0.0.1:18743'){
-    paUpdateMessage='Per aggiornare, apri il cruscotto con “Apri_Cruscotto_v48.command”, nella stessa cartella. Il browser non consente il collegamento diretto del file HTML a ISTAT. I dati attuali sono conservati.';paUpdateStatus();return;
+    paUpdateMessage='Per aggiornare, apri il cruscotto con “Apri_Cruscotto_v49.command”, nella stessa cartella. Il browser non consente il collegamento diretto del file HTML a ISTAT. I dati attuali sono conservati.';paUpdateStatus();return;
   }
   var owner=DB;paUpdating=true;paUpdateMessage='Sto scaricando i dati ufficiali ISTAT. Può richiedere fino a quattro minuti…';paUpdateStatus();
   var controller=new AbortController(),timer=setTimeout(function(){controller.abort();},240000);
@@ -3432,7 +3433,7 @@ async function paUpdateMarkets(){
   if(paMarketBusy)return;paMarketBusy=true;paMarketMessage='Aggiornamento delle quotazioni in corso…';renderPaReturns();
   var cfg=paSettings(),o=paInvestedModel(),symbols=Array.from(new Set(Object.values(o.needed).filter(Boolean))),errors=[],count=0;cfg.marketPrices=cfg.marketPrices||{};
   try{
-    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v48.command per scaricare le quotazioni.');
+    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v49.command per scaricare le quotazioni.');
     for(var symbol of symbols){
       try{var response=await fetch('/market?symbol='+encodeURIComponent(symbol),{signal:AbortSignal.timeout(45000)}),data=await response.json();
         if(!response.ok)throw new Error(data.error||'Download non riuscito');
@@ -8214,12 +8215,12 @@ function backupAutomatico(){
 async function downloadDashboardHTML(){
   var button=el('downloadDashboard');button.disabled=true;
   try{
-    if(location.protocol==='file:')throw new Error('Apri il cruscotto con Apri_Cruscotto_v48.command per scaricare la copia HTML.');
+    if(location.protocol==='file:')throw new Error('Apri il cruscotto con Apri_Cruscotto_v49.command per scaricare la copia HTML.');
     var response=await fetch('./',{cache:'no-store',signal:AbortSignal.timeout(15000)});
     if(!response.ok)throw new Error('Download non riuscito. Riprova.');
     var source=await response.text();
-    if(!/<!doctype html/i.test(source)||!source.includes('id="downloadDashboard"'))throw new Error('La pagina ricevuta non è la dashboard aggiornata. Riavvia Apri_Cruscotto_v48.command.');
-    download('Cruscotto_Finanze_v48_'+tradeToday()+'.html',new Blob([source],{type:'text/html;charset=utf-8'}));
+    if(!/<!doctype html/i.test(source)||!source.includes('id="downloadDashboard"'))throw new Error('La pagina ricevuta non è la dashboard aggiornata. Riavvia Apri_Cruscotto_v49.command.');
+    download('Cruscotto_Finanze_v49_'+tradeToday()+'.html',new Blob([source],{type:'text/html;charset=utf-8'}));
     toast('HTML scaricato. I tuoi dati si salvano separatamente: Dati → backup JSON. Per gli aggiornamenti online conserva anche la cartella di avvio.');
   }catch(e){toast(e.message);}finally{button.disabled=false;}
 }
@@ -8250,8 +8251,12 @@ el("wipeBtn").addEventListener("click", function(){
   DB = emptyDB(); save(); tplClear(); renderAll(); toast("Archivio svuotato");
 });
 el("secAttiva").addEventListener("click", function(){ mostraLock("set"); });
-el("secCambia").addEventListener("click", function(){
-  if(!confirm("Scegli un codice nuovo. I dati verranno ricifrati.")) return;
+el("secCambia").addEventListener("click", async function(){
+  var sync = typeof syncAttiva === "function" && syncAttiva();
+  if(!confirm("Scegli un codice nuovo. I dati verranno ricifrati." + (sync ? "\n\nCon la sincronizzazione attiva: prima allineo i dati, poi li invio cifrati col codice nuovo. Su iPad e iPhone ti verrà chiesto il nuovo codice alla prossima apertura." : ""))) return;
+  if(sync && !(await syncPrimaDiCambiareCodice())) return;
+  SEC.prec = { key:SEC.key, salt:b64(SEC.salt), iter:SEC.iter };
+  SEC.cambio = true;
   SEC.key = null; SEC.attivo = false; mostraLock("set");
 });
 el("secTogli").addEventListener("click", function(){
@@ -8628,7 +8633,8 @@ function mostraLock(modo){
     '<p style="font-size:13px;color:var(--ink-2);margin:0 0 18px;line-height:1.55">' +
     (modo === "set"
       ? "I dati verranno cifrati con questo codice. Senza, in questo browser restano illeggibili — nemmeno dagli strumenti sviluppatore. <b>Se lo dimentichi non c’è recupero</b>: tieni un backup."
-      : "Inserisci il codice per decifrare i dati.") + "</p>" +
+      : (function(){ var d = null; try{ d = localStorage.getItem("cruscotto-codice-cambiato"); }catch(e){}
+          return d ? "<b>Il codice è stato cambiato su un altro dispositivo</b>: inserisci il nuovo codice." : "Inserisci il codice per decifrare i dati."; })()) + "</p>" +
     '<input type="password" id="lockPin" placeholder="codice" autocomplete="current-password" ' +
     'style="font-size:17px;padding:12px 14px;text-align:center;letter-spacing:.12em">' +
     (modo === "set" ? '<input type="password" id="lockPin2" placeholder="ripeti il codice" style="font-size:17px;padding:12px 14px;text-align:center;letter-spacing:.12em;margin-top:10px">' : "") +
@@ -8650,7 +8656,9 @@ function mostraLock(modo){
         DB.opt = DB.opt || {}; if(!DB.opt.lockMin) DB.opt.lockMin = LOCK_MIN_DEFAULT;
         return scriviCifrato().then(function(){ return riCifraModello(); });
       }).then(function(){
-        chiudiLock(); renderAll(); toast("Protezione attiva: i dati ora sono cifrati");
+        chiudiLock(); renderAll(); toast(SEC.cambio ? "Codice cambiato: dati ricifrati" : "Protezione attiva: i dati ora sono cifrati");
+        if(SEC.cambio && typeof syncDopoNuovoCodice === "function") syncDopoNuovoCodice();
+        SEC.cambio = false;
       }).catch(function(){ err("Non riesco a cifrare."); el("lockGo").disabled = false; });
       return;
     }
@@ -8664,6 +8672,7 @@ function mostraLock(modo){
         DB = o; SEC.key = k; SEC.attivo = true;
         DB.movimenti = DB.movimenti || []; DB.assets = DB.assets || [];
         DB.ril = DB.ril || {}; DB.patStorico = DB.patStorico || []; DB.fx = DB.fx || {eurusd:null,ts:null};
+        try{ localStorage.removeItem("cruscotto-codice-cambiato"); }catch(e){}
         chiudiLock(); avvioUI();
       });
     }).catch(function(){
@@ -8689,10 +8698,12 @@ function blocca(){
 function riCifraModello(){
   return tplLoadRaw().then(function(t){
     if(!t) return;
-    var buf = t.enc ? null : t.buf;
+    var pronto = t.enc ? (SEC.prec ? decifraBuf(SEC.prec.key, t.iv, t.ct).catch(function(){ return null; }) : Promise.resolve(null)) : Promise.resolve(t.buf);
+    return pronto.then(function(buf){
     if(!buf) return;
     return cifraBuf(SEC.key, buf).then(function(o){
       return tplPut({ enc:true, iv:o.iv, ct:o.ct, name:t.name, when:t.when });
+    });
     });
   }).catch(function(){});
 }
@@ -8785,7 +8796,7 @@ compattaTesti();
 el("btnBlocca").addEventListener("click", blocca);
 ["click","keydown"].forEach(function(ev){ document.addEventListener(ev, armaAutoLock, true); });
 
-/* ============ v48: Fiscale crypto (perimetro Crypto.com App + Exchange) ============
+/* ============ v49: Fiscale crypto (perimetro Crypto.com App + Exchange) ============
    Motore: FiscaleMotore (funzioni pure). File grezzi in IndexedDB "cruscotto-fiscale"; impostazioni e correzioni in DB.fiscale
    (quindi anche nel backup normale e nella cifratura). Nessun dato esce dal browser: al servizio locale vanno solo
    richieste di prezzi pubblici e, se lo chiedi, il backup fiscale nella cartella dei backup. */
@@ -9073,7 +9084,7 @@ function fzInfoFile(kind, text){
 
 /* ---------- prezzi giornalieri dal servizio locale ---------- */
 async function fzAggiornaPrezzi(assets, silenzioso){
-  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v48.command per scaricare i prezzi"); return; }
+  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v49.command per scaricare i prezzi"); return; }
   var c = fzCfg(), ok = [], ko = [];
   FZ.serie = FZ.serie || {};
   for(var i = 0; i < assets.length; i++){
@@ -9081,7 +9092,7 @@ async function fzAggiornaPrezzi(assets, silenzioso){
     var sym = c.simboli[a] || (a + "-EUR");
     try{
       var r = await fetch("/daily?symbol=" + encodeURIComponent(sym), { signal:AbortSignal.timeout(45000) }), j = await r.json().catch(function(){ return {}; });
-      if(r.status === 404) throw new Error("servizio della versione precedente: riavvia Apri_Cruscotto_v48.command");
+      if(r.status === 404) throw new Error("servizio della versione precedente: riavvia Apri_Cruscotto_v49.command");
       if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
       FZ.serie[a] = { symbol:sym, source:j.source, checkedAt:j.checkedAt, prices:j.prices }; ok.push(a);
     }catch(e){ ko.push(a + " (" + sym + "): " + e.message); }
@@ -10163,7 +10174,7 @@ async function fzRipristinaArchivio(o){
 }
 async function fzBackupJson(){ fzCfg(); return JSON.stringify({ v:"fiscale-2", creato:new Date().toISOString(), profili:fzProfili(), serie:FZ.serie || {}, files:(FZ.allFiles || []).map(function(f){ return { nome:f.nome, kind:f.kind, text:f.text, hash:f.hash, aggiunto:f.aggiunto, info:f.info, profilo:f.profilo || "p1" }; }) }); }
 async function fzBackupCartella(){
-  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v48.command per salvare nella cartella"); return; }
+  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v49.command per salvare nella cartella"); return; }
   try{ var r = await fetch("/backup-fiscale", { method:"POST", headers:{ "Content-Type":"application/json" }, body:await fzBackupJson() }), j = await r.json().catch(function(){ return {}; });
     if(!r.ok) throw new Error(j.error || ("HTTP " + r.status)); fzCfg().ultimoBackup = new Date().toISOString(); save(); toast("Backup fiscale salvato in " + j.dir); renderFiscale(); }
   catch(e){ toast("Backup fiscale non salvato: " + e.message); }
@@ -10388,7 +10399,7 @@ function fzGuida(){
 function fzBind(){
   var root = el("fzBody");
   if(el("fzProf")) el("fzProf").onchange = function(){ fzCambiaProfilo(this.value); };
-  if(el("fzProfNew")) el("fzProfNew").onclick = function(){ var n = (prompt("Nome della nuova persona (es. Enrica)") || "").trim(); if(!n) return; var id = "p" + uid(); fzProfili().elenco[id] = { nome:n, patrimonio:false, cfg:{} }; toast("Creata «" + n + "»: importa i suoi file in Fonti e backup"); fzCambiaProfilo(id); FZ.sub = "fonti"; renderFiscale(); };
+  if(el("fzProfNew")) el("fzProfNew").onclick = function(){ var n = (prompt("Nome della nuova persona") || "").trim(); if(!n) return; var id = "p" + uid(); fzProfili().elenco[id] = { nome:n, patrimonio:false, cfg:{} }; toast("Creata «" + n + "»: importa i suoi file in Fonti e backup"); fzCambiaProfilo(id); FZ.sub = "fonti"; renderFiscale(); };
   if(el("fzProfRen")) el("fzProfRen").onclick = function(){ var p = fzProfiloAttivo(), n = (prompt("Nuovo nome", p.nome) || "").trim(); if(!n) return; p.nome = n; save(); renderFiscale(); };
   if(el("fzProfDel")) el("fzProfDel").onclick = async function(){ var P = fzProfili(), p = P.elenco[P.attivo]; if(!confirm("Eliminare «" + p.nome + "» con i suoi file e impostazioni fiscali? Scarica prima un backup fiscale se ti serve.")) return;
     for(var i = 0; i < FZ.files.length; i++) await fzFileDel(FZ.files[i].id); FZ.allFiles = FZ.allFiles.filter(function(f){ return (f.profilo || "p1") !== P.attivo; });
@@ -11326,6 +11337,8 @@ async function ghScrivi(files, base, messaggio){
 async function syncBusta(tipo, testo){ var o = await cifra(SEC.key, testo); return JSON.stringify({ v:1, tipo:tipo, salt:b64(SEC.salt), iter:SEC.iter, iv:o.iv, ct:o.ct, at:new Date().toISOString(), dev:syncDev() }); }
 async function syncApri(testo){
   var b = JSON.parse(testo);
+  if((b.salt !== b64(SEC.salt) || (b.iter || 310000) !== SEC.iter) && SEC.prec && b.salt === SEC.prec.salt && (b.iter || 310000) === SEC.prec.iter)
+    return { busta:b, testo:await decifra(SEC.prec.key, b.iv, b.ct) };
   if(b.salt !== b64(SEC.salt) || (b.iter || 310000) !== SEC.iter){ var e = new Error("i dati sincronizzati usano un altro codice: blocca e sblocca con il codice attuale"); e.chiave = true; throw e; }
   return { busta:b, testo:await decifra(SEC.key, b.iv, b.ct) };
 }
@@ -11414,7 +11427,10 @@ async function syncCiclo(perche){
       /* 1. ricevo quello che è cambiato altrove */
       if(st.commit !== c.commit){
         if(st.files["db.json"] && st.files["db.json"] !== c.blobs.db){
-          var rem = await syncApri(await ghBlob(st.files["db.json"])), R = JSON.parse(rem.testo);
+          var remTesto = await ghBlob(st.files["db.json"]), rem;
+          try{ rem = await syncApri(remTesto); }
+          catch(e1){ if(!e1.chiave || !(await syncChiediCodice(JSON.parse(remTesto)))) throw e1; rem = await syncApri(remTesto); }
+          var R = JSON.parse(rem.testo);
           if(c.dirty || (!c.commit && DB && DB.movimenti && DB.movimenti.length)){
             var B = null; try{ var bt = await fzKvGet("syncBaseDb"); if(bt) B = JSON.parse((await syncApri(bt)).testo); }catch(e){}
             syncApplicaDB(syncUnisci(B, DB, R)); c = syncCfg(); c.dirty = true; esito.unito = true;
@@ -11438,16 +11454,16 @@ async function syncCiclo(perche){
       }
       /* 2. invio quello che è cambiato qui */
       var files = Object.assign({}, st.files), cambi = [], nuovaBase = null;
-      if(c.dirty || !st.files["db.json"]){ nuovaBase = await syncBusta("db", JSON.stringify(DB)); files["db.json"] = (await ghApi("POST", "/git/blobs", { content:nuovaBase, encoding:"utf-8" })).sha; cambi.push("dati"); }
+      if(c.dirty || c.rekey || !st.files["db.json"]){ nuovaBase = await syncBusta("db", JSON.stringify(DB)); files["db.json"] = (await ghApi("POST", "/git/blobs", { content:nuovaBase, encoding:"utf-8" })).sha; cambi.push("dati"); }
       await fzCaricaArchivio();
-      if((FZ.allFiles || []).length && syncFiscaleFirma() !== c.fisFp){ syncMostra("Invio i file di Fiscale crypto…"); var fz = await syncBusta("fiscale", JSON.stringify(await syncFiscaleOggetto())); files["fiscale.json"] = (await ghApi("POST", "/git/blobs", { content:fz, encoding:"utf-8" })).sha; cambi.push("Fiscale crypto"); }
+      if((FZ.allFiles || []).length && (c.rekey || syncFiscaleFirma() !== c.fisFp)){ syncMostra("Invio i file di Fiscale crypto…"); var fz = await syncBusta("fiscale", JSON.stringify(await syncFiscaleOggetto())); files["fiscale.json"] = (await ghApi("POST", "/git/blobs", { content:fz, encoding:"utf-8" })).sha; cambi.push("Fiscale crypto"); }
       var po = syncPrezziOggetto(), pf = syncPrezziFirma(po);
-      if(pf !== c.prezziFp && (Object.keys(po.serie).length || po.etf)){ files["prezzi.json"] = (await ghApi("POST", "/git/blobs", { content:await syncBusta("prezzi", JSON.stringify(po)), encoding:"utf-8" })).sha; cambi.push("prezzi"); }
+      if((c.rekey || pf !== c.prezziFp) && (Object.keys(po.serie).length || po.etf)){ files["prezzi.json"] = (await ghApi("POST", "/git/blobs", { content:await syncBusta("prezzi", JSON.stringify(po)), encoding:"utf-8" })).sha; cambi.push("prezzi"); }
       if(!cambi.length) break;
       files["LEGGIMI.md"] = files["LEGGIMI.md"] || (await ghApi("POST", "/git/blobs", { content:"Dati cifrati del Cruscotto Finanze (AES-GCM). Non modificare a mano.\n", encoding:"utf-8" })).sha;
       try{
         var nuovo = await ghScrivi(files, st.commit, "Cruscotto · " + syncDev() + " · " + cambi.join(", "));
-        c = syncCfg(); c.commit = nuovo; c.blobs = { db:files["db.json"], fiscale:files["fiscale.json"], prezzi:files["prezzi.json"] }; c.dirty = false;
+        c = syncCfg(); c.commit = nuovo; c.blobs = { db:files["db.json"], fiscale:files["fiscale.json"], prezzi:files["prezzi.json"] }; c.dirty = false; c.rekey = false;
         if(cambi.indexOf("Fiscale crypto") >= 0) c.fisFp = syncFiscaleFirma();
         if(cambi.indexOf("prezzi") >= 0) c.prezziFp = pf;
         syncSalvaCfg(c); if(nuovaBase) await fzKvPut("syncBaseDb", nuovaBase);
@@ -11478,7 +11494,8 @@ async function syncPrimaDelloSblocco(){
   var c = syncCfg(); if(c.dirty && bustaSec()) return;
   try{
     var st = await ghStato(); if(!st.files["db.json"] || st.files["db.json"] === (c.blobs || {}).db && bustaSec()) return;
-    var b = JSON.parse(await ghBlob(st.files["db.json"]));
+    var b = JSON.parse(await ghBlob(st.files["db.json"])), vecchia = bustaSec();
+    if(vecchia && vecchia.salt && vecchia.salt !== b.salt) try{ localStorage.setItem("cruscotto-codice-cambiato", "1"); }catch(e){}
     localStorage.setItem(SEC_KEY, JSON.stringify({ v:1, salt:b.salt, iter:b.iter, iv:b.iv, ct:b.ct, lockMin:(function(v){ return typeof v === "number" && v >= 0 ? v : LOCK_MIN_DEFAULT; })((bustaSec() || {}).lockMin) }));
     localStorage.removeItem(STORE_KEY);
     await fzKvPut("syncBaseDb", JSON.stringify(b));
@@ -11541,6 +11558,59 @@ function renderSyncCard(){
   };
   if(el("syNow")) el("syNow").onclick = function(){ syncCiclo("manuale"); };
   if(el("syOff")) el("syOff").onclick = function(){ var c2 = syncCfg(); c2.attivo = false; syncSalvaCfg(c2); clearInterval(SYNC.poll); SYNC.poll = null; renderSyncCard(); toast("Sincronizzazione spenta su questo dispositivo"); };
+}
+
+/* ---------- cambio del codice con la sincronizzazione attiva (v49) ----------
+   Il dispositivo che cambia il codice prima si allinea, poi ricifra e invia tutto con la chiave nuova.
+   Gli altri, alla prima sincronizzazione, chiedono il nuovo codice e uniscono le modifiche locali. */
+async function syncPrimaDiCambiareCodice(){
+  if(!syncAttiva()) return true;
+  var es = await syncCiclo("manuale");
+  if(!es || syncCfg().dirty){ toast("Prima serve una sincronizzazione riuscita: controlla la connessione e riprova"); return false; }
+  return true;
+}
+function syncDopoNuovoCodice(){
+  if(!syncAttiva()) return;
+  var c = syncCfg(); c.rekey = true; c.dirty = true; syncSalvaCfg(c);
+  setTimeout(function(){ syncCiclo("manuale").then(function(es){ if(es && es.inviati.length) toast("Nuovo codice inviato: sugli altri dispositivi ti verrà chiesto alla prossima apertura"); }); }, 300);
+}
+function syncChiediCodice(busta){
+  return new Promise(function(fine){
+    var c = syncCfg(), mio = !!c.rekey;
+    var lock = el("lock"), box = el("lockBox"), prima = box.innerHTML, eraNascosto = lock.classList.contains("hidden");
+    lock.classList.remove("hidden"); document.body.style.overflow = "hidden";
+    box.innerHTML = '<h2 style="font-size:19px;margin-bottom:6px">' + (mio ? "Serve il codice precedente" : "Il codice è stato cambiato") + '</h2>' +
+      '<p style="font-size:13px;color:var(--ink-2);margin:0 0 18px;line-height:1.55">' +
+      (mio ? "Sul repository ci sono ancora dati cifrati con il codice di prima. Inserisci il <b>codice precedente</b>: li unisco ai tuoi e li ricifro con quello nuovo."
+           : "Il codice del cruscotto è stato cambiato su «" + esc(busta.dev || "un altro dispositivo") + "». Inserisci il <b>nuovo codice</b>: le modifiche fatte qui vengono unite, non si perde niente.") + '</p>' +
+      '<input type="password" id="syCodNuovo" placeholder="' + (mio ? "codice precedente" : "nuovo codice") + '" autocomplete="current-password" style="font-size:17px;padding:12px 14px;text-align:center;letter-spacing:.12em">' +
+      '<div class="rowbtns" style="justify-content:center;gap:8px"><button class="filebtn" id="syCodOk" style="flex:1;justify-content:center">Conferma</button><button class="ghostbtn" id="syCodNo">Più tardi</button></div>' +
+      '<div class="err hidden" id="syCodErr" style="text-align:center"></div>';
+    var inp = el("syCodNuovo"); inp.focus();
+    function chiudi(ok){ box.innerHTML = prima; if(eraNascosto){ lock.classList.add("hidden"); document.body.style.overflow = ""; } fine(ok); }
+    function vai(){
+      var cod = inp.value; if(!cod) return;
+      el("syCodOk").disabled = true; el("syCodOk").textContent = "Verifico…";
+      var salt = unb64(busta.salt), iter = busta.iter || 310000;
+      derivaChiave(cod, salt, iter).then(function(k){
+        return decifra(k, busta.iv, busta.ct).then(function(){
+          if(mio){ SEC.prec = { key:k, salt:busta.salt, iter:iter }; }
+          else {
+            SEC.prec = { key:SEC.key, salt:b64(SEC.salt), iter:SEC.iter };
+            SEC.key = k; SEC.salt = salt; SEC.iter = iter;
+            try{ localStorage.removeItem("cruscotto-codice-cambiato"); }catch(e){}
+          }
+          return scriviCifrato();
+        });
+      }).then(function(){ chiudi(true); }).catch(function(){
+        var e = el("syCodErr"); e.textContent = "Codice errato."; e.classList.remove("hidden");
+        el("syCodOk").disabled = false; el("syCodOk").textContent = "Conferma"; inp.value = ""; inp.focus();
+      });
+    }
+    el("syCodOk").addEventListener("click", vai);
+    el("syCodNo").addEventListener("click", function(){ chiudi(false); });
+    inp.addEventListener("keydown", function(e){ if(e.key === "Enter") vai(); });
+  });
 }
 
 
