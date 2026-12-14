@@ -4,7 +4,7 @@
  * Copiare in  homeassistant/www/casa-panel.js  (sulla scheda dell'AI Hub)
  * Risorsa:    /local/casa-panel.js?v=1   (tipo: Modulo JavaScript)
  */
-const CP_VERSION = '1.5.8';
+const CP_VERSION = '1.5.9';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -238,11 +238,12 @@ class CasaPanel extends HTMLElement {
   /* ----- inizializzazione ----- */
   _init() {
     this._root = this.attachShadow({ mode: 'open' });
-    this._root.innerHTML = `<style>${CSS}</style><div class="wrap"><nav class="nav"></nav><main class="main"></main><div class="dock"></div><div class="modal-host"></div></div>`;
+    this._root.innerHTML = `<style>${CSS}</style><div class="wrap"><nav class="nav"></nav><main class="main"></main><div class="xframe"></div><div class="dock"></div><div class="modal-host"></div></div>`;
     this._nav = this._root.querySelector('.nav');
     this._main = this._root.querySelector('.main');
     this._mh = this._root.querySelector('.modal-host');
     this._dock = this._root.querySelector('.dock');
+    this._xf = this._root.querySelector('.xframe');   // pagina esterna (tab Crypto): resta caricata anche cambiando tab
     this._wrap = this._root.querySelector('.wrap');
     this._onResize = () => { this._fitKey = ''; this._render(true); };
     window.addEventListener('resize', this._onResize);
@@ -476,14 +477,23 @@ class CasaPanel extends HTMLElement {
     const tabs = [
       ['casa', 'mdi:home-outline', 'Casa'], ['clima', 'mdi:thermometer', 'Clima'], ['energia', 'mdi:lightning-bolt-outline', 'Energia'],
       ['telecamere', 'mdi:cctv', 'Telecamere'], ['aria', 'mdi:air-purifier', 'Purificatori'], ...(this._cfg.robot ? [['robot', 'mdi:robot-vacuum', 'Robot']] : []), ['musica', 'mdi:music', 'Musica'], ['comandi', 'mdi:gesture-tap-button', 'Comandi'],
+      ...(this._cfg.crypto_url ? [['crypto', 'mdi:chart-line', 'Crypto']] : []),
     ];
     const lockIc = this._cfg.blocco ? (this._locked() ? 'mdi:lock-outline' : 'mdi:lock-open-variant-outline') : null;
     this._nav.innerHTML = tabs.map(([id, i, l]) => `<button class="tb ${this._tab === id ? 'on' : ''}" data-a="tab" data-t="${id}">${ic(i)}<span>${l}</span></button>`).join('')
       + `<span class="sp"></span>`
       + (lockIc ? `<button class="tb ico ${this._locked() ? '' : 'unl'}" data-a="${this._locked() ? 'unlock' : 'lock'}" title="${this._locked() ? 'Sblocca' : 'Blocca ora'}">${ic(lockIc)}</button>` : '')
       + `<button class="tb ico ${this._tab === 'avvisi' ? 'on' : ''}" data-a="tab" data-t="avvisi">${ic('mdi:bell-outline')}${alerts.length ? `<b class="badge ${alerts[0].l}">${alerts.length}</b>` : ''}</button>`;
-    const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi }[this._tab] || this._vCasa;
+    const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi, crypto: () => '' }[this._tab] || this._vCasa;
     this._main.innerHTML = `<section class="view v-${this._tab}">${fn.call(this, alerts)}</section>`;
+    // tab Crypto: iframe creato una sola volta (i render periodici non lo ricaricano)
+    const xOn = this._tab === 'crypto' && !!this._cfg.crypto_url;
+    if (xOn && this._xf.dataset.src !== this._cfg.crypto_url) {
+      this._xf.innerHTML = `<iframe src="${esc(this._cfg.crypto_url)}" referrerpolicy="no-referrer" allow="clipboard-write"></iframe>`;
+      this._xf.dataset.src = this._cfg.crypto_url;
+    }
+    this._xf.style.display = xOn ? 'block' : 'none';
+    this._main.style.display = xOn ? 'none' : '';
     this._fit();
   }
 
@@ -1162,6 +1172,8 @@ ha-icon.spbig{--mdc-icon-size:72px;color:#1db954}
 .eb-i ha-icon{--mdc-icon-size:26px;color:#1db954} .eb-t b{display:block;font-size:15px} .eb-t small{color:var(--sub);font-size:12px} .eb-v{font-size:13px;min-width:38px;text-align:center}
 .echobar .cb.play.sm{background:#1db954;border-color:#1db954} .echobar .cb.play.sm ha-icon{color:#06140b}
 .dock{display:none}
+.xframe{display:none;flex:1;min-height:0;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#0f1117}
+.xframe iframe{display:block;width:100%;height:100%;border:0}
 .dock.on{display:block;position:fixed;right:18px;bottom:18px;width:min(420px,calc(100vw - 36px));z-index:5;border-radius:20px;overflow:hidden;
   background:linear-gradient(180deg,#1b2c49,#0f1b2f);border:1px solid rgba(79,209,232,.45);box-shadow:0 20px 60px rgba(0,0,0,.55)}
 .dk-h{display:flex;align-items:center;gap:8px;padding:10px 12px 8px 16px;font-size:14px} .dk-h ha-icon{color:var(--acc)}
