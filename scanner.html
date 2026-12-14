@@ -329,7 +329,9 @@ function analyse(sym, name, bars, nowMs, pairs, keepBars = 160) {
 // ======================= impostazioni (salvate nel browser)
 const LS = { get(k, d) { try { const v = localStorage.getItem('bullcdc_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem('bullcdc_' + k, JSON.stringify(v)); } catch (e) {} } };
-const cfg = { n: LS.get('n', 100), v: LS.get('v', 10), btc: LS.get('btc', true), auto: LS.get('auto', false), ntfy: LS.get('ntfy', ''), nPrev: LS.get('nPrev', true), nNear: LS.get('nNear', false), nNearE: LS.get('nNearE', false), nRisk: LS.get('nRisk', true), vol: LS.get('vol', 2000), sp: LS.get('sp', 0.5), wr: LS.get('wr', 0) };
+// impostazioni concordate (versione 2): applicate una volta anche dove c'erano valori salvati
+if (LS.get('cfgver', 0) < 2) { LS.set('vol', 5000); LS.set('wr', 45); LS.set('btc', true); LS.set('auto', true); LS.set('cfgver', 2); }
+const cfg = { n: LS.get('n', 100), v: LS.get('v', 10), btc: LS.get('btc', true), auto: LS.get('auto', true), ntfy: LS.get('ntfy', ''), nPrev: LS.get('nPrev', true), nNear: LS.get('nNear', false), nNearE: LS.get('nNearE', false), nRisk: LS.get('nRisk', true), vol: LS.get('vol', 5000), sp: LS.get('sp', 0.5), wr: LS.get('wr', 45) };
 const WR_MIN_N = 4;   // trade chiusi minimi per giudicare una coin
 const qual = r => !cfg.wr || (r.ts.n >= WR_MIN_N && r.ts.winPct >= cfg.wr);
 const $ = id => document.getElementById(id);
