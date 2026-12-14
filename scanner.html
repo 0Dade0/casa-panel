@@ -1,0 +1,593 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scanner Crypto.com · strategia CRO</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#0f1117;--card:#161a23;--line:#262b36;--mut:#8b93a1;--txt:#e5e7eb;--g:#22c55e;--r:#ef4444;--b:#38bdf8;--y:#facc15;--o:#f97316}
+*{box-sizing:border-box}body{font-family:-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--txt);margin:0;padding:20px 24px;max-width:1280px}
+h1{font-size:21px;margin:0 0 10px}h2{font-size:16px;margin:28px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0;font-size:14px;line-height:1.5}
+.mut{color:var(--mut);font-size:12.5px}.pos{color:var(--g)}.neg{color:var(--r)}
+.nav a{color:#93c5fd;margin-right:14px;font-size:13.5px;text-decoration:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(580px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hd b{font-size:17px}.hd a{color:#93c5fd;font-size:12.5px;text-decoration:none;margin-left:auto}
+.tag{padding:2px 8px;border-radius:6px;font-weight:600;font-size:12px;white-space:nowrap}
+.t-BUY{background:#14532d;color:#86efac}.t-EARLY{background:#0c4a6e;color:#7dd3fc}.t-SELL,.t-EARLY_EXIT{background:#7f1d1d;color:#fca5a5}
+.t-TP{background:#713f12;color:#fde68a}.t-IN{background:#14532d;color:#86efac}.t-TR{background:#0c4a6e;color:#7dd3fc}.t-FUORI{background:#262b36;color:#cbd5e1}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 12px;margin:10px 0;font-size:13px}.kv div span{display:block;color:var(--mut);font-size:11.5px}
+.chart{height:300px;margin-top:6px}
+.tabs{display:flex;gap:6px;margin:10px 0 2px}.tabs button{background:var(--card);color:var(--mut);border:1px solid var(--line);border-radius:9px 9px 0 0;padding:8px 20px;font-size:14px;font-weight:600;cursor:pointer}
+.tabs button.on{background:#1e293b;color:var(--txt);border-color:#334155}
+.cronow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}.cronow div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--mut)}
+.cronow b{display:block;font-size:20px;color:var(--txt);margin-top:3px}.big .chart{height:440px}
+@media(max-width:700px){.cronow{grid-template-columns:repeat(2,1fr)}}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}.lv div{border-radius:9px;padding:8px 10px;font-size:13px;border:1px solid var(--line)}
+.lv b{display:block;font-size:17px;margin-top:2px}.lv small{color:var(--mut);font-size:11.5px}.lv .in{background:#0f2a1a;border-color:#14532d}.lv .sl{background:#2a1212;border-color:#7f1d1d}
+.lv .tp{background:#2a230c;border-color:#713f12}.lv .na{opacity:.45}.hist{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.6}
+.tr{max-height:250px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:9px}.tr table{font-size:12.5px}.tr td,.tr th{padding:4px 7px;white-space:nowrap}.tr th{position:sticky;top:0;background:var(--card);cursor:default}
+.trs{font-size:12.5px;margin-top:10px}.trs b{font-size:13px}.chip{display:inline-block;border-radius:5px;padding:0 5px;margin-right:3px;font-size:12px}.chip.pos{background:#0f2a1a}.chip.neg{background:#2a1212}
+.legend{font-size:11.5px;color:var(--mut);margin-top:4px}.legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin:0 4px 0 10px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);cursor:pointer;user-select:none}
+td a{color:#93c5fd;cursor:pointer}#modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:20px}
+#modal .card{width:min(900px,100%);max-height:95vh;overflow:auto}#modal .x{float:right;cursor:pointer;font-size:20px;color:var(--mut)}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.kv{grid-template-columns:repeat(2,1fr)}body{padding:12px}}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0 4px;font-size:13px}
+.bar button{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:9px 18px;font-size:15px;font-weight:600;cursor:pointer}.bar button:disabled{background:#334155;cursor:wait}
+.bar input[type=number]{width:62px}.bar input[type=text]{width:150px}.bar input{background:#0f1117;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
+.bar label{color:var(--mut);display:flex;align-items:center;gap:5px}#prog{flex:1;min-width:180px;color:var(--mut)}#pbar{height:4px;background:#2563eb;width:0;border-radius:2px;transition:width .2s}
+</style></head><body>
+<h1>Scanner settimanale · strategia CRO n.8 + breakout anticipato · Crypto.com Exchange</h1>
+<div class="bar"><button id="go" onclick="refresh()">↻ Aggiorna</button>
+<label>Coin <input type="number" id="cfgN" min="10" max="400" step="10"></label>
+<label>Vicine entro <input type="number" id="cfgV" min="1" max="50">%</label>
+<label title="Volume giornaliero mediano degli ultimi 14 giorni sulla coppia Crypto.com (non solo le ultime 24h, che possono avere picchi)">Volume min $/giorno <input type="number" id="cfgVol" min="0" step="1000" style="width:86px"></label>
+<label>Spread max <input type="number" id="cfgSp" min="0.05" max="5" step="0.05">%</label>
+<label title="Mostra e notifica solo le coin dove almeno questa % dei trade passati (minimo 4) e' andata in utile. 0 = disattivato">Trade vinti min <input type="number" id="cfgWr" min="0" max="90" step="5">%</label>
+<label><input type="checkbox" id="cfgBtc"> Filtro BTC</label>
+<label><input type="checkbox" id="cfgAuto"> Aggiorna ogni ora</label>
+<label>Notifiche ntfy <input type="text" id="cfgNtfy" placeholder="nome canale"></label><button id="ntest" onclick="ntfyTest()" style="padding:5px 10px;font-size:12.5px;background:#334155">Test</button>
+<div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:14px;align-items:center;color:var(--mut)">Notifica anche:
+<label title="Domenica dalle 12 fino alla chiusura (lunedi' 01:00): coin che darebbero un segnale se la settimana chiudesse adesso"><input type="checkbox" id="nPrev"> anteprima domenica</label>
+<label title="Coin fuori posizione entro la % 'Vicine entro' dal livello di BUY (una volta a settimana per coin)"><input type="checkbox" id="nNear"> vicine al BUY</label>
+<label title="Coin entro la % 'Vicine entro' dal breakout anticipato 50% (una volta a settimana per coin)"><input type="checkbox" id="nNearE"> vicine al breakout anticipato</label>
+<label title="Coin in posizione entro la % 'Vicine entro' dallo STOP o dal TARGET 90% (una volta a settimana per coin)"><input type="checkbox" id="nRisk"> posizioni vicine a stop/target</label>
+<span style="font-size:11.5px">Le notifiche di segnale confermato (lunedì 01:00) arrivano sempre.</span></div>
+<div id="prog">Premi Aggiorna</div></div><div style="background:#1f2430;border-radius:2px"><div id="pbar"></div></div>
+<div class="tabs"><button id="tb-scan" class="on" onclick="tab('scan')">Scanner</button><button id="tb-cro" onclick="tab('cro')">CRO</button></div>
+<div id="tab-scan"><div id="top"></div><div class="nav" id="nav"></div><div id="secs"></div>
+<h2 id="tutte">Tutte le coin analizzate</h2><div class="mut" style="margin-bottom:6px">Clic sull'intestazione per ordinare, clic sul nome per il grafico.</div><div id="all"></div></div>
+<div id="tab-cro" style="display:none"><div id="cro" class="mut">Premi Aggiorna.</div></div>
+<div id="modal"><div class="card"><span class="x" onclick="closeM()">✕</span><div id="mbody"></div></div></div>
+<script>
+// ======================= motore strategia (identico alla dashboard CRO e allo script Python)
+// ===== Motore strategia: porting 1:1 dello script Pine "HA + EMA15 + Pendenza + ReEntry + TP Parziale"
+function taEma(src, len) {
+  const a = 2 / (len + 1), out = [];
+  let prev = null;
+  for (let i = 0; i < src.length; i++) {
+    if (i < len - 1) { out.push(null); continue; }
+    if (prev === null) {
+      let s = 0;
+      for (let k = i - len + 1; k <= i; k++) s += src[k];
+      prev = s / len;
+    } else {
+      prev = a * src[i] + (1 - a) * prev;
+    }
+    out.push(prev);
+  }
+  return out;
+}
+
+function heikinAshi(bars) {
+  const out = [];
+  for (let i = 0; i < bars.length; i++) {
+    const b = bars[i];
+    const c = (b.open + b.high + b.low + b.close) / 4;
+    const o = i === 0 ? (b.open + b.close) / 2 : (out[i - 1].open + out[i - 1].close) / 2;
+    out.push({ time: b.time, open: o, close: c, high: Math.max(b.high, o, c), low: Math.min(b.low, o, c) });
+  }
+  return out;
+}
+
+function runStrategy(bars, P) {
+  const n = bars.length;
+  const c = bars.map(b => b.close), h = bars.map(b => b.high), l = bars.map(b => b.low);
+  const useEarly = !!P.useEarlyBreakout;
+  const ema = taEma(c, P.emaLength);
+  const ha = heikinAshi(bars);
+  const comm = (P.commission || 0) / 100;
+
+  let reds = 0, waiting = false, tpTaken = false;
+  let cash = P.initialCapital, qty = 0, entryPrice = null, entryTime = null, entryCost = 0;
+  let qe = 0, earlyPrice = null, earlyTime = null;   // tranche anticipata (breakout N settimane)
+  const closed = [], equity = [], log = [], markers = [], tpLine = [], brkLine = [], earlyLine = [];
+
+  for (let i = 0; i < n; i++) {
+    const t = bars[i].time, e = ema[i];
+    const haGreen = ha[i].close > ha[i].open, haRed = ha[i].close < ha[i].open;
+
+    reds = haRed ? reds + 1 : 0;
+    const confirmedRedExit = reds >= P.redBarsForExit;
+
+    const eBack = i >= P.slopeLookback ? ema[i - P.slopeLookback] : null;
+    const slope = (e !== null && eBack !== null) ? (e - eBack) / eBack * 100 : null;
+    const slopeOK = !P.useSlopeFilter || (slope !== null && slope >= P.minSlopePercent);
+
+    const aboveEma = e !== null && c[i] > e;
+    const belowEma = e !== null && c[i] < e;
+
+    let prevHigh = null;
+    if (i >= P.reEntryLookback) prevHigh = Math.max(...h.slice(i - P.reEntryLookback, i));
+    const breakout = prevHigh !== null && c[i] > prevHigh;
+
+    const baseLong = haGreen && aboveEma && slopeOK;
+    const reEntryOK = !waiting || !P.useReEntryBreakout || breakout;
+    const longCondition = baseLong && reEntryOK;
+    const dist = e !== null ? (c[i] - e) / e * 100 : null;
+
+    const posSize = qty, posEarly = qe;
+    const events = [];
+    const entryOk = !P.entryOk || P.entryOk(t) !== false;   // filtro BTC: nuovi BUY/EARLY solo se BTC sopra EMA30
+    let blocked = null;
+
+    // BREAKOUT ANTICIPATO: tranche sotto EMA se HA verde e chiusura > massimo delle N settimane precedenti
+    let earlyHigh = null;
+    if (useEarly && i >= P.earlyLookback) earlyHigh = Math.max(...h.slice(i - P.earlyLookback, i));
+    const earlyCond = useEarly && posSize === 0 && posEarly === 0 && e !== null && !aboveEma && haGreen && earlyHigh !== null && c[i] > earlyHigh;
+    if (earlyCond && !entryOk) blocked = 'EARLY';
+    if (earlyCond && entryOk) {
+      const spend = cash * P.earlyFraction / 100;
+      qe = spend / (c[i] * (1 + comm));
+      cash -= spend;
+      earlyPrice = c[i]; earlyTime = t;
+      events.push('EARLY');
+      markers.push({ time: t, position: 'belowBar', color: '#38bdf8', shape: 'arrowUp', text: 'EARLY ' + P.earlyFraction + '%' });
+    }
+
+    // USCITA TRANCHE (solo se il BUY normale non e' ancora arrivato)
+    if (posEarly > 0 && posSize === 0 && !(longCondition && entryOk)) {
+      const m = P.earlyExitLookback;
+      const lowM = i >= m ? Math.min(...l.slice(i - m, i)) : null;
+      if (reds >= P.earlyRedBars || (lowM !== null && c[i] < lowM)) {
+        const proceeds = qe * c[i] * (1 - comm);
+        cash += proceeds;
+        closed.push({ entryTime: earlyTime, entryPrice: earlyPrice, exitTime: t, exitPrice: c[i], signal: 'EARLY EXIT', qty: qe,
+                      pnl: proceeds - qe * earlyPrice * (1 + comm) });
+        qe = 0;
+        events.push('EARLY EXIT');
+        markers.push({ time: t, position: 'aboveBar', color: '#a855f7', shape: 'arrowDown', text: 'EARLY EXIT' });
+      }
+    }
+
+    // BUY (la tranche anticipata confluisce nella posizione)
+    if (longCondition && posSize === 0 && !entryOk) blocked = 'BUY';
+    if (longCondition && posSize === 0 && entryOk) {
+      const q = cash / (c[i] * (1 + comm));
+      cash -= q * c[i] * (1 + comm);
+      if (qe > 0) {
+        entryPrice = (q * c[i] + qe * earlyPrice) / (q + qe);
+        entryTime = earlyTime; qty = q + qe; qe = 0;
+      } else {
+        qty = q; entryPrice = c[i]; entryTime = t;
+      }
+      waiting = false; tpTaken = false;
+      events.push('BUY');
+      markers.push({ time: t, position: 'belowBar', color: '#22c55e', shape: 'arrowUp', text: 'BUY' });
+    }
+
+    // TP PARZIALE
+    const tpCond = P.usePartialTP && posSize > 0 && !tpTaken && dist !== null && dist >= P.partialTPDistance;
+    if (tpCond) {
+      const q = qty * P.partialTPPercent / 100;
+      const proceeds = q * c[i] * (1 - comm);
+      cash += proceeds; qty -= q;
+      closed.push({ entryTime, entryPrice, exitTime: t, exitPrice: c[i], signal: 'TP PARZIALE', qty: q,
+                    pnl: proceeds - q * entryPrice * (1 + comm) });
+      tpTaken = true;
+      events.push('TP');
+      markers.push({ time: t, position: 'aboveBar', color: '#facc15', shape: 'circle', text: 'TP ' + P.partialTPPercent + '%' });
+    }
+
+    // SELL
+    const normalExit = belowEma || confirmedRedExit;
+    if (normalExit && posSize > 0) {
+      const q = qty;
+      const proceeds = q * c[i] * (1 - comm);
+      cash += proceeds; qty = 0;
+      closed.push({ entryTime, entryPrice, exitTime: t, exitPrice: c[i], signal: 'SELL', qty: q,
+                    pnl: proceeds - q * entryPrice * (1 + comm) });
+      waiting = true; tpTaken = false;
+      events.push('SELL');
+      markers.push({ time: t, position: 'aboveBar', color: '#ef4444', shape: 'arrowDown', text: 'SELL' });
+    }
+
+    // WAIT (come plotshape Pine)
+    if (waiting && baseLong && !breakout) {
+      events.push('WAIT');
+      markers.push({ time: t, position: 'belowBar', color: '#f97316', shape: 'circle', text: 'WAIT' });
+    }
+
+    // linee come i plot Pine
+    if (posSize > 0 && P.usePartialTP && !tpTaken && e !== null)
+      tpLine.push({ time: t, value: e * (1 + P.partialTPDistance / 100) });
+    else tpLine.push({ time: t });
+    if (waiting && prevHigh !== null) brkLine.push({ time: t, value: prevHigh });
+    else brkLine.push({ time: t });
+    if (useEarly && qty === 0 && qe === 0 && earlyHigh !== null && e !== null && !aboveEma) earlyLine.push({ time: t, value: earlyHigh });
+    else earlyLine.push({ time: t });
+
+    const eq = cash + (qty + qe) * c[i];
+    equity.push({ time: t, value: eq });
+    log.push({ time: t, close: c[i], ema: e, slope, ha: haGreen ? 'verde' : (haRed ? 'rossa' : 'neutra'),
+               reds, events, blocked, inPos: qty > 0, inEarly: qe > 0, waiting, tpTaken,
+               nextBreakout: i >= P.reEntryLookback - 1 ? Math.max(...h.slice(i - P.reEntryLookback + 1, i + 1)) : null,
+               nextEarly: useEarly && i >= P.earlyLookback - 1 ? Math.max(...h.slice(i - P.earlyLookback + 1, i + 1)) : null,
+               nextEarlyLow: useEarly && i >= P.earlyExitLookback - 1 ? Math.min(...l.slice(i - P.earlyExitLookback + 1, i + 1)) : null });
+  }
+
+  let openTrade = null;
+  if (qty > 0) openTrade = { entryTime, entryPrice, qty, price: c[n - 1], pnl: qty * c[n - 1] * (1 - comm) - qty * entryPrice * (1 + comm) };
+  else if (qe > 0) openTrade = { entryTime: earlyTime, entryPrice: earlyPrice, qty: qe, price: c[n - 1], early: true,
+                                 pnl: qe * c[n - 1] * (1 - comm) - qe * earlyPrice * (1 + comm) };
+
+  // statistiche stile Strategy Tester
+  const net = closed.reduce((s, x) => s + x.pnl, 0);
+  const gw = closed.filter(x => x.pnl > 0).reduce((s, x) => s + x.pnl, 0);
+  const gl = -closed.filter(x => x.pnl < 0).reduce((s, x) => s + x.pnl, 0);
+  const wins = closed.filter(x => x.pnl > 0).length;
+  let peak = equity.length ? equity[0].value : 0, mddAbs = 0, mddPct = 0;
+  for (const p of equity) {
+    if (p.value > peak) peak = p.value;
+    mddAbs = Math.max(mddAbs, peak - p.value);
+    mddPct = Math.max(mddPct, (peak - p.value) / peak * 100);
+  }
+  const first = ema.findIndex(v => v !== null);
+  const stats = {
+    net, netPct: net / P.initialCapital * 100,
+    final: equity.length ? equity[equity.length - 1].value : P.initialCapital,
+    trades: closed.length, wins, winPct: closed.length ? wins / closed.length * 100 : 0,
+    pf: gl === 0 ? Infinity : gw / gl, mddAbs, mddPct,
+    buyHold: first >= 0 ? (c[n - 1] / c[first] - 1) * 100 : 0,
+    openPnl: openTrade ? openTrade.pnl : 0,
+  };
+  return { ema, ha, closed, openTrade, equity, log, markers, tpLine, brkLine, earlyLine, stats };
+}
+
+// ===== analisi di una coin (stessa logica di scanner_settimanale.py)
+const WEEK = 7 * 864e5;
+const P8 = { initialCapital: 1000, commission: 0, emaLength: 30, useSlopeFilter: false, slopeLookback: 2, minSlopePercent: 0.4, redBarsForExit: 1,
+  useReEntryBreakout: true, reEntryLookback: 2, usePartialTP: true, partialTPDistance: 80, partialTPPercent: 90,
+  useEarlyBreakout: true, earlyLookback: 8, earlyFraction: 50, earlyExitLookback: 2, earlyRedBars: 1 };
+const EVN = e => e === 'TP' ? 'TP PARZIALE' : e;
+const ddmmyyyy = ms => { const d = new Date(ms); return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear(); };
+// elenco trade completi (ingresso -> uscita), con TP parziale e risultato % sul capitale investito
+function buildTrades(r, closed, L, price) {
+  const idx = {}; closed.forEach((b, i) => idx[b.time] = i);
+  const g = new Map(); r.closed.forEach(x => { if (!g.has(x.entryTime)) g.set(x.entryTime, []); g.get(x.entryTime).push(x); });
+  const ot = r.openTrade; if (ot && !g.has(ot.entryTime)) g.set(ot.entryTime, []);
+  const out = [];
+  for (const [k, xs] of g) {
+    const i0 = idx[k], early = i0 != null && L[i0].events.includes('EARLY'), full = xs.some(x => x.signal !== 'EARLY EXIT') || (ot && ot.entryTime === k && !ot.early);
+    let cost = 0, pnl = 0, tp = null;
+    xs.forEach(x => { cost += x.qty * x.entryPrice; pnl += x.qty * (x.exitPrice - x.entryPrice); if (x.signal === 'TP PARZIALE') tp = { d: ddmmyyyy(x.exitTime + WEEK), p: x.exitPrice }; });
+    const open = !!(ot && ot.entryTime === k);
+    if (open) { cost += ot.qty * ot.entryPrice; pnl += ot.qty * (price - ot.entryPrice); }
+    const last = xs[xs.length - 1], endT = open ? null : last.exitTime;
+    out.push({ tipo: early ? (full ? 'EARLY→BUY' : 'EARLY 50%') : 'BUY', d: ddmmyyyy(k + WEEK), t: k, p: xs.length ? xs[0].entryPrice : ot.entryPrice, tp,
+      exit: open ? null : { ev: last.signal, d: ddmmyyyy(endT + WEEK), p: last.exitPrice }, open, te: open ? null : endT,
+      w: Math.round(((open ? closed[closed.length - 1].time : endT) - k) / WEEK), ret: cost ? pnl / cost * 100 : 0 });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+function tradeStats(tr) {
+  const c = tr.filter(x => !x.open), w = c.filter(x => x.ret > 0), l = c.filter(x => x.ret <= 0), avg = a => a.length ? a.reduce((s, x) => s + x.ret, 0) / a.length : null;
+  const y = Date.now() - 365 * 864e5, c12 = c.filter(x => x.t >= y);
+  return { n: c.length, win: w.length, winPct: c.length ? w.length / c.length * 100 : null, avgW: avg(w), avgL: avg(l),
+    best: c.length ? Math.max(...c.map(x => x.ret)) : null, worst: c.length ? Math.min(...c.map(x => x.ret)) : null,
+    n12: c12.length, ret12: c12.length ? (c12.reduce((s, x) => s * (1 + x.ret / 100), 1) - 1) * 100 : null };
+}
+let BTCMAP = null;   // settimana (ms) -> BTC chiude sopra EMA30?
+const PX = () => cfg.btc && BTCMAP ? Object.assign({}, P8, { entryOk: t => BTCMAP[t] }) : P8;
+function analyse(sym, name, bars, nowMs, pairs, keepBars = 160) {
+  const closed = bars.filter(b => b.time + WEEK <= nowMs), current = bars.filter(b => b.time + WEEK > nowMs);
+  if (closed.length < P8.emaLength + 10) return null;
+  const PP = PX(), r = runStrategy(closed, PP), n = closed.length, L = r.log, last = L[n - 1], e = last.ema;
+  let prev = [], price = closed[n - 1].close, r2 = null;
+  if (current.length) { r2 = runStrategy(closed.concat(current.slice(-1)), PP); prev = r2.log[r2.log.length - 1].events.map(EVN); price = current[current.length - 1].close; }
+  const first = r.ema.findIndex(v => v !== null), eq = r.equity.map(x => x.value);
+  let pk = 0, dd = 0; for (let i = first; i < n; i++) { pk = Math.max(pk, eq[i]); dd = Math.max(dd, 1 - eq[i] / pk); }
+  const strat = eq[n - 1] / eq[first] - 1, bh = closed[n - 1].close / closed[first].close - 1;
+  const trades = r.closed.filter(x => x.signal === 'SELL').length;
+  const sigHist = []; L.forEach((x, i) => x.events.forEach(ev => { if (ev !== 'WAIT') sigHist.push({ ev: EVN(ev), d: ddmmyyyy(closed[i].time + WEEK), p: closed[i].close }); }));
+  const tradeList = buildTrades(r, closed, L, current.length ? current[current.length - 1].close : closed[n - 1].close), ts = tradeStats(tradeList);
+  const lastBuy = [...sigHist].reverse().find(x => x.ev === 'BUY' || x.ev === 'EARLY') || null;
+  // livelli esatti di chiusura per la settimana in corso
+  const a = 2 / (P8.emaLength + 1), m = 1 + P8.partialTPDistance / 100, tpClose = m * (1 - a) / (1 - m * a) * e;
+  const ha = heikinAshi(closed), hao = (ha[n - 1].open + ha[n - 1].close) / 2;
+  const cur = current.length ? current[current.length - 1] : null;
+  const co = cur ? cur.open : closed[n - 1].close, ch = cur ? cur.high : co, cl = cur ? cur.low : co;
+  const t1 = 4 * hao - co - ch - cl, haThr = t1 < cl ? (4 * hao - co - ch) / 2 : t1 > ch ? (4 * hao - co - cl) / 2 : t1;
+  const earlyExit = last.inEarly ? last.nextEarlyLow : null;
+  const stopClose = last.inPos ? Math.max(e, haThr) : last.inEarly ? Math.max(earlyExit || 0, haThr) : null;
+  const buyClose = Math.max(e, haThr, last.waiting && last.nextBreakout ? last.nextBreakout : 0);
+  const earlyClose = last.nextEarly ? Math.max(last.nextEarly, haThr) : null;
+  const ot = r.openTrade;
+  const keep = keepBars, off = n - Math.min(n, keep), cb = closed.slice(off).concat(current.slice(-1));
+  const emaAll = r.ema.slice(off).concat(r2 ? [r2.ema[r2.ema.length - 1]] : []);
+  const chart = { t: cb.map(b => Math.floor(b.time / 1000)), o: cb.map(b => b.open), h: cb.map(b => b.high), l: cb.map(b => b.low), c: cb.map(b => b.close), e: emaAll,
+    ev: L.map((x, i) => [i - off, x.events.filter(v => v !== 'WAIT').map(EVN)]).filter(x => x[0] >= 0 && x[1].length), pv: prev, live: !!current.length,
+    bl: L.map((x, i) => [i - off, x.blocked && !(i > 0 && L[i - 1].blocked) ? x.blocked : null]).filter(x => x[0] >= 0 && x[1]), pvb: r2 ? r2.log[r2.log.length - 1].blocked : null };
+  return { sym, name, cdc: pairs, src: 'Crypto.com', week: closed[n - 1].time, events: last.events.map(EVN),
+    stato: last.inPos ? 'IN POSIZIONE' : last.inEarly ? 'TRANCHE 50%' : 'FUORI', close: closed[n - 1].close, price, ema: e, ha: last.ha,
+    waiting: last.waiting, tp_taken: last.tpTaken, tp_level: tpClose, ha_thr: haThr, stop_close: stopClose,
+    buy_level: buyClose, buy_dist: (buyClose / price - 1) * 100, early_level: earlyClose, early_dist: earlyClose ? (earlyClose / price - 1) * 100 : null, early_exit: earlyExit,
+    blocked_now: last.blocked, blocked_prev: r2 ? r2.log[r2.log.length - 1].blocked : null, entry: ot ? ot.entryPrice : null, pnl: ot ? (price / ot.entryPrice - 1) * 100 : null, preview: prev,
+    strat: strat * 100, bh: bh * 100, dd: dd * 100, trades, weeks: n, sig_hist: sigHist.slice(-8), last_buy: lastBuy, trade_list: tradeList, ts, chart };
+}
+
+
+// ======================= impostazioni (salvate nel browser)
+const LS = { get(k, d) { try { const v = localStorage.getItem('bullcdc_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+             set(k, v) { try { localStorage.setItem('bullcdc_' + k, JSON.stringify(v)); } catch (e) {} } };
+const cfg = { n: LS.get('n', 100), v: LS.get('v', 10), btc: LS.get('btc', true), auto: LS.get('auto', false), ntfy: LS.get('ntfy', ''), nPrev: LS.get('nPrev', true), nNear: LS.get('nNear', false), nNearE: LS.get('nNearE', false), nRisk: LS.get('nRisk', true), vol: LS.get('vol', 2000), sp: LS.get('sp', 0.5), wr: LS.get('wr', 0) };
+const WR_MIN_N = 4;   // trade chiusi minimi per giudicare una coin
+const qual = r => !cfg.wr || (r.ts.n >= WR_MIN_N && r.ts.winPct >= cfg.wr);
+const $ = id => document.getElementById(id);
+$('cfgN').value = cfg.n; $('cfgV').value = cfg.v; $('cfgVol').value = cfg.vol; $('cfgSp').value = cfg.sp; $('cfgWr').value = cfg.wr; $('cfgBtc').checked = cfg.btc; $('cfgAuto').checked = cfg.auto; ['nPrev', 'nNear', 'nNearE', 'nRisk'].forEach(k => $(k).checked = cfg[k]); $('cfgNtfy').value = cfg.ntfy;
+['cfgN', 'cfgV', 'cfgVol', 'cfgSp', 'cfgWr', 'cfgBtc', 'cfgAuto', 'cfgNtfy', 'nPrev', 'nNear', 'nNearE', 'nRisk'].forEach(id => $(id).onchange = () => {
+  cfg.n = +$('cfgN').value || 100; cfg.v = +$('cfgV').value || 10; cfg.vol = Math.max(0, +$('cfgVol').value || 0); cfg.sp = +$('cfgSp').value || 0.5; cfg.wr = Math.max(0, +$('cfgWr').value || 0); cfg.btc = $('cfgBtc').checked; cfg.auto = $('cfgAuto').checked; cfg.ntfy = $('cfgNtfy').value.trim(); ['nPrev', 'nNear', 'nNearE', 'nRisk'].forEach(k => cfg[k] = $(k).checked);
+  const btcChanged = LS.get('btc', true) !== cfg.btc; for (const k in cfg) LS.set(k, cfg[k]); if (D) { if (btcChanged) reanalyse(); render(); } scheduleAuto(); });
+// ======================= dati Crypto.com Exchange (API pubblica, nessun account)
+const API = 'https://api.crypto.com/exchange/v1/public/';
+const STABLE = new Set(['USDT', 'USDC', 'DAI', 'TUSD', 'USDP', 'PYUSD', 'FDUSD', 'USD1', 'USDE', 'RLUSD', 'EURC', 'EUR', 'GBP', 'USD', 'PAXG', 'XAUT', 'WBTC', 'WETH', 'CBBTC', 'STETH', 'WSTETH']);
+async function j(url, tries = 3) { for (let k = 0; k < tries; k++) { try { const r = await fetch(url); if (r.ok) return await r.json(); } catch (e) {} await new Promise(r => setTimeout(r, 800 * (k + 1))); } throw new Error('rete'); }
+async function candles(inst) { const x = await j(`${API}get-candlestick?instrument_name=${inst}&timeframe=7D&count=300`);
+  return ((x.result && x.result.data) || []).map(c => ({ time: +c.t, open: +c.o, high: +c.h, low: +c.l, close: +c.c })).sort((a, b) => a.time - b.time); }
+// volume giornaliero mediano (in $) degli ultimi 14 giorni completi: evita che un picco nelle 24h faccia sembrare liquida una coppia
+async function medVol(inst) { const x = await j(`${API}get-candlestick?instrument_name=${inst}&timeframe=1D&count=15`);
+  const d = ((x.result && x.result.data) || []).map(c => ({ t: +c.t, v: +c.v * +c.c })).sort((a, b) => a.t - b.t).slice(0, -1).slice(-14).map(c => c.v).sort((a, b) => a - b);
+  return d.length ? (d.length % 2 ? d[d.length >> 1] : (d[d.length / 2 - 1] + d[d.length / 2]) / 2) : 0; }
+async function universe(n) {
+  const ins = (await j(API + 'get-instruments')).result.data, tk = (await j(API + 'get-tickers')).result.data;
+  const liq = {}; tk.forEach(t => { const b = +t.b, k = +t.k; liq[t.i] = { vol: +t.vv || 0, sp: b > 0 && k > 0 ? (k - b) / ((k + b) / 2) * 100 : 99 }; });
+  const by = {};
+  ins.forEach(x => { if (x.inst_type !== 'CCY_PAIR' || x.tradable === false || !['USD', 'USDT'].includes(x.quote_ccy) || STABLE.has(x.base_ccy)) return;
+    const L = liq[x.symbol] || { vol: 0, sp: 99 }, ok = L.vol >= cfg.vol && L.sp <= cfg.sp;
+    const e = (by[x.base_ccy] = by[x.base_ccy] || { base: x.base_ccy, pairs: [], ok: [], vol: 0 });
+    e.pairs.push(x.symbol); if (ok) e.ok.push({ s: x.symbol, ...L }); e.vol += L.vol; });
+  // coppie negoziabili: volume 24h e spread entro i limiti; prima quella con piu' volume (a parita' la /USD)
+  Object.values(by).forEach(e => e.ok.sort((a, b) => b.vol - a.vol || (b.s.endsWith('_USD') ? 1 : 0) - (a.s.endsWith('_USD') ? 1 : 0)));
+  const list = Object.values(by).filter(e => e.ok.length).sort((a, b) => b.ok[0].vol - a.ok[0].vol);
+  const top = list.slice(0, n); if (!top.find(x => x.base === 'CRO') && by.CRO) { by.CRO.ok = by.CRO.ok.length ? by.CRO.ok : [{ s: 'CRO_USD', ...(liq.CRO_USD || {}) }]; top.push(by.CRO); }
+  universe.total = Object.keys(by).length; universe.kept = list.length;
+  return top;
+}
+// ======================= aggiornamento
+let D = null, busy = false, RAW = {}, RAW_NOW = 0;
+function reanalyse() { if (!D) return; for (const k in RAW) { const x = RAW[k], r = analyse(k, x.name, x.bars, RAW_NOW, x.pairs); if (r) { r.vol = x.vol; r.spread = x.sp; D.coins[k] = r; } } }
+async function refresh() {
+  if (busy) return; busy = true; $('go').disabled = true; const t0 = Date.now(), now = Date.now();
+  try {
+    $('prog').textContent = 'Scarico l\'elenco delle coin di Crypto.com…';
+    let btc = null; BTCMAP = null;
+    try { const bb = await candles('BTC_USD'), cl = bb.filter(b => b.time + WEEK <= now), e = taEma(cl.map(b => b.close), 30);
+      BTCMAP = {}; cl.forEach((b, i) => { if (e[i] != null) BTCMAP[b.time] = b.close > e[i]; });
+      const a = 2 / 31, cur = bb.filter(b => b.time + WEEK > now).slice(-1)[0];
+      btc = { close: cl[cl.length - 1].close, ema: e[e.length - 1], now: bb[bb.length - 1].close }; btc.ok = btc.close > btc.ema;
+      if (cur) BTCMAP[cur.time] = cur.close > e[e.length - 1] * (1 - a) + cur.close * a;   // settimana in corso: prezzo attuale vs EMA aggiornata
+    } catch (e) {}
+    const uni = await universe(cfg.n), coins = {}; let done = 0, fail = 0, lowVol = 0; RAW = {}; RAW_NOW = now;
+    const queue = uni.slice(), worker = async () => { while (queue.length) { const u = queue.shift();
+        try { let r = null, low = false; for (const o of u.ok) { const mv = await medVol(o.s);
+            if (mv < cfg.vol && u.base !== 'CRO') { low = true; continue; }        // poco liquida nei giorni normali
+            const bars = await candles(o.s);
+            r = analyse(o.s, u.base, bars, now, `${o.s.replace('_', '/')} · volume mediano 14 gg $${Math.round(mv).toLocaleString('it-IT')}/giorno (ultime 24h $${Math.round(o.vol).toLocaleString('it-IT')}) · spread ${(o.sp || 0).toFixed(2).replace('.', ',')}%`);
+            if (r) { r.vol = mv; r.vol24 = o.vol; r.spread = o.sp; RAW[r.sym] = { bars, pairs: r.cdc, name: u.base, vol: mv, sp: o.sp }; break; } }
+          if (r) coins[r.sym] = r; else if (low) lowVol++; } catch (e) { fail++; }
+        done++; $('prog').textContent = `Analizzo ${done}/${uni.length} coin…`; $('pbar').style.width = (done / uni.length * 100) + '%'; } };
+    await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+    const any = Object.values(coins)[0];
+    universe.lowVol = lowVol;
+    D = { coins, btc, when: new Date().toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }), week: any ? ddmmyyyy(Math.max(...Object.values(coins).map(c => c.week)) + WEEK) : '—' };
+    LS.set('last', Date.now()); render(); await notifyNew();
+    $('prog').textContent = `Aggiornato alle ${new Date().toLocaleTimeString('it-IT', { timeStyle: 'short' })} · ${Object.keys(coins).length} coin in ${Math.round((Date.now() - t0) / 1000)} s` + (fail ? ` · ${fail} non scaricate` : '');
+  } catch (e) { $('prog').textContent = 'Errore: Crypto.com non raggiungibile (' + e.message + '). Riprova tra poco.'; }
+  busy = false; $('go').disabled = false; $('pbar').style.width = '0';
+}
+// ======================= notifiche push (ntfy) sui segnali nuovi della settimana chiusa
+async function ntfySend(title, body, tags) { if (!cfg.ntfy) return false;
+  try { const h = { Title: title.replace(/[^\x20-\x7E]/g, '') }; if (tags) h.Tags = tags; await fetch('https://ntfy.sh/' + encodeURIComponent(cfg.ntfy), { method: 'POST', body, headers: h }); return true; } catch (e) { return false; } }
+async function ntfyTest() { if (!cfg.ntfy) { alert('Scrivi prima il nome del canale ntfy.'); return; }
+  const ok = await ntfySend('Scanner crypto: test', 'Se leggi questo messaggio le notifiche funzionano.', 'white_check_mark'); $('ntest').textContent = ok ? 'Inviato ✓' : 'Errore'; setTimeout(() => $('ntest').textContent = 'Test', 3000); }
+async function notifyNew() {
+  const seen = LS.get('seen', null), first = seen === null, S = seen || {}; const msgs = [];
+  const add = (key, title, body, tags) => { if (S[key]) return; S[key] = Date.now(); msgs.push([title, body, tags]); };
+  const entryOk = r => !(cfg.btc && D.btc && !D.btc.ok) && qual(r);       // nuovi ingressi: filtro BTC + filtro storico
+  const lastWeek = Math.max(...Object.values(D.coins).map(r => r.week)), nextClose = lastWeek + 2 * WEEK, hLeft = (nextClose - Date.now()) / 36e5;
+  for (const r of Object.values(D.coins)) {
+    // 1) segnali confermati alla chiusura settimanale (sempre)
+    for (const ev of r.events) { if (ev === 'WAIT') continue; const key = r.sym + '|' + r.week + '|' + ev;
+      if ((ev === 'BUY' || ev === 'EARLY') && !entryOk(r)) { S[key] = S[key] || Date.now(); continue; }
+      add(key, `${r.name} ${ev} settimanale`, { BUY: `compra a ${f(r.close)} | STOP chiusura sett. sotto ${f(r.stop_close)} | TARGET 90% sopra ${f(r.tp_level)}`, EARLY: `tranche 50% a ${f(r.close)} | STOP sotto ${f(r.stop_close)}`,
+        'TP PARZIALE': `vendi il 90% (chiusura ${f(r.close)})`, SELL: `vendi tutto (chiusura ${f(r.close)})`, 'EARLY EXIT': `vendi la tranche (chiusura ${f(r.close)})` }[ev] || '', ev === 'BUY' || ev === 'EARLY' ? 'green_circle' : 'red_circle'); }
+    // 2) anteprima: domenica dalle 12 (ultime 13 ore prima della chiusura di lunedi' 01:00)
+    if (cfg.nPrev && hLeft > 0 && hLeft <= 13) for (const ev of r.preview) { if (ev === 'WAIT') continue;
+      if ((ev === 'BUY' || ev === 'EARLY') && !entryOk(r)) continue;
+      add(r.sym + '|' + nextClose + '|PREV|' + ev, `${r.name}: ${ev} se chiude cosi'`, `ora ${f(r.price)} | la settimana chiude lunedi' alle 01:00 (tra ${Math.round(hLeft)} ore). ` +
+        (ev === 'BUY' ? `Livello BUY ${f(r.buy_level)}, poi STOP sotto EMA30 ~${f(r.ema)}, TARGET ~${f(r.tp_level)}` : ev === 'EARLY' ? `Breakout anticipato sopra ${f(r.early_level)}` : `STOP ${f(r.stop_close)}`), 'hourglass'); }
+    // 3) vicine al BUY / al breakout anticipato (una volta a settimana)
+    if (cfg.nNear && r.stato === 'FUORI' && r.buy_dist > 0 && r.buy_dist < cfg.v && entryOk(r))
+      add(r.sym + '|' + r.week + '|NEAR', `${r.name} vicina al BUY (${p(r.buy_dist)})`, `ora ${f(r.price)} | BUY se la settimana chiude sopra ${f(r.buy_level)}`, 'eyes');
+    if (cfg.nNearE && r.stato === 'FUORI' && r.early_dist != null && r.early_dist > 0 && r.early_dist < cfg.v && r.price < r.ema && entryOk(r))
+      add(r.sym + '|' + r.week + '|NEARE', `${r.name} vicina al breakout anticipato (${p(r.early_dist)})`, `ora ${f(r.price)} | EARLY 50% se chiude sopra ${f(r.early_level)}`, 'eyes');
+    // 4) posizioni vicine a stop o target
+    if (cfg.nRisk && r.stato !== 'FUORI' && r.stop_close) { const ds = (r.price / r.stop_close - 1) * 100;
+      if (ds < cfg.v) add(r.sym + '|' + r.week + '|NSTOP', `${r.name} vicina allo STOP (${ds < 0 ? 'sotto' : '+' + ds.toFixed(0) + '%'})`, `ora ${f(r.price)} | si esce se la settimana chiude sotto ${f(r.stop_close)}`, 'warning');
+      if (r.stato === 'IN POSIZIONE' && !r.tp_taken) { const dt = (r.tp_level / r.price - 1) * 100;
+        if (dt < cfg.v) add(r.sym + '|' + r.week + '|NTP', `${r.name} vicina al TARGET (${dt <= 0 ? 'sopra' : p(dt)})`, `ora ${f(r.price)} | vendi il 90% se la settimana chiude sopra ${f(r.tp_level)}`, 'moneybag'); } }
+  }
+  const old = Date.now() - 60 * 864e5; for (const k in S) if (S[k] < old) delete S[k]; LS.set('seen', S);
+  if (first || !cfg.ntfy) return;                  // al primo avvio non invia lo storico
+  for (const [title, body, tags] of msgs.slice(0, 25)) await ntfySend(title, body, tags);
+  if (msgs.length > 25) await ntfySend('Scanner: altre ' + (msgs.length - 25) + ' notifiche', 'Apri la pagina dello scanner per vederle tutte.');
+}
+let autoT = null;
+function scheduleAuto() { clearInterval(autoT); if (cfg.auto) autoT = setInterval(refresh, 3600e3); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && cfg.auto && Date.now() - LS.get('last', 0) > 3600e3) refresh(); });
+// ======================= pagina
+const f = x => x == null ? '—' : (x >= 100 ? x.toFixed(2) : x >= 1 ? x.toFixed(4) : x >= 0.01 ? x.toFixed(6) : x.toPrecision(4)).replace(/\.?0+$/, '').replace('.', ',');
+const p = (x, s = true) => x == null ? '—' : ((s && x > 0 ? '+' : '') + x.toFixed(0) + '%');
+const tagEv = e => `<span class="tag t-${e.replace(' PARZIALE', '').replace(' ', '_')}">${e}</span>`;
+const tagSt = s => `<span class="tag ${s === 'IN POSIZIONE' ? 't-IN' : s === 'FUORI' ? 't-FUORI' : 't-TR'}">${s}</span>`;
+const tv = s => `https://www.tradingview.com/chart/?symbol=CRYPTOCOM:${s.replace('_', '')}&interval=1W`;
+const getR = sym => sym === '__CRO' ? D.croFull : D.coins[sym];
+function card(sym) {
+  const r = getR(sym), lb = r.last_buy, fuori = r.stato === 'FUORI', inPos = r.stato === 'IN POSIZIONE';
+  const st = inPos ? 'IN POSIZIONE' : fuori ? 'FUORI' : 'TRANCHE 50%';
+  const d = (x, ref) => x == null ? '' : ` <small>(${p((x / ref - 1) * 100)})</small>`;
+  // --- riquadro ENTRATA / STOP / TARGET
+  let ent, sl, tp;
+  if (inPos) {
+    ent = `<div class="in">Entrata${lb ? ' · ' + lb.ev + ' ' + lb.d : ''}<b>${f(r.entry)}</b><small>ora ${f(r.price)} · <span class="${r.pnl >= 0 ? 'pos' : 'neg'}">${p(r.pnl)}</span></small></div>`;
+    sl = `<div class="sl">STOP · chiusura sett. sotto<b>${f(r.stop_close)}</b><small>${p((r.stop_close / r.price - 1) * 100)} dal prezzo · EMA30 o HA rossa</small></div>`;
+    tp = r.tp_taken ? `<div class="tp na">TARGET 90%<b>già preso</b><small>il 10% resta fino allo STOP</small></div>`
+                    : `<div class="tp">TARGET · vendi 90% sopra<b>${f(r.tp_level)}</b><small>${p((r.tp_level / r.price - 1) * 100)} dal prezzo</small></div>`;
+  } else if (!fuori) {
+    ent = `<div class="in">Tranche 50%${lb ? ' · ' + lb.d : ''}<b>${f(r.entry)}</b><small>ora ${f(r.price)} · <span class="${r.pnl >= 0 ? 'pos' : 'neg'}">${p(r.pnl)}</span></small></div>`;
+    sl = `<div class="sl">STOP tranche · chiusura sotto<b>${f(r.stop_close)}</b><small>${p((r.stop_close / r.price - 1) * 100)} · minimo 2 sett. o HA rossa</small></div>`;
+    tp = `<div class="in">Completa (BUY) sopra<b>${f(r.buy_level)}</b><small>${p((r.buy_level / r.price - 1) * 100)} · poi TARGET ${f(r.tp_level)}</small></div>`;
+  } else {
+    const earlyOk = r.early_level != null && r.early_level < r.ema;
+    const btcNo = cfg.btc && D.btc && !D.btc.ok;
+    ent = `<div class="in">ENTRATA · BUY se chiude sopra<b>${f(r.buy_level)}</b><small>${p(r.buy_dist)} dal prezzo${earlyOk ? ' · EARLY 50% sopra ' + f(r.early_level) + ' (' + p(r.early_dist) + ')' : ''}${btcNo ? '<br><span class=neg>e solo con BTC che chiude sopra la sua EMA30 (' + f(D.btc.ema) + ')</span>' : ''}</small></div>`;
+    sl = `<div class="sl">STOP se entri<b>≈ ${f(r.ema)}</b><small>chiusura sett. sotto EMA30 o HA rossa</small></div>`;
+    tp = `<div class="tp">TARGET 90% se entri<b>≈ ${f(r.tp_level)}</b><small>${p((r.tp_level / r.buy_level - 1) * 100)} dall'entrata</small></div>`;
+  }
+  const lv = `<div class="lv">${ent}${sl}${tp}</div><div class="mut">Stop e target valgono sulla chiusura settimanale (lunedì 01:00). Un ordine stop sull'exchange scatterebbe anche durante la settimana.</div>`;
+  let kv = `<div><span>Prezzo ora</span>${f(r.price)}</div><div><span>EMA30</span>${f(r.ema)} <span class="${r.price >= r.ema ? 'pos' : 'neg'}">${p((r.price / r.ema - 1) * 100)}</span></div>
+      <div><span>HA settimana in corso</span>${r.price >= r.ha_thr ? '<span class=pos>verde</span>' : '<span class=neg>rossa</span>'} <span class=mut>(soglia ${f(r.ha_thr)})</span></div><div><span>Ultima HA chiusa</span>${r.ha}</div>
+      <div><span>Ultimo ingresso</span>${lb ? lb.ev + ' ' + lb.d + ' a ' + f(lb.p) : '—'}</div><div><span>Storico strategia</span><b class="${r.strat >= 0 ? 'pos' : 'neg'}">${p(r.strat)}</b> <span class=mut>B&amp;H ${p(r.bh)}</span></div>
+      <div><span>Trade in utile</span>${r.ts.n ? r.ts.win + '/' + r.ts.n + ' (' + r.ts.winPct.toFixed(0) + '%)' : '—'} ${cfg.wr ? (qual(r) ? '<span class=pos>✓ filtro</span>' : '<span class=neg>✗ esclusa</span>') : ''}</div>
+      <div><span>Max drawdown</span>${p(r.dd, false)}</div><div><span>Trade / settimane</span>${r.trades} / ${r.weeks} <span class=mut>dati ${r.src}</span></div>
+      <div style="grid-column:span 4"><span>Coppia su Crypto.com Exchange</span>${r.cdc || '—'}${r.vol != null && r.vol < 20 * 2000 ? ' <span class=neg>· volume basso: un ordine da 2.000 $ pesa ' + Math.round(2000 / Math.max(r.vol, 1) * 100) + '% del volume di un giorno normale</span>' : ''}</div>`;
+  const blk = x => `<span class="tag t-FUORI" title="segnale ignorato: BTC sotto la sua EMA30 settimanale">${x} ✗BTC</span>`;
+  const evs = r.events.filter(e => e !== 'WAIT').map(tagEv).concat(r.blocked_now ? [blk(r.blocked_now)] : []).join(' '), pv = r.preview.filter(e => e !== 'WAIT').map(tagEv).concat(r.blocked_prev ? [blk(r.blocked_prev)] : []);
+  return `<div class="card" id="c-${sym}"><div class="hd"><b>${r.name}</b>${tagSt(st)}${evs ? 'questa chiusura: ' + evs : ''}${pv.length ? '<span class=mut>se chiude ora:</span> ' + pv.join(' ') : ''}
+    <a href="${tv(r.sym)}" target="_blank">TradingView ↗</a></div>${lv}<div class="kv">${kv}</div><div class="chart" data-sym="${sym}"></div>
+    <div class="legend"><i style="background:#f59e0b"></i>EMA30<i style="background:var(--g)"></i>entrata<i style="background:var(--r)"></i>stop<i style="background:var(--y)"></i>target 90%<i style="background:var(--b)"></i>EARLY<i style="background:#a78bfa"></i>prezzo d'ingresso · tratti continui = trade passati (verde utile, rosso perdita)</div>
+    ${tradesHtml(r)}</div>`;
+}
+function tradesHtml(r) {
+  const s = r.ts, tl = r.trade_list.slice().reverse();
+  if (!tl.length) return '<div class="trs mut">Nessun trade nello storico.</div>';
+  const pc = x => `<span class="${x >= 0 ? 'pos' : 'neg'}">${p(x)}</span>`;
+  const head = `<div class="trs"><b>Trade passati</b> · chiusi ${s.n} · in utile ${s.win} (${s.winPct == null ? '—' : s.winPct.toFixed(0) + '%'})
+    · media vincenti ${s.avgW == null ? '—' : pc(s.avgW)} · media perdenti ${s.avgL == null ? '—' : pc(s.avgL)} · migliore ${s.best == null ? '—' : pc(s.best)} · peggiore ${s.worst == null ? '—' : pc(s.worst)}
+    · ultimi 12 mesi: ${s.n12} trade, ${s.ret12 == null ? '—' : pc(s.ret12)} composto</div>`;
+  const rows = tl.map(x => `<tr><td>${x.tipo}</td><td>${x.d}</td><td>${f(x.p)}</td><td style="color:var(--y)">${x.tp ? '90% a ' + f(x.tp.p) + ' (' + x.tp.d + ')' : '—'}</td>
+    <td>${x.open ? '<span class="tag t-IN">APERTO</span>' : x.exit.ev.replace(' PARZIALE', '') + ' ' + x.exit.d}</td><td>${x.open ? f(r.price) + ' <span class=mut>ora</span>' : f(x.exit.p)}</td>
+    <td>${x.w}</td><td><b>${pc(x.ret)}</b></td></tr>`).join('');
+  return head + `<div class="tr"><table><tr><th>Ingresso</th><th>Data</th><th>Prezzo</th><th>TP</th><th>Uscita</th><th>Prezzo</th><th>Sett.</th><th>Risultato</th></tr>${rows}</table></div>
+    <div class="mut" style="font-size:11.5px;margin-top:4px">Risultato = guadagno/perdita sul capitale investito nel trade (TP 90% + resto), senza commissioni. EARLY 50% = solo la tranche, uscita senza BUY.</div>`;
+}
+function draw(el) {
+  if (el.dataset.done || !window.LightweightCharts) return; el.dataset.done = 1;
+  const r = getR(el.dataset.sym), c = r.chart, big = el.dataset.sym === '__CRO';
+  const ch = LightweightCharts.createChart(el, { layout: { background: { color: '#161a23' }, textColor: '#9ca3af' }, grid: { vertLines: { color: '#1f2430' }, horzLines: { color: '#1f2430' } },
+    rightPriceScale: { borderColor: '#262b36', mode: 1 }, timeScale: { borderColor: '#262b36' }, height: big ? 440 : 300, width: el.clientWidth });
+  const pf = { type: 'price', precision: Math.min(8, Math.max(2, Math.ceil(-Math.log10(r.price)) + 3)), minMove: Math.pow(10, -Math.min(8, Math.max(2, Math.ceil(-Math.log10(r.price)) + 3))) };
+  const s = ch.addCandlestickSeries({ upColor: '#22c55e', downColor: '#ef4444', borderVisible: false, wickUpColor: '#22c55e', wickDownColor: '#ef4444', priceFormat: pf });
+  s.setData(c.t.map((t, i) => ({ time: t, open: c.o[i], high: c.h[i], low: c.l[i], close: c.c[i] })));
+  const e = ch.addLineSeries({ color: '#f59e0b', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+  e.setData(c.t.map((t, i) => c.e[i] == null ? { time: t } : { time: t, value: c.e[i] }));
+  const col = { BUY: '#22c55e', EARLY: '#38bdf8', SELL: '#ef4444', 'EARLY EXIT': '#a855f7', 'TP PARZIALE': '#facc15' };
+  const mk = []; c.ev.forEach(([i, evs]) => evs.filter(x => x !== 'WAIT').forEach(x => mk.push({ time: c.t[i], position: /BUY|EARLY$/.test(x) ? 'belowBar' : 'aboveBar',
+    color: col[x] || '#999', shape: /BUY|EARLY$/.test(x) ? 'arrowUp' : x === 'TP PARZIALE' ? 'circle' : 'arrowDown', text: x.replace(' PARZIALE', '') })));
+  (c.bl || []).forEach(([i, x]) => mk.push({ time: c.t[i], position: 'belowBar', color: '#6b7280', shape: 'arrowUp', text: x + ' ✗BTC' }));
+  if (c.live && c.pvb) mk.push({ time: c.t[c.t.length - 1], position: 'belowBar', color: '#6b7280', shape: 'circle', text: c.pvb + '? ✗BTC' });
+  if (c.live && c.pv.length) c.pv.filter(x => x !== 'WAIT').forEach(x => mk.push({ time: c.t[c.t.length - 1], position: 'aboveBar', color: '#9ca3af', shape: 'circle', text: x + '?' }));
+  mk.sort((a, b) => a.time - b.time); s.setMarkers(mk);
+  // linee dei trade passati: dal prezzo d'ingresso fino all'uscita (verde = chiuso in utile, rosso = in perdita, viola = aperto)
+  const t0 = c.t[0] * 1000, tEnd = c.t[c.t.length - 1];
+  r.trade_list.filter(x => (x.te == null ? Infinity : x.te) >= t0).forEach(x => {
+    const a = Math.max(x.t, t0) / 1000, b = x.open ? tEnd : x.te / 1000, pts = c.t.filter(t => t >= a && t <= b);
+    if (pts.length < 1) return;
+    const ls = ch.addLineSeries({ color: x.open ? '#a78bfa' : x.ret >= 0 ? '#22c55e' : '#ef4444', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: pf });
+    ls.setData(c.t.map(t => pts.includes(t) ? { time: t, value: x.p } : { time: t }));
+  });
+  // i livelli (entrata, stop, target) restano sempre dentro il grafico
+  const lv = [r.stato === 'FUORI' ? r.buy_level : r.entry, r.stop_close, r.stato === 'IN POSIZIONE' && !r.tp_taken ? r.tp_level : null, r.stato !== 'IN POSIZIONE' ? r.buy_level : null].filter(v => v != null && isFinite(v));
+  s.applyOptions({ autoscaleInfoProvider: orig => { const q = orig(); if (q && q.priceRange && lv.length) { q.priceRange.minValue = Math.min(q.priceRange.minValue, ...lv); q.priceRange.maxValue = Math.max(q.priceRange.maxValue, ...lv); } return q; } });
+  const line = (v, color, title) => v != null && s.createPriceLine({ price: v, color, lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title });
+  if (r.stato === 'FUORI') { line(r.buy_level, '#22c55e', 'ENTRATA'); if (r.early_level != null && r.early_level < r.ema) line(r.early_level, '#38bdf8', 'EARLY'); }
+  else { line(r.entry, '#a78bfa', 'ingresso'); line(r.stop_close, '#ef4444', 'STOP'); if (r.stato === 'IN POSIZIONE' && !r.tp_taken) line(r.tp_level, '#facc15', 'TARGET 90%');
+         if (r.stato !== 'IN POSIZIONE') line(r.buy_level, '#22c55e', 'BUY pieno'); }
+  ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, c.t.length - (big ? 160 : 80)), to: c.t.length + 2 });
+  new ResizeObserver(() => ch.applyOptions({ width: el.clientWidth })).observe(el);
+}
+const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) draw(x.target); }), { rootMargin: '300px' });
+function render() {
+  const all0 = Object.values(D.coins), all = all0.filter(qual), escl = all0.length - all.length, b = D.btc;
+  const sig = all.filter(r => r.events.some(e => e !== 'WAIT') || r.blocked_now), pos = all.filter(r => r.stato !== 'FUORI').sort((a, b) => (b.pnl || 0) - (a.pnl || 0));
+  const prev = all.filter(r => r.preview.some(e => ['BUY', 'EARLY', 'SELL', 'TP PARZIALE', 'EARLY EXIT'].includes(e)) || r.blocked_prev);
+  const near = all.filter(r => r.stato === 'FUORI' && r.buy_dist < cfg.v).sort((a, b) => a.buy_dist - b.buy_dist);
+  const neare = all.filter(r => r.stato === 'FUORI' && r.early_dist != null && r.early_dist > 0 && r.early_dist < cfg.v && r.price < r.ema).sort((a, b) => a.early_dist - b.early_dist);
+  D.sections = [['Segnali della settimana chiusa', 'sig', sig], ['In posizione secondo la strategia', 'pos', pos], ['Anteprima: segnali se la settimana chiudesse adesso', 'prev', prev],
+    [`Vicine al BUY (entro ${cfg.v}%)`, 'near', near], [`Vicine al breakout anticipato (entro ${cfg.v}%)`, 'neare', neare]].map(([title, id, rows]) => ({ title, id, syms: rows.map(r => r.sym) }));
+  $('top').innerHTML = `<div class="box">Ultima candela settimanale chiusa: <b>${D.week}</b> (lunedì 01:00) · coin analizzate: <b>${all0.length}</b> su ${universe.kept} con spread ≤ ${cfg.sp}% e volume ≥ $${cfg.vol.toLocaleString('it-IT')}/giorno (escluse ${universe.lowVol || 0} con volume mediano 14 gg sotto soglia) (${universe.total} coin spot su Crypto.com Exchange) · aggiornato ${D.when}</div>` +
+    (cfg.wr ? `<div class="box">Filtro storico: mostro solo le coin con almeno <b>${cfg.wr}%</b> dei trade passati in utile (minimo ${WR_MIN_N} trade chiusi) → <b>${all.length}</b> coin, escluse ${escl}. Le escluse restano in "Tutte le coin" in grigio; le notifiche di uscita valgono comunque. Nel test su 3 periodi (2023, 2024, 2025) le coin con trade vinti ≥ 45% hanno reso più delle altre ogni volta.</div>` : '') +
+    (b ? `<div class="box" style="border-color:${b.ok ? '#14532d' : '#7f1d1d'}"><b>Filtro BTC${cfg.btc ? '' : ' (disattivato)'}:</b> chiusura settimanale ${f(b.close)} ${b.ok ? 'sopra' : '<b class=neg>sotto</b>'} la EMA30 (${f(b.ema)}), ora ${f(b.now)}.
+     ${b.ok ? 'Nuovi ingressi consentiti.' : cfg.btc ? '<b>Nuovi BUY/EARLY bloccati</b>: con il filtro attivo la strategia li ignora, quindi stato, storico, trade e grafici sono calcolati come se non fossero mai partiti (segnati "✗BTC"). Le uscite valgono sempre. Nel backtest su 62 coin il filtro porta le coin in utile dal 44% al 54% (dal 2022).' : 'Con il filtro attivo i nuovi BUY/EARLY verrebbero ignorati.'}</div>` : '') +
+    `<div class="box mut">Regole: <b>BUY</b> HA settimanale verde + chiusura sopra EMA30 (dopo un SELL anche sopra il massimo di 2 settimane) · <b>EARLY</b> sotto EMA30, HA verde + chiusura sopra il massimo di 8 settimane → 50% ·
+    <b>TP</b> chiusura ≥ EMA30 +80% → vendi 90% · <b>SELL</b> chiusura sotto EMA30 o HA rossa. Tutto alla chiusura del lunedì 01:00. Storico = rendimento della strategia sulla coin contro buy &amp; hold.</div>`;
+  $('nav').innerHTML = D.sections.map(s => `<a href="#${s.id}">${s.title.split(' (')[0]} (${s.syms.length})</a>`).join('') + '<a href="#tutte">Tutte</a>';
+  $('secs').innerHTML = D.sections.map(s => `<h2 id="${s.id}">${s.title} · ${s.syms.length}</h2>` + (s.syms.length ? `<div class="grid">${s.syms.map(card).join('')}</div>` : '<div class="mut">Nessuna coin.</div>')).join('');
+  document.querySelectorAll('#secs .chart').forEach(el => io.observe(el));
+  table(); renderCro();
+}
+function tab(t) { ['scan', 'cro'].forEach(x => { $('tab-' + x).style.display = x === t ? '' : 'none'; $('tb-' + x).classList.toggle('on', x === t); }); LS.set('tab', t);
+  if (t === 'cro') document.querySelectorAll('#cro .chart').forEach(el => draw(el)); }
+function renderCro() {
+  const sym = Object.keys(RAW).find(k => RAW[k].name === 'CRO');
+  if (!sym) { $('cro').innerHTML = '<div class="box neg">CRO non scaricata da Crypto.com: premi Aggiorna.</div>'; return; }
+  const x = RAW[sym], r = analyse(sym, 'CRO', x.bars, RAW_NOW, x.pairs, 1000); r.vol = x.vol; r.spread = x.sp; D.croFull = r;
+  const sv = cfg.btc; cfg.btc = false; const r0 = analyse(sym, 'CRO', x.bars, RAW_NOW, x.pairs); cfg.btc = sv;   // strategia pura, per confronto
+  const ev = r.events.filter(e => e !== 'WAIT'), pv = r.preview.filter(e => e !== 'WAIT');
+  let cosa, dettaglio;
+  if (r.stato === 'FUORI') { cosa = 'Aspetta'; dettaglio = `BUY solo se la settimana chiude sopra <b>${f(r.buy_level)}</b> (${p(r.buy_dist)})${r.early_level != null && r.early_level < r.ema ? ` · EARLY 50% sopra ${f(r.early_level)} (${p(r.early_dist)})` : ''}${cfg.btc && D.btc && !D.btc.ok ? ` · e con BTC sopra ${f(D.btc.ema)}` : ''}`; }
+  else if (r.stato === 'IN POSIZIONE') { cosa = r.tp_taken ? 'Tieni il 10%' : 'Tieni'; dettaglio = `vendi tutto se chiude sotto <b>${f(r.stop_close)}</b> (${p((r.stop_close / r.price - 1) * 100)})${r.tp_taken ? '' : ` · vendi il 90% se chiude sopra <b>${f(r.tp_level)}</b> (${p((r.tp_level / r.price - 1) * 100)})`}`; }
+  else { cosa = 'Tieni la tranche 50%'; dettaglio = `esci se chiude sotto <b>${f(r.stop_close)}</b> · completa (BUY) sopra <b>${f(r.buy_level)}</b>`; }
+  if (ev.length) cosa = { BUY: 'COMPRA', EARLY: 'COMPRA 50%', SELL: 'VENDI TUTTO', 'TP PARZIALE': 'VENDI IL 90%', 'EARLY EXIT': 'VENDI LA TRANCHE' }[ev[0]] || cosa;
+  const s = r.ts;
+  $('cro').innerHTML = `<div class="cronow">
+      <div>Cosa fare adesso<b class="${/COMPRA/.test(cosa) ? 'pos' : /VENDI/.test(cosa) ? 'neg' : ''}">${cosa}</b>${dettaglio}</div>
+      <div>Prezzo CRO<b>${f(r.price)} $</b>EMA30 ${f(r.ema)} · <span class="${r.price >= r.ema ? 'pos' : 'neg'}">${p((r.price / r.ema - 1) * 100)}</span> · HA settimana ${r.price >= r.ha_thr ? '<span class=pos>verde</span>' : '<span class=neg>rossa</span>'}</div>
+      <div>Se la settimana chiudesse adesso<b>${pv.length ? pv.join(' + ') : (r.blocked_prev ? r.blocked_prev + ' ✗BTC' : 'nessun segnale')}</b>chiusura lunedì 01:00</div>
+      <div>Storico strategia<b class="${r.strat >= 0 ? 'pos' : 'neg'}">${p(r.strat)}</b>buy &amp; hold ${p(r.bh)} · max DD ${p(r.dd, false)} · ${s.win}/${s.n} trade in utile</div></div>
+    ${cfg.btc && r0.stato !== r.stato ? `<div class="box">Senza filtro BTC la strategia sarebbe <b>${r0.stato}</b>${r0.entry ? ' da ' + f(r0.entry) + ' (' + p(r0.pnl) + ')' : ''}. Con il filtro attivo risulta ${r.stato}.</div>` : ''}
+    <div class="big">${card('__CRO')}</div>
+    <div class="mut" style="margin-top:6px">Stessa strategia della dashboard CRO (n.8: EMA30, HA rossa 1, re-entry breakout 2 settimane, TP +80% → 90%, breakout anticipato 8 settimane 50%). Dati CRO/USD di Crypto.com Exchange, ${r.weeks} settimane.</div>`;
+  if ($('tab-cro').style.display !== 'none') document.querySelectorAll('#cro .chart').forEach(el => draw(el));
+}
+const cols = [['Coin', r => r.name], ['Stato', r => r.stato], ['Segnale', r => r.events.filter(e => e !== 'WAIT').join(' ')], ['Se chiude ora', r => r.preview.filter(e => e !== 'WAIT').join(' ')],
+  ['Prezzo', r => r.price], ['vs EMA30', r => (r.price / r.ema - 1) * 100], ['Al BUY', r => r.stato === 'FUORI' ? r.buy_dist : null], ['Ultimo ingresso', r => r.last_buy ? r.last_buy.d.split('/').reverse().join('') : ''],
+  ['P/L', r => r.pnl], ['Stop', r => r.stop_close ? (r.stop_close / r.price - 1) * 100 : null], ['Target', r => r.stato === 'IN POSIZIONE' && !r.tp_taken ? (r.tp_level / r.price - 1) * 100 : null],
+  ['Storico', r => r.strat], ['B&H', r => r.bh], ['Trade in utile', r => r.ts.winPct], ['Ultimi 3 trade', r => r.trade_list.filter(x => !x.open).slice(-3).reduce((s, x) => s + x.ret, 0)], ['Vol/giorno $', r => r.vol], ['Spread', r => r.spread]];
+let sortK = 11, sortD = -1;
+const chips = r => r.trade_list.filter(x => !x.open).slice(-3).map(x => `<span class="chip ${x.ret >= 0 ? 'pos' : 'neg'}">${p(x.ret)}</span>`).join('') || '—';
+function table() { const rows = Object.values(D.coins).sort((a, b) => { const x = cols[sortK][1](a), y = cols[sortK][1](b); return (x == null) - (y == null) || (x > y ? 1 : x < y ? -1 : 0) * sortD; });
+  document.getElementById('all').innerHTML = '<table><tr>' + cols.map((c, i) => `<th onclick="srt(${i})">${c[0]}${i === sortK ? (sortD > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>' +
+    rows.map(r => `<tr${qual(r) ? '' : ' style="opacity:.45" title="esclusa dal filtro storico"'}><td><a onclick="openM('${r.sym}')">${r.name}</a></td><td>${r.stato}</td><td>${r.events.filter(e => e !== 'WAIT').join(' ')}</td><td>${r.preview.filter(e => e !== 'WAIT').join(' ')}</td>
+      <td>${f(r.price)}</td><td class="${r.price >= r.ema ? 'pos' : 'neg'}">${p((r.price / r.ema - 1) * 100)}</td><td>${r.stato === 'FUORI' ? p(r.buy_dist) : '—'}</td>
+      <td>${r.last_buy ? r.last_buy.ev + ' ' + r.last_buy.d : '—'}</td><td class="${(r.pnl || 0) >= 0 ? 'pos' : 'neg'}">${p(r.pnl)}</td>
+      <td class="neg">${r.stop_close ? f(r.stop_close) + ' (' + p((r.stop_close / r.price - 1) * 100) + ')' : '—'}</td>
+      <td style="color:var(--y)">${r.stato === 'IN POSIZIONE' && !r.tp_taken ? f(r.tp_level) + ' (' + p((r.tp_level / r.price - 1) * 100) + ')' : '—'}</td>
+      <td class="${r.strat >= 0 ? 'pos' : 'neg'}">${p(r.strat)}</td><td>${p(r.bh)}</td>
+      <td>${r.ts.n ? r.ts.win + '/' + r.ts.n + ' <span class=mut>(' + r.ts.winPct.toFixed(0) + '%)</span>' : '—'}</td><td>${chips(r)}</td>
+      <td>${r.vol != null ? Math.round(r.vol).toLocaleString('it-IT') : '—'}</td><td>${r.spread != null ? r.spread.toFixed(2).replace('.', ',') + '%' : '—'}</td></tr>`).join('') + '</table>'; }
+function srt(i) { sortD = sortK === i ? -sortD : -1; sortK = i; table(); }
+function openM(sym) { document.getElementById('mbody').innerHTML = card(sym); document.getElementById('modal').style.display = 'flex'; draw(document.querySelector('#mbody .chart')); }
+function closeM() { document.getElementById('modal').style.display = 'none'; }
+if (!window.LightweightCharts) $('top').innerHTML = '<div class="box neg">Grafici non disponibili: serve la connessione internet per caricare la libreria.</div>';
+scheduleAuto(); if (LS.get('tab', 'scan') === 'cro') tab('cro'); refresh();
+</script></body></html>
