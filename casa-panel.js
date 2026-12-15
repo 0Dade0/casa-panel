@@ -10,7 +10,7 @@
  *   finanze_repo: utente/cruscotto-dati                              (facoltativi: repository privato e token della
  *   finanze_token: github_pat_...                                     sincronizzazione, così sull'iPad non vanno digitati)
  */
-const CP_VERSION = '1.7.4';
+const CP_VERSION = '1.7.5';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
