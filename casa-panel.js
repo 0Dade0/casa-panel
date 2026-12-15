@@ -10,7 +10,7 @@
  *   finanze_repo: utente/cruscotto-dati                              (facoltativi: repository privato e token della
  *   finanze_token: github_pat_...                                     sincronizzazione, così sull'iPad non vanno digitati)
  */
-const CP_VERSION = '1.7.5';
+const CP_VERSION = '1.7.6';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -340,19 +340,34 @@ class CasaPanel extends HTMLElement {
     else if (this._pin.length < 16) this._pin += k;
     this._pinErr = ''; this._renderModal();
   }
+  /* v1.7.6: dopo 5 codici sbagliati il tastierino si ferma (1 min, poi raddoppia fino a 15 min); vale anche dopo un ricaricamento */
+  _pinStato() { try { return JSON.parse(localStorage.getItem('casa-panel-pin-tentativi') || '{}') || {}; } catch (e) { return {}; } }
+  _pinSalva(o) { try { localStorage.setItem('casa-panel-pin-tentativi', JSON.stringify(o)); } catch (e) {} }
+  _pinAttesa() { const st = this._pinStato(); return st.fino && st.fino > Date.now() ? Math.ceil((st.fino - Date.now()) / 1000) : 0; }
+  _pinSbagliato() {
+    const st = this._pinStato(); st.n = (st.n || 0) + 1;
+    if (st.n >= 5) { st.blocchi = (st.blocchi || 0) + 1; st.fino = Date.now() + Math.min(15 * 60, 60 * Math.pow(2, st.blocchi - 1)) * 1000; st.n = 0; }
+    this._pinSalva(st);
+  }
   async _submitPin() {
+    const attesa = this._pinAttesa();
+    if (attesa) { this._pin = ''; this._pinErr = `Troppi tentativi: riprova tra ${attesa >= 60 ? Math.ceil(attesa / 60) + ' min' : attesa + ' s'}`; this._renderModal(); return; }
     const code = this._pin; this._pin = '';
     this._pinErr = 'Verifica…'; this._renderModal();
     try { await this._hass.callService('alarm_control_panel', 'alarm_disarm', { entity_id: this._cfg.blocco, code: String(code) }, undefined, false); }
     catch (e) {
       const msg = String((e && (e.message || e.code)) || e || '');
       console.warn('casa-panel disarm error', e);
-      this._pinErr = /code|codice|invalid|non valid|wrong|errat/i.test(msg) ? `Codice errato (${code.length} cifre)` : `Errore: ${msg.slice(0, 90)}`;
+      const errato = /code|codice|invalid|non valid|wrong|errat/i.test(msg);
+      if (errato) this._pinSbagliato();
+      const att = this._pinAttesa();
+      this._pinErr = att ? `Troppi tentativi: riprova tra ${att >= 60 ? Math.ceil(att / 60) + ' min' : att + ' s'}` : errato ? 'Codice errato' : `Errore: ${msg.slice(0, 90)}`;
       this._renderModal(); return;
     }
     const t0 = Date.now();
     while (Date.now() - t0 < 8000 && this._locked()) await new Promise((r) => setTimeout(r, 200));
     if (this._locked()) { this._pinErr = `Non sbloccato: stato "${this._v(this._cfg.blocco)}" (${code.length} cifre)`; this._renderModal(); return; }
+    this._pinSalva({});
     const p = this._pending; this._pending = null; this._modal = null; this._pinErr = ''; this._renderModal(); this._render(true);
     if (p) p();
   }
