@@ -10,7 +10,7 @@
  *   finanze_repo: utente/cruscotto-dati                              (facoltativi: repository privato e token della
  *   finanze_token: github_pat_...                                     sincronizzazione, così sull'iPad non vanno digitati)
  */
-const CP_VERSION = '1.7.6';
+const CP_VERSION = '1.7.7';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -109,6 +109,7 @@ class CasaPanel extends HTMLElement {
     c.telecamere = c.telecamere || [];
     c.sicurezza = c.sicurezza || {};
     c.sicurezza.perdite = c.sicurezza.perdite || [];
+    c.sicurezza.porte = c.sicurezza.porte || [];
     c.escludi = (c.escludi || []).map(glob);
     c.escludi_comandi = [...COMANDI_ESCLUSI_DEFAULT, ...(c.escludi_comandi || [])].map(glob);
     c.soglia_batteria = Number(c.soglia_batteria ?? 20);
@@ -460,6 +461,12 @@ class CasaPanel extends HTMLElement {
     if (s.co_connesso && this._st(s.co_connesso) && this._v(s.co_connesso) === 'off') A.push({ l: 'warn', i: 'mdi:wifi-off', t: 'Sensore CO offline', s: 'Non comunica con Home Assistant', id: s.co_connesso });
     if (s.co_fine_vita && this._on(s.co_fine_vita)) A.push({ l: 'warn', i: 'mdi:smoke-detector-alert', t: 'Sensore CO da sostituire', s: 'Fine vita del rilevatore', id: s.co_fine_vita });
     s.perdite.forEach((id) => { if (this._on(id)) A.push({ l: 'bad', i: 'mdi:water-alert', t: "Perdita d'acqua", s: this._name(id), id }); });
+    // porte (sicurezza.porte): aperta con casa vuota = allarme; aperta da troppo (porte_avviso_min, default 10) = avviso
+    const pers = Object.values(this._hass.states).filter((x) => x.entity_id.startsWith('person.'));
+    const vuota = pers.length > 0 && pers.every((x) => x.state !== 'home');
+    s.porte.forEach((id) => { if (!this._on(id)) return; const st = this._st(id); const min = st ? (Date.now() - Date.parse(st.last_changed)) / 60000 : 0;
+      if (vuota) A.push({ l: 'bad', i: 'mdi:door-open', t: 'Porta aperta · casa vuota', s: this._name(id), id });
+      else if (min >= (c.porte_avviso_min ?? 10)) A.push({ l: 'warn', i: 'mdi:door-open', t: 'Porta aperta', s: `${this._name(id)} · da ${Math.round(min)} min`, id }); });
     // sensori di sicurezza / problema di QUALSIASI dispositivo (non solo quelli in configurazione)
     const covered = new Set([s.co_allarme, s.co_connesso, s.co_fine_vita, ...(s.perdite || [])].filter(Boolean));
     const DCB = { smoke: ['mdi:smoke-detector-alert', 'Fumo rilevato'], carbon_monoxide: ['mdi:molecule-co', 'Monossido rilevato'], gas: ['mdi:gas-cylinder', 'Gas rilevato'], moisture: ['mdi:water-alert', "Perdita d'acqua"], safety: ['mdi:shield-alert-outline', 'Allarme sicurezza'] };
@@ -673,8 +680,9 @@ class CasaPanel extends HTMLElement {
       <div class="chart">${spark(this._h(s.radon, 168), { color: COL.purple, lo: 0 })}</div><div class="cfoot"><span>ultimi 7 giorni</span></div></div>` : '';
     const coA = s.co_allarme, coL = this._n(s.co_livello);
     const leaks = s.perdite.map((id) => `<div class="kv" data-a="more" data-id="${id}"><span>${ic('mdi:water-alert-outline', 'xs')} ${esc(this._name(id))}</span><b class="${this._on(id) ? 'bad' : this._ok(id) ? 'ok' : 'sub'}">${this._on(id) ? 'PERDITA' : this._ok(id) ? 'Asciutto' : 'Non disponibile'}</b></div>`).join('');
+    const doors = s.porte.map((id) => `<div class="kv" data-a="more" data-id="${id}"><span>${ic(this._on(id) ? 'mdi:door-open' : 'mdi:door-closed', 'xs')} ${esc(this._name(id))}</span><b class="${this._on(id) ? 'warn' : this._ok(id) ? 'ok' : 'sub'}">${this._on(id) ? 'Aperta' : this._ok(id) ? 'Chiusa' : 'Non disponibile'}</b></div>`).join('');
     const sic = `<div class="card sic"><div class="cn">${ic('mdi:shield-home-outline', 'xs')} Sicurezza</div>
-      ${coA ? `<div class="kv" data-a="more" data-id="${coA}"><span>${ic('mdi:molecule-co', 'xs')} Monossido (CO)</span><b class="${this._on(coA) ? 'bad' : 'ok'}">${this._on(coA) ? 'ALLARME' : 'Nessun allarme'}${coL != null ? ` · ${fmt(coL)} ppm` : ''}</b></div>` : ''}${leaks}</div>`;
+      ${coA ? `<div class="kv" data-a="more" data-id="${coA}"><span>${ic('mdi:molecule-co', 'xs')} Monossido (CO)</span><b class="${this._on(coA) ? 'bad' : 'ok'}">${this._on(coA) ? 'ALLARME' : 'Nessun allarme'}${coL != null ? ` · ${fmt(coL)} ppm` : ''}</b></div>` : ''}${doors}${leaks}</div>`;
     return `<div class="g clima-g">${c.stanze.map((r, i) => card(r, 'r' + i)).join('')}${c.esterno ? card({ nome: 'Esterno', icona: 'mdi:balcony', ...c.esterno }, 'ext', true) : ''}${radon}${sic}</div>`;
   }
 
