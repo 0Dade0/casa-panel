@@ -6,11 +6,12 @@
  *
  * Tab facoltativi con pagine esterne:
  *   crypto_url: https://0dade0.github.io/casa-panel/scanner.html
+ *   frigate_url: http://192.168.1.30:5000   (tab Frigate: interfaccia completa di Frigate, solo dalla rete di casa)
  *   finanze_url: https://0dade0.github.io/casa-panel/spese.html      (tab "Spese": Cruscotto Finanze, si apre col codice)
  *   finanze_repo: utente/cruscotto-dati                              (facoltativi: repository privato e token della
  *   finanze_token: github_pat_...                                     sincronizzazione, così sull'iPad non vanno digitati)
  */
-const CP_VERSION = '1.7.7';
+const CP_VERSION = '1.7.8';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -514,6 +515,7 @@ class CasaPanel extends HTMLElement {
     const tabs = [
       ['casa', 'mdi:home-outline', 'Casa'], ['clima', 'mdi:thermometer', 'Clima'], ['energia', 'mdi:lightning-bolt-outline', 'Energia'],
       ['telecamere', 'mdi:cctv', 'Telecamere'], ['aria', 'mdi:air-purifier', 'Purificatori'], ...(this._cfg.robot ? [['robot', 'mdi:robot-vacuum', 'Robot']] : []), ['musica', 'mdi:music', 'Musica'], ['comandi', 'mdi:gesture-tap-button', 'Comandi'],
+      ...(this._cfg.frigate_url ? [['frigate', 'mdi:bird', 'Frigate']] : []),
       ...(this._cfg.crypto_url ? [['crypto', 'mdi:chart-line', 'Crypto']] : []),
       ...(this._cfg.finanze_url ? [['finanze', 'mdi:wallet-outline', 'Spese']] : []),
     ];
@@ -522,17 +524,17 @@ class CasaPanel extends HTMLElement {
       + `<span class="sp"></span>`
       + (lockIc ? `<button class="tb ico ${this._locked() ? '' : 'unl'}" data-a="${this._locked() ? 'unlock' : 'lock'}" title="${this._locked() ? 'Sblocca' : 'Blocca ora'}">${ic(lockIc)}</button>` : '')
       + `<button class="tb ico ${this._tab === 'avvisi' ? 'on' : ''}" data-a="tab" data-t="avvisi">${ic('mdi:bell-outline')}${alerts.length ? `<b class="badge ${alerts[0].l}">${alerts.length}</b>` : ''}</button>`;
-    const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi, crypto: () => '', finanze: () => '' }[this._tab] || this._vCasa;
+    const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi, crypto: () => '', finanze: () => '', frigate: this._vFrigate }[this._tab] || this._vCasa;
     this._main.innerHTML = `<section class="view v-${this._tab}">${fn.call(this, alerts)}</section>`;
     // tab esterni (Crypto, Spese): ogni pagina ha il suo iframe, creato una sola volta (i render periodici non lo ricaricano)
-    const xUrl = { crypto: this._cfg.crypto_url, finanze: this._cfg.finanze_url }[this._tab] || '';
+    const xUrl = { crypto: this._cfg.crypto_url, finanze: this._cfg.finanze_url, frigate: this._frigateOk() ? this._cfg.frigate_url : '' }[this._tab] || '';
     if (xUrl) {
       let f = this._xf.querySelector(`iframe[data-t="${this._tab}"]`);
       if (f && f.dataset.src !== xUrl) { f.remove(); f = null; }
       if (!f) {
         f = document.createElement('iframe');
         f.dataset.t = this._tab; f.dataset.src = xUrl; f.src = xUrl;
-        f.referrerPolicy = 'no-referrer'; f.setAttribute('allow', 'clipboard-write');
+        f.referrerPolicy = 'no-referrer'; f.setAttribute('allow', 'clipboard-write; fullscreen; autoplay'); f.allowFullscreen = true;
         if (this._tab === 'finanze') f.addEventListener('load', () => this._finanzeSync(f));
         this._xf.appendChild(f);
       }
@@ -541,6 +543,15 @@ class CasaPanel extends HTMLElement {
     this._xf.style.display = xUrl ? 'block' : 'none';
     this._main.style.display = xUrl ? 'none' : '';
     this._fit();
+  }
+
+  /* tab Frigate: una pagina http (Frigate in LAN) non si può mostrare dentro HA aperto in https (es. Nabu Casa da fuori casa) */
+  _frigateOk() { const u = this._cfg.frigate_url || ''; return !!u && !(location.protocol === 'https:' && u.startsWith('http:')); }
+  _vFrigate() {
+    const u = this._cfg.frigate_url || '';
+    return `<div class="g"><div class="card"><div class="cn">${ic('mdi:bird', 'xs')} Frigate</div>
+      <div class="big" style="font-size:22px">Disponibile solo dalla rete di casa</div>
+      <div class="sub">Home Assistant è aperto da remoto (https): Frigate (${esc(u)}) si vede solo quando sei collegato al Wi-Fi di casa.</div></div></div>`;
   }
 
   /* tab Spese: passa al cruscotto repository e token della sincronizzazione (solo se in config), così non vanno digitati sull'iPad */
