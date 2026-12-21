@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salute">
 <meta name="theme-color" content="#0b1220">
-<title>Salute · v4</title>
+<title>Salute · v5</title>
 <style>
 :root{--bg:#0b1220;--card:#131c2e;--card2:#18233a;--line:#22304d;--ink:#e8eef8;--sub:#8ea3c0;--acc:#4fd1e8;--ok:#3ddc97;--warn:#f6b93b;--bad:#ff5d6c;--blue:#5aa9ff;--r:16px}
 *{box-sizing:border-box}
@@ -357,14 +357,14 @@ var JSCRYPTO = (function(){
 
 
 /* ======================================================================
-   Salute di famiglia — v4
+   Salute di famiglia — v5
    Dati solo cifrati: PBKDF2-SHA256 (310.000 iterazioni) + AES-256-GCM.
    In locale resta solo la busta cifrata; la sincronizzazione invia a un
    repository GitHub privato il file salute.json, anch'esso cifrato.
    Verso Home Assistant / Casa Panel escono solo DATE di scadenza, senza
    nomi né contenuti sanitari.
    ====================================================================== */
-const VER = 4;
+const VER = 5;
 const SEC_KEY = "salute-sec-v1", SYNC_KEY = "salute-sync-v1", PREF_KEY = "salute-pref-v1";
 const ITER = 310000;
 const CSUB = (window.crypto && window.crypto.subtle) ? window.crypto.subtle : JSCRYPTO.subtle;
@@ -834,6 +834,7 @@ function vRisultati() {
 const ultimo = (l) => l.slice().sort((a, b) => String(a.data).localeCompare(String(b.data))).pop();
 function flag(r) { const v = num(r.valore), lo = num(r.min), hi = num(r.max); if (v == null) return ["", ""]; if (hi != null && v > hi) return ["hi", "▲ alto"]; if (lo != null && v < lo) return ["lo", "▼ basso"]; if (hi != null || lo != null) return ["nm", "nella norma"]; return ["", ""]; }
 function fonteRif(r) {
+  if (r.fonte) return r.fonte;
   const e = DB.eventi.find((x) => x.id === r.ev) || DB.eventi.find((x) => x.pid === r.pid && x.data === r.data);
   return "valori di riferimento del laboratorio" + (e && e.struttura ? " (" + e.struttura.split(" · ")[0] + ", referto del " + fData(e.data) + ")" : r.data ? " (referto del " + fData(r.data) + ")" : "");
 }
@@ -842,7 +843,7 @@ function risCard(l) {
   const u = l[l.length - 1], [fc, ft] = flag(u), rng = (num(u.min) != null || num(u.max) != null) ? `rif. ${num(u.min) != null ? fNum(num(u.min)) : "…"}–${num(u.max) != null ? fNum(num(u.max)) : "…"} ${esc(u.unita || "")}` : "";
   return `<div class="card"><div class="res-h"><h3 style="margin:0">${esc(u.nome)}</h3><span class="sp"></span><span class="small sub">${l.length} ${l.length === 1 ? "valore" : "valori"}</span></div>
     <div class="res-h"><span class="res-v num ${fc}">${esc(num(u.valore) != null ? fNum(num(u.valore)) : u.valore)}</span><span class="sub">${esc(u.unita || "")}</span><span class="small ${fc}">${ft}</span><span class="sp"></span><span class="small sub">${fData(u.data)}</span></div>
-    ${rng ? `<div class="small sub">${rng} · ${esc(fonteRif(u))}</div>` : ""}${grafico(l)}
+    ${rng ? `<div class="small sub">${rng} · ${esc(fonteRif(u))}</div>` : u.fonte ? `<div class="small sub">${esc(u.fonte)}</div>` : ""}${grafico(l)}
     <details><summary class="small">Storico</summary><table style="margin-top:6px"><tr><th>Data</th><th>Valore</th><th></th></tr>${l.slice().reverse().map((r) => { const [c2] = flag(r); return `<tr><td>${fData(r.data)}</td><td class="num ${c2}">${esc(num(r.valore) != null ? fNum(num(r.valore)) : r.valore)} ${esc(r.unita || "")}</td><td style="text-align:right"><button class="btn sm" data-a="editRis" data-id="${esc(r.id)}">Modifica</button></td></tr>`; }).join("")}</table></details></div>`;
 }
 function grafico(l) {
@@ -882,21 +883,21 @@ function vImporta() {
     <div class="row" style="margin-top:10px"><button class="btn" data-a="impIncolla">📋 Incolla</button><span class="sp"></span><button class="btn" data-a="impPulisci">Svuota</button><button class="btn pri" data-a="impControlla">Controlla</button></div>
     <div class="err" id="impErr"></div></div>`;
   if (IMPORT && IMPORT.voci) {
-    h += `<div class="sec">Anteprima</div>` + (IMPORT.voci.analisi || []).map((a) => `<div class="card" style="margin-bottom:10px"><b>Analisi e consigli · ${esc(nomeP(a.pid))}</b><span class="sub"> · ${fData(a.data)} · ${a.consigli.length} consigli</span><div class="sub">${esc(a.titolo)}</div></div>`).join("")
+    h += `<div class="sec">Anteprima</div>` + ((IMPORT.voci.valori || []).length ? `<div class="card" style="margin-bottom:10px"><b>Valori da app e dispositivi</b><span class="sub"> · ${IMPORT.voci.valori.length} valori · ${[...new Set(IMPORT.voci.valori.map((v) => v.nome))].join(", ")}</span></div>` : "") + (IMPORT.voci.analisi || []).map((a) => `<div class="card" style="margin-bottom:10px"><b>Analisi e consigli · ${esc(nomeP(a.pid))}</b><span class="sub"> · ${fData(a.data)} · ${a.consigli.length} consigli</span><div class="sub">${esc(a.titolo)}</div></div>`).join("")
       + (IMPORT.voci.schede || []).map((x) => `<div class="card" style="margin-bottom:10px"><b>Scheda · ${esc(nomeP(x.id))}</b><span class="sub"> · ${SCHEDA.filter(([k]) => x[k]).map(([, l]) => l).join(", ")}</span></div>`).join("") + (IMPORT.voci.persone || []).map((p) => `<div class="card" style="margin-bottom:10px"><b>${esc(nomeP(p.pid))}</b><span class="sub"> · ${p.nascita ? "nato/a il " + fData(p.nascita) : ""}${p.sesso ? " · " + (p.sesso === "M" ? "maschio" : "femmina") : ""}</span></div>`).join("") + IMPORT.voci.map((v) => `<div class="card" style="margin-bottom:10px">
       <div class="row"><b>${esc(nomeP(v.pid))}</b><span class="sub">· ${fData(v.data)} · ${esc(TIPI[v.tipo] || "Esame")}</span></div>
       <h3 style="margin:4px 0">${esc(v.titolo || "—")}</h3>${v.struttura ? `<div class="sub">${esc(v.struttura)}</div>` : ""}${v.note ? `<div class="sub" style="white-space:pre-wrap">${esc(v.note)}</div>` : ""}
       ${v.risultati.length ? `<table style="margin-top:8px"><tr><th>Parametro</th><th>Valore</th><th>Rif.</th></tr>${v.risultati.map((r) => { const [fc, ft] = flag(r); return `<tr><td>${esc(r.nome)}</td><td class="num ${fc}">${esc(r.valore)} ${esc(r.unita || "")} <span class="small">${ft}</span></td><td class="small sub">${r.min != null ? fNum(r.min) : "…"}–${r.max != null ? fNum(r.max) : "…"}</td></tr>`; }).join("")}</table>` : ""}
       ${v.controlli.length ? `<div class="sub" style="margin-top:8px">Controlli: ${v.controlli.map((c) => esc((c.nome || (CATALOGO.find((x) => x.id === c.id) || {}).nome || c.id) + (c.mesi ? ` (ogni ${c.mesi} mesi)` : ""))).join(", ")}</div>` : ""}
       ${isData(v.prossimo) ? `<div class="sub">Prossimo controllo: ${fData(v.prossimo)}${v.prossimoFonte ? " · " + esc(v.prossimoFonte) : ""}</div>` : ""}</div>`).join("") +
-      `<div class="row"><span class="sp"></span><button class="btn pri" data-a="impConferma">Importa ${IMPORT.voci.length === 1 ? "il referto" : IMPORT.voci.length ? IMPORT.voci.length + " referti" : "i dati"}</button></div>`;
+      `<div class="row"><span class="sp"></span><button class="btn pri" data-a="impConferma">Importa ${IMPORT.voci.length === 1 ? "il referto" : IMPORT.voci.length ? IMPORT.voci.length + " referti" : "i dati"}${(IMPORT.voci.valori || []).length ? " e " + IMPORT.voci.valori.length + " valori" : ""}</button></div>`;
   }
   return h;
 }
 function trovaPersona(x) { const s = String(x || "").trim().toLowerCase(); return (DB.persone.find((p) => p.id === s || p.nome.toLowerCase() === s) || {}).id || null; }
 function controllaImport(raw) {
   let j; try { j = JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch (e) { throw new Error("Testo non valido: copia tutto il blocco che ti ho preparato"); }
-  const arr = Array.isArray(j) ? j : Array.isArray(j.referti) ? j.referti : j.persone || j.schede || j.analisi ? [] : [j];
+  const arr = Array.isArray(j) ? j : Array.isArray(j.referti) ? j.referti : j.persone || j.schede || j.analisi || j.valori ? [] : [j];
   const pers = (!Array.isArray(j) && Array.isArray(j.persone) ? j.persone : []).map((p, i) => {
     const pid = trovaPersona(p.nome); if (!pid) throw new Error(`Persona "${p.nome}" non trovata`);
     return { pid, nascita: isData(p.nascita) ? p.nascita : "", sesso: p.sesso === "M" || p.sesso === "F" ? p.sesso : "" };
@@ -908,6 +909,10 @@ function controllaImport(raw) {
     return { id: "a_" + pid + "_" + x.data + "_" + String(x.titolo || "").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 24), pid, data: x.data, titolo: String(x.titolo || "Analisi").trim(), sintesi: String(x.sintesi || "").trim(),
       consigli: (x.consigli || []).map((c) => ({ titolo: String(c.titolo || "").trim(), testo: String(c.testo || "").trim(), priorita: PRI[c.priorita] ? c.priorita : "", fonte: String(c.fonte || "").trim(), url: /^https:\/\//.test(c.url || "") ? c.url : "", area: c.area === "onco" ? "onco" : "" })).filter((c) => c.titolo || c.testo) };
   });
+  const val = (!Array.isArray(j) && Array.isArray(j.valori) ? j.valori : []).map((x, i) => {
+    const pid = tuttiP(x.persona); if (!isData(x.data) || !x.nome) throw new Error(`Valore ${i + 1}: servono data e nome`);
+    return { pid, data: x.data, nome: String(x.nome).trim(), valore: num(x.valore) ?? String(x.valore ?? "").trim(), unita: String(x.unita || "").trim(), min: num(x.min), max: num(x.max), fonte: String(x.fonte || "").trim() };
+  });
   const voci = arr.map((v, i) => {
     if (!v || !v.salute_import && !j.salute_import) throw new Error("Manca l'intestazione salute_import");
     const pid = trovaPersona(v.persona); if (!pid) throw new Error(`Referto ${i + 1}: persona "${v.persona}" non trovata (usa ${DB.persone.map((p) => p.nome).join(", ")})`);
@@ -916,14 +921,16 @@ function controllaImport(raw) {
     const ctr = (v.controlli || []).map((c) => typeof c === "string" ? { id: c } : c).filter((c) => c && (c.id || c.nome));
     return { pid, data: v.data, tipo: TIPI[v.tipo] ? v.tipo : "esame", titolo: String(v.titolo || "").trim(), struttura: String(v.struttura || "").trim(), note: String(v.note || "").trim(), prossimo: isData(v.prossimo) ? v.prossimo : "", prossimoFonte: String(v.prossimo_fonte || "").trim(), onco: v.onco === true, risultati: ris, controlli: ctr };
   });
-  if (!voci.length && !pers.length && !sch.length && !ana.length) throw new Error("Niente da importare");
-  voci.persone = pers; voci.schede = sch; voci.analisi = ana;
+  if (!voci.length && !pers.length && !sch.length && !ana.length && !val.length) throw new Error("Niente da importare");
+  voci.persone = pers; voci.schede = sch; voci.analisi = ana; voci.valori = val;
   return voci;
 }
 function eseguiImport() {
   let nr = 0, dup = 0;
   (IMPORT.voci.schede || []).forEach((x) => upsert("schede", Object.assign({}, DB.schede.find((o) => o.id === x.id) || {}, x)));
   (IMPORT.voci.analisi || []).forEach((x) => upsert("analisi", x));
+  (IMPORT.voci.valori || []).forEach((x) => { const g = DB.risultati.find((r) => r.pid === x.pid && r.data === x.data && r.nome.toLowerCase() === x.nome.toLowerCase());
+    if (g) { if (g.fonte) upsert("risultati", Object.assign({}, g, x)); else dup++; return; } upsert("risultati", Object.assign({ id: uid() }, x)); nr++; });
   (IMPORT.voci.persone || []).forEach((x) => { const p = persona(x.pid); if (!p) return; const n = Object.assign({}, p); if (x.nascita) n.nascita = x.nascita; if (x.sesso) n.sesso = x.sesso; upsert("persone", n); });
   IMPORT.voci.forEach((v) => {
     const gia = DB.eventi.find((e) => e.pid === v.pid && e.data === v.data && (e.titolo || "").toLowerCase() === v.titolo.toLowerCase());
@@ -949,7 +956,7 @@ function eseguiImport() {
     });
   });
   const n = IMPORT.voci.length, nA = (IMPORT.voci.analisi || []).length; IMPORT = null; VIEW = n ? "visite" : nA ? "consigli" : "visite";
-  salva(n ? `Importato: ${n} ${n === 1 ? "referto" : "referti"}, ${nr} valori${dup ? ` (${dup} già presenti, saltati)` : ""}${nA ? ` e ${nA === 1 ? "un'analisi" : nA + " analisi"}` : ""}` : nA ? `Importat${nA === 1 ? "a l'analisi" : "e " + nA + " analisi"} con i consigli` : "Dati importati");
+  salva(n || nr ? `Importato: ${n} ${n === 1 ? "referto" : "referti"}, ${nr} valori${dup ? ` (${dup} già presenti, saltati)` : ""}${nA ? ` e ${nA === 1 ? "un'analisi" : nA + " analisi"}` : ""}` : nA ? `Importat${nA === 1 ? "a l'analisi" : "e " + nA + " analisi"} con i consigli` : "Dati importati");
 }
 
 function vImpostazioni() {
