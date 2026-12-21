@@ -10,8 +10,12 @@
  *   finanze_url: https://0dade0.github.io/casa-panel/spese.html      (tab "Spese": Cruscotto Finanze, si apre col codice)
  *   finanze_repo: utente/cruscotto-dati                              (facoltativi: repository privato e token della
  *   finanze_token: github_pat_...                                     sincronizzazione, così sull'iPad non vanno digitati)
+ *   salute_url: https://0dade0.github.io/casa-panel/salute.html      (tab "Salute": archivio sanitario cifrato con un suo codice;
+ *                                                                     usa lo stesso repository/token delle Spese)
+ *   salute_scadenze: input_text.salute_scadenze                       (facoltativo: riceve SOLO le date delle prossime scadenze
+ *                                                                     per l'avviso generico e la notifica, nessun dato sanitario)
  */
-const CP_VERSION = '1.7.8';
+const CP_VERSION = '1.7.9';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -132,6 +136,7 @@ class CasaPanel extends HTMLElement {
   }
 
   connectedCallback() {
+    if (this._root && !this._onMsg) { this._onMsg = (ev) => this._saluteStato(ev); window.addEventListener('message', this._onMsg); }
     if (!this._timer) {
       this._timer = setInterval(() => {
         this._tick++;
@@ -141,6 +146,7 @@ class CasaPanel extends HTMLElement {
   }
   disconnectedCallback() {
     if (this._onResize) { window.removeEventListener('resize', this._onResize); window.removeEventListener('orientationchange', this._onResize); }
+    if (this._onMsg) { window.removeEventListener('message', this._onMsg); this._onMsg = null; }
     clearInterval(this._timer); this._timer = null;
     if (this._wxSub) { this._wxSub.forEach((u) => u && u.then && u.then((f) => f && f())); this._wxSub = null; }
   }
@@ -176,7 +182,7 @@ class CasaPanel extends HTMLElement {
     c.telecamere.forEach((t) => add(t.entita));
     Object.values(c.sicurezza).flat().forEach(add);
     if (c.esterno) { add(c.esterno.temperatura); add(c.esterno.umidita); }
-    add(c.blocco); add(this._weatherId());
+    add(c.blocco); add(this._weatherId()); add(this._saluteEnt());
     Object.keys(this._hass.states).forEach((k) => { if (/^(person|switch|light|fan|cover|vacuum|lock|camera|media_player)\./.test(k)) ids.add(k); });
     this._watch = [...ids]; this._watchAt = Date.now();
     return this._watch;
@@ -253,6 +259,9 @@ class CasaPanel extends HTMLElement {
     this._dock = this._root.querySelector('.dock');
     this._xf = this._root.querySelector('.xframe');   // pagina esterna (tab Crypto): resta caricata anche cambiando tab
     this._wrap = this._root.querySelector('.wrap');
+    // tab Salute: la pagina manda solo le date delle prossime scadenze (nessun nome né contenuto sanitario)
+    this._onMsg = (ev) => this._saluteStato(ev);
+    window.addEventListener('message', this._onMsg);
     this._onResize = () => { this._fitKey = ''; this._render(true); };
     window.addEventListener('resize', this._onResize);
     window.addEventListener('orientationchange', this._onResize);
@@ -503,6 +512,9 @@ class CasaPanel extends HTMLElement {
       if (worn.length) A.push({ l: 'info', i: 'mdi:wrench-outline', t: `${R.nome}: ${worn.length === 1 ? 'un ricambio' : worn.length + ' ricambi'} da sostituire`, s: worn.map((x) => `${x.nome} ${fmt(x.v)}%`).join(', '), go: 'robot' });
     }
     if (upd.length) A.push({ l: 'info', i: 'mdi:update', t: upd.length === 1 ? '1 aggiornamento disponibile' : `${upd.length} aggiornamenti disponibili`, s: upd.slice(0, 2).map((x) => x.attributes.friendly_name).join(', '), go: 'avvisi' });
+    const sal = this._saluteConta();
+    if (sal && sal.scadute + sal.presto) { const n = sal.scadute + sal.presto;
+      A.push({ l: sal.scadute ? 'warn' : 'info', i: 'mdi:heart-pulse', t: n === 1 ? '1 controllo salute in scadenza' : `${n} controlli salute in scadenza`, s: (sal.scadute ? `${sal.scadute} già ${sal.scadute === 1 ? 'scaduto' : 'scaduti'} · ` : 'nei prossimi 30 giorni · ') + 'apri il tab Salute', go: 'salute' }); }
     const rank = { bad: 0, done: 1, warn: 2, info: 3 };
     return A.sort((a, b) => rank[a.l] - rank[b.l]);
   }
@@ -518,16 +530,17 @@ class CasaPanel extends HTMLElement {
       ...(this._cfg.frigate_url ? [['frigate', 'mdi:bird', 'Frigate']] : []),
       ...(this._cfg.crypto_url ? [['crypto', 'mdi:chart-line', 'Crypto']] : []),
       ...(this._cfg.finanze_url ? [['finanze', 'mdi:wallet-outline', 'Spese']] : []),
+      ...(this._cfg.salute_url ? [['salute', 'mdi:heart-pulse', 'Salute']] : []),
     ];
     const lockIc = this._cfg.blocco ? (this._locked() ? 'mdi:lock-outline' : 'mdi:lock-open-variant-outline') : null;
     this._nav.innerHTML = tabs.map(([id, i, l]) => `<button class="tb ${this._tab === id ? 'on' : ''}" data-a="tab" data-t="${id}">${ic(i)}<span>${l}</span></button>`).join('')
       + `<span class="sp"></span>`
       + (lockIc ? `<button class="tb ico ${this._locked() ? '' : 'unl'}" data-a="${this._locked() ? 'unlock' : 'lock'}" title="${this._locked() ? 'Sblocca' : 'Blocca ora'}">${ic(lockIc)}</button>` : '')
       + `<button class="tb ico ${this._tab === 'avvisi' ? 'on' : ''}" data-a="tab" data-t="avvisi">${ic('mdi:bell-outline')}${alerts.length ? `<b class="badge ${alerts[0].l}">${alerts.length}</b>` : ''}</button>`;
-    const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi, crypto: () => '', finanze: () => '', frigate: this._vFrigate }[this._tab] || this._vCasa;
+    const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi, crypto: () => '', finanze: () => '', salute: () => '', frigate: this._vFrigate }[this._tab] || this._vCasa;
     this._main.innerHTML = `<section class="view v-${this._tab}">${fn.call(this, alerts)}</section>`;
     // tab esterni (Crypto, Spese): ogni pagina ha il suo iframe, creato una sola volta (i render periodici non lo ricaricano)
-    const xUrl = { crypto: this._cfg.crypto_url, finanze: this._cfg.finanze_url, frigate: this._frigateOk() ? this._cfg.frigate_url : '' }[this._tab] || '';
+    const xUrl = { crypto: this._cfg.crypto_url, finanze: this._cfg.finanze_url, salute: this._cfg.salute_url, frigate: this._frigateOk() ? this._cfg.frigate_url : '' }[this._tab] || '';
     if (xUrl) {
       let f = this._xf.querySelector(`iframe[data-t="${this._tab}"]`);
       if (f && f.dataset.src !== xUrl) { f.remove(); f = null; }
@@ -536,6 +549,7 @@ class CasaPanel extends HTMLElement {
         f.dataset.t = this._tab; f.dataset.src = xUrl; f.src = xUrl;
         f.referrerPolicy = 'no-referrer'; f.setAttribute('allow', 'clipboard-write; fullscreen; autoplay'); f.allowFullscreen = true;
         if (this._tab === 'finanze') f.addEventListener('load', () => this._finanzeSync(f));
+        if (this._tab === 'salute') f.addEventListener('load', () => this._saluteSync(f));
         this._xf.appendChild(f);
       }
     }
@@ -561,6 +575,35 @@ class CasaPanel extends HTMLElement {
     try {
       f.contentWindow.postMessage({ tipo: 'cruscotto-sync', repo: c.finanze_repo, token: c.finanze_token, dev: c.finanze_dispositivo || 'Casa Panel' }, new URL(c.finanze_url, location.href).origin);
     } catch (e) { /* url non valido: il cruscotto chiederà i dati di collegamento */ }
+  }
+
+  /* tab Salute: stesso repository/token delle Spese (o salute_repo/salute_token), passati solo alla pagina Salute */
+  _saluteSync(f) {
+    const c = this._cfg, repo = c.salute_repo || c.finanze_repo, token = c.salute_token || c.finanze_token;
+    if (!repo || !token || !f.contentWindow) return;
+    try { f.contentWindow.postMessage({ tipo: 'salute-sync', repo, token, dev: c.finanze_dispositivo || 'Casa Panel' }, new URL(c.salute_url, location.href).origin); } catch (e) { /* la pagina chiederà i dati */ }
+  }
+  _saluteEnt() { return this._cfg && this._cfg.salute_url ? (this._cfg.salute_scadenze || 'input_text.salute_scadenze') : null; }
+  /* riceve dalla pagina Salute solo un elenco di date AAAA-MM-GG e lo salva nell'aiutante di HA */
+  _saluteStato(ev) {
+    const d = ev && ev.data, c = this._cfg;
+    if (!d || d.tipo !== 'salute-stato' || !c || !c.salute_url || !this._hass) return;
+    const f = this._xf && this._xf.querySelector('iframe[data-t="salute"]');
+    if (!f || ev.source !== f.contentWindow) return;
+    try { if (ev.origin !== new URL(c.salute_url, location.href).origin) return; } catch (e) { return; }
+    const v = String(d.date || '');
+    if (v.length > 255 || !/^(\d{4}-\d{2}-\d{2}(,\d{4}-\d{2}-\d{2})*)?$/.test(v)) return;
+    const ent = this._saluteEnt();
+    if (!this._st(ent) || this._v(ent) === v || (v === '' && this._v(ent) === 'unknown')) return;
+    this._hass.callService('input_text', 'set_value', { entity_id: ent, value: v }).catch(() => {});
+  }
+  /* quante date sono scadute o entro 30 giorni (per l'avviso generico) */
+  _saluteConta() {
+    const ent = this._saluteEnt(); if (!ent || !this._st(ent)) return null;
+    const pad = (n) => String(n).padStart(2, '0'), d0 = new Date(), oggi = `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`;
+    const d1 = new Date(Date.now() + 30 * 864e5), lim = `${d1.getFullYear()}-${pad(d1.getMonth() + 1)}-${pad(d1.getDate())}`;
+    const date = String(this._v(ent) || '').split(',').filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x));
+    return { scadute: date.filter((x) => x < oggi).length, presto: date.filter((x) => x >= oggi && x <= lim).length };
   }
 
   /* ===== CASA ===== */

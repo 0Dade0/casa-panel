@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Salute">
+<meta name="theme-color" content="#0b1220">
+<title>Salute · v1</title>
+<style>
+:root{--bg:#0b1220;--card:#131c2e;--card2:#18233a;--line:#22304d;--ink:#e8eef8;--sub:#8ea3c0;--acc:#4fd1e8;--ok:#3ddc97;--warn:#f6b93b;--bad:#ff5d6c;--blue:#5aa9ff;--r:16px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:14px 14px 40px}
+header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+header.top h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+header.top h1 .heart{color:var(--bad)}
+.sp{flex:1}
+.badge{font-size:12px;color:var(--sub);background:var(--card);border:1px solid var(--line);padding:4px 10px;border-radius:999px;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge.err{color:var(--bad);border-color:#5a2633}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;line-height:1.2}
+.btn:hover{border-color:#36507d}
+.btn.pri{background:var(--acc);color:#05202a;border-color:var(--acc)}
+.btn.ok{background:#173a2e;border-color:#245a46;color:var(--ok)}
+.btn.bad{color:var(--bad)}
+.btn.sm{padding:5px 10px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.5;cursor:default}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--acc);color:#05202a;border-color:var(--acc)}
+.chip .n{font-size:11px;background:var(--bad);color:#fff;border-radius:999px;padding:0 6px;min-width:18px;text-align:center}
+.chip.on .n{background:#05202a;color:var(--acc)}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px;border-bottom:1px solid var(--line)}
+nav.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;cursor:pointer;color:var(--sub);font-weight:600;white-space:nowrap}
+nav.tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.card h3{margin:0 0 6px;font-size:16px}
+.sub{color:var(--sub);font-size:13px}
+.small{font-size:12px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.item{display:grid;grid-template-columns:6px 1fr;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 12px 0;overflow:hidden}
+.item .bar{border-radius:0 4px 4px 0}
+.st-scaduto .bar{background:var(--bad)} .st-presto .bar,.st-ora .bar{background:var(--warn)} .st-ok .bar{background:var(--ok)}
+.st-ignota .bar{background:#51617f} .st-futuro .bar{background:var(--blue)} .st-off .bar{background:#2b3956}
+.st-off{opacity:.55}
+.item .t{font-weight:650}
+.item .who{font-size:12px;color:var(--sub);font-weight:600}
+.pill{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;display:inline-block}
+.p-scaduto{background:#4a1c25;color:#ffb3bc} .p-presto,.p-ora{background:#4a3a12;color:#ffd98a} .p-ok{background:#123a2b;color:#9cf0cb}
+.p-ignota{background:#273350;color:#c4d2ea} .p-futuro{background:#16304f;color:#a9cdff} .p-off{background:#202a40;color:#8ea3c0}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sec{margin:18px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--sub);font-weight:700}
+.empty{color:var(--sub);text-align:center;padding:24px;border:1px dashed var(--line);border-radius:var(--r)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--sub);font-weight:600;font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+.hi{color:var(--bad);font-weight:700} .lo{color:var(--blue);font-weight:700} .nm{color:var(--ok);font-weight:700}
+input[type=text],input[type=password],input[type=date],input[type=number],select,textarea{width:100%;background:#0e1728;border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+textarea{min-height:180px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+label.f{display:block;margin-bottom:10px}
+label.f span{display:block;font-size:12px;color:var(--sub);margin-bottom:4px;font-weight:600}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0 12px}
+.ov{position:fixed;inset:0;background:rgba(3,7,15,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.dlg{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;width:100%;max-width:560px;max-height:92vh;overflow:auto}
+.dlg h2{margin:0 0 12px;font-size:19px}
+.lock{min-height:80vh;display:flex;align-items:center;justify-content:center}
+.lock .dlg{max-width:420px;text-align:center}
+.lock .big{font-size:46px;line-height:1;margin-bottom:6px}
+.err{color:var(--bad);font-size:13px;margin-top:8px;min-height:18px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d2a44;border:1px solid #36507d;padding:10px 16px;border-radius:12px;z-index:60;max-width:90vw;font-size:14px}
+.chart{width:100%;height:70px;display:block;margin:6px 0 2px}
+.res-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.res-v{font-size:22px;font-weight:700}
+.note{font-size:12px;color:var(--sub);margin-top:16px;line-height:1.5}
+code{background:#0e1728;border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:12px}
+details summary{cursor:pointer;color:var(--sub);font-weight:600}
+@media (max-width:600px){.wrap{padding:10px 10px 40px}.g2{grid-template-columns:1fr}header.top h1{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="ov"></div>
+<script>
+"use strict";
+/* ============ cifratura di riserva (v46) ============
+   Quando il cruscotto è dentro una pagina http (es. Home Assistant in casa) il browser
+   spegne crypto.subtle; qui c'è la stessa cifratura (PBKDF2-SHA256 + AES-256-GCM) scritta
+   in JavaScript: stessi byte, stesso formato, quindi i dati restano compatibili con il Mac.
+   Si usa solo se crypto.subtle manca. */
+var JSCRYPTO = (function(){
+  "use strict";
+  /* ---------- SHA-256 ---------- */
+  var K = new Int32Array([
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  var IV = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var W = new Int32Array(64);
+  function comp(st, blk){
+    var i, t1, t2, a, b, c, d, e, f, g, h, x, y;
+    for(i = 0; i < 16; i++) W[i] = blk[i];
+    for(i = 16; i < 64; i++){
+      x = W[i-15]; y = W[i-2];
+      W[i] = (((x>>>7|x<<25) ^ (x>>>18|x<<14) ^ (x>>>3)) + W[i-16] + ((y>>>17|y<<15) ^ (y>>>19|y<<13) ^ (y>>>10)) + W[i-7]) | 0;
+    }
+    a = st[0]; b = st[1]; c = st[2]; d = st[3]; e = st[4]; f = st[5]; g = st[6]; h = st[7];
+    for(i = 0; i < 64; i++){
+      t1 = (h + ((e>>>6|e<<26) ^ (e>>>11|e<<21) ^ (e>>>25|e<<7)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+      t2 = (((a>>>2|a<<30) ^ (a>>>13|a<<19) ^ (a>>>22|a<<10)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    st[0] = (st[0] + a) | 0; st[1] = (st[1] + b) | 0; st[2] = (st[2] + c) | 0; st[3] = (st[3] + d) | 0;
+    st[4] = (st[4] + e) | 0; st[5] = (st[5] + f) | 0; st[6] = (st[6] + g) | 0; st[7] = (st[7] + h) | 0;
+  }
+  /* hash di msg partendo da uno stato già avviato su "prima" byte (multiplo di 64) */
+  function shaDa(stato, msg, prima){
+    var st = new Int32Array(stato), n = msg.length, tot = n + prima, blk = new Int32Array(16);
+    var full = Math.floor((n + 9 + 63) / 64) * 64, buf = new Uint8Array(full), i, j, bits;
+    buf.set(msg); buf[n] = 0x80;
+    bits = tot * 8;
+    var hi = Math.floor(bits / 4294967296), lo = bits >>> 0;
+    buf[full-8] = hi>>>24; buf[full-7] = hi>>>16 & 255; buf[full-6] = hi>>>8 & 255; buf[full-5] = hi & 255;
+    buf[full-4] = lo>>>24; buf[full-3] = lo>>>16 & 255; buf[full-2] = lo>>>8 & 255; buf[full-1] = lo & 255;
+    for(i = 0; i < full; i += 64){
+      for(j = 0; j < 16; j++) blk[j] = buf[i+4*j]<<24 | buf[i+4*j+1]<<16 | buf[i+4*j+2]<<8 | buf[i+4*j+3];
+      comp(st, blk);
+    }
+    return st;
+  }
+  function parole2byte(w){
+    var out = new Uint8Array(w.length * 4);
+    for(var i = 0; i < w.length; i++){ out[4*i] = w[i]>>>24; out[4*i+1] = w[i]>>>16 & 255; out[4*i+2] = w[i]>>>8 & 255; out[4*i+3] = w[i] & 255; }
+    return out;
+  }
+  function sha256(msg){ return parole2byte(shaDa(IV, msg, 0)); }
+
+  /* ---------- PBKDF2-HMAC-SHA256 (32 byte) ---------- */
+  function pbkdf2(pw, salt, iter){
+    var key = pw.length > 64 ? sha256(pw) : pw, kb = new Uint8Array(64), i, j;
+    kb.set(key);
+    var ib = new Int32Array(16), ob = new Int32Array(16);
+    for(j = 0; j < 16; j++){
+      var w = kb[4*j]<<24 | kb[4*j+1]<<16 | kb[4*j+2]<<8 | kb[4*j+3];
+      ib[j] = w ^ 0x36363636; ob[j] = w ^ 0x5c5c5c5c;
+    }
+    var ist = new Int32Array(IV), ost = new Int32Array(IV);
+    comp(ist, ib); comp(ost, ob);
+    /* U1 = HMAC(salt || 00000001) */
+    var m = new Uint8Array(salt.length + 4); m.set(salt); m[salt.length + 3] = 1;
+    var inner = shaDa(ist, m, 64);
+    var u = shaDa(ost, parole2byte(inner), 64);
+    var t = new Int32Array(u);
+    var bi = new Int32Array(16), bo = new Int32Array(16), s = new Int32Array(8);
+    bi[8] = bo[8] = 0x80000000|0; bi[15] = bo[15] = 768;
+    for(i = 1; i < iter; i++){
+      for(j = 0; j < 8; j++) bi[j] = u[j];
+      s.set(ist); comp(s, bi);
+      for(j = 0; j < 8; j++) bo[j] = s[j];
+      s.set(ost); comp(s, bo);
+      for(j = 0; j < 8; j++){ u[j] = s[j]; t[j] ^= s[j]; }
+    }
+    return t; /* 8 parole = 256 bit */
+  }
+
+  /* ---------- AES-256 ---------- */
+  var T0 = new Int32Array(256), T1 = new Int32Array(256), T2 = new Int32Array(256), T3 = new Int32Array(256), SB = new Uint8Array(256);
+  (function(){
+    var d = [], th = [], x, xInv, x2, x4, s, tEnc, i, fatto = [];
+    for(i = 0; i < 256; i++) th[(d[i] = i<<1 ^ (i>>7)*283) ^ i] = i;
+    for(x = xInv = 0; !fatto[x]; x ^= x2 || 1, xInv = th[xInv] || 1){
+      s = xInv ^ xInv<<1 ^ xInv<<2 ^ xInv<<3 ^ xInv<<4;
+      s = s>>8 ^ s&255 ^ 99;
+      SB[x] = s; fatto[x] = 1;
+      x4 = d[x2 = d[x]];
+      tEnc = d[s]*0x101 ^ s*0x1010100;
+      T0[x] = tEnc = tEnc<<24 ^ tEnc>>>8;
+      T1[x] = tEnc = tEnc<<24 ^ tEnc>>>8;
+      T2[x] = tEnc = tEnc<<24 ^ tEnc>>>8;
+      T3[x] = tEnc = tEnc<<24 ^ tEnc>>>8;
+    }
+  })();
+  function espandi(k){ /* k: 8 parole */
+    var ek = new Int32Array(60), i, tmp, rcon = 1;
+    for(i = 0; i < 8; i++) ek[i] = k[i];
+    for(i = 8; i < 60; i++){
+      tmp = ek[i-1];
+      if(i % 8 === 0 || i % 8 === 4){
+        tmp = SB[tmp>>>24]<<24 ^ SB[tmp>>16&255]<<16 ^ SB[tmp>>8&255]<<8 ^ SB[tmp&255];
+        if(i % 8 === 0){ tmp = tmp<<8 ^ tmp>>>24 ^ rcon<<24; rcon = rcon<<1 ^ (rcon>>7)*283; }
+      }
+      ek[i] = ek[i-8] ^ tmp;
+    }
+    return ek;
+  }
+  function blocco(ek, inp, out){
+    var a = inp[0] ^ ek[0], b = inp[1] ^ ek[1], c = inp[2] ^ ek[2], d = inp[3] ^ ek[3], a2, b2, c2, i, k = 4;
+    for(i = 0; i < 13; i++){
+      a2 = T0[a>>>24] ^ T1[b>>16&255] ^ T2[c>>8&255] ^ T3[d&255] ^ ek[k];
+      b2 = T0[b>>>24] ^ T1[c>>16&255] ^ T2[d>>8&255] ^ T3[a&255] ^ ek[k+1];
+      c2 = T0[c>>>24] ^ T1[d>>16&255] ^ T2[a>>8&255] ^ T3[b&255] ^ ek[k+2];
+      d  = T0[d>>>24] ^ T1[a>>16&255] ^ T2[b>>8&255] ^ T3[c&255] ^ ek[k+3];
+      k += 4; a = a2; b = b2; c = c2;
+    }
+    for(i = 0; i < 4; i++){
+      out[i] = SB[a>>>24]<<24 ^ SB[b>>16&255]<<16 ^ SB[c>>8&255]<<8 ^ SB[d&255] ^ ek[k++];
+      a2 = a; a = b; b = c; c = d; d = a2;
+    }
+  }
+
+  /* ---------- GCM ---------- */
+  function tabellaH(ek){
+    var h = new Int32Array(4), tab = new Int32Array(512), v = [0,0,0,0], i, j, lsb;
+    blocco(ek, [0,0,0,0], h);
+    v[0] = h[0]; v[1] = h[1]; v[2] = h[2]; v[3] = h[3];
+    for(i = 0; i < 128; i++){
+      tab[4*i] = v[0]; tab[4*i+1] = v[1]; tab[4*i+2] = v[2]; tab[4*i+3] = v[3];
+      lsb = v[3] & 1;
+      for(j = 3; j > 0; j--) v[j] = (v[j] >>> 1) | ((v[j-1] & 1) << 31);
+      v[0] = v[0] >>> 1;
+      if(lsb) v[0] ^= 0xe1 << 24;
+    }
+    return tab;
+  }
+  function ghash(tab, dati, n){
+    var y0 = 0, y1 = 0, y2 = 0, y3 = 0, x = [0,0,0,0], p, i, b, w, z0, z1, z2, z3, q;
+    var nb = Math.ceil(n / 16);
+    for(b = 0; b <= nb; b++){
+      if(b < nb){
+        p = b * 16;
+        for(i = 0; i < 4; i++){
+          q = p + 4*i;
+          x[i] = (q < n ? dati[q] << 24 : 0) | (q+1 < n ? dati[q+1] << 16 : 0) | (q+2 < n ? dati[q+2] << 8 : 0) | (q+3 < n ? dati[q+3] : 0);
+        }
+      } else {
+        var bits = n * 8;
+        x[0] = 0; x[1] = 0; x[2] = Math.floor(bits / 4294967296) | 0; x[3] = bits | 0;
+      }
+      y0 ^= x[0]; y1 ^= x[1]; y2 ^= x[2]; y3 ^= x[3];
+      z0 = z1 = z2 = z3 = 0;
+      for(i = 0; i < 128; i++){
+        w = i < 32 ? y0 : i < 64 ? y1 : i < 96 ? y2 : y3;
+        if(w & (1 << (31 - (i & 31)))){ q = 4*i; z0 ^= tab[q]; z1 ^= tab[q+1]; z2 ^= tab[q+2]; z3 ^= tab[q+3]; }
+      }
+      y0 = z0; y1 = z1; y2 = z2; y3 = z3;
+    }
+    return [y0, y1, y2, y3];
+  }
+  function ctr(ek, iv, inp, n, out){
+    var c = [iv[0]<<24|iv[1]<<16|iv[2]<<8|iv[3], iv[4]<<24|iv[5]<<16|iv[6]<<8|iv[7], iv[8]<<24|iv[9]<<16|iv[10]<<8|iv[11], 1];
+    var ks = new Int32Array(4), p, i, k;
+    for(p = 0; p < n; p += 16){
+      c[3] = (c[3] + 1) | 0;
+      blocco(ek, c, ks);
+      for(i = 0; i < 16 && p + i < n; i++){
+        k = ks[i>>2] >>> (24 - 8*(i&3)) & 255;
+        out[p+i] = inp[p+i] ^ k;
+      }
+    }
+  }
+  function tag(ek, tab, iv, ct, n){
+    var g = ghash(tab, ct, n), e = new Int32Array(4);
+    blocco(ek, [iv[0]<<24|iv[1]<<16|iv[2]<<8|iv[3], iv[4]<<24|iv[5]<<16|iv[6]<<8|iv[7], iv[8]<<24|iv[9]<<16|iv[10]<<8|iv[11], 1], e);
+    return parole2byte([g[0]^e[0], g[1]^e[1], g[2]^e[2], g[3]^e[3]]);
+  }
+  function byteDi(x){
+    if(x instanceof Uint8Array) return x;
+    if(x instanceof ArrayBuffer) return new Uint8Array(x);
+    if(ArrayBuffer.isView(x)) return new Uint8Array(x.buffer, x.byteOffset, x.byteLength);
+    throw new TypeError("dati non validi");
+  }
+  function errore(){ var e = new Error("Decifratura non riuscita"); e.name = "OperationError"; return e; }
+  function chiaveAes(parole){ var ek = espandi(parole); return { _js:true, type:"secret", algorithm:{ name:"AES-GCM", length:256 }, ek:ek, tab:tabellaH(ek) }; }
+  function cifraGcm(key, iv, pt){
+    iv = byteDi(iv); pt = byteDi(pt);
+    if(iv.length !== 12) throw new Error("IV di 12 byte richiesto");
+    var n = pt.length, out = new Uint8Array(n + 16);
+    ctr(key.ek, iv, pt, n, out);
+    out.set(tag(key.ek, key.tab, iv, out, n), n);
+    return out.buffer;
+  }
+  function decifraGcm(key, iv, dati){
+    iv = byteDi(iv); dati = byteDi(dati);
+    if(iv.length !== 12 || dati.length < 16) throw errore();
+    var n = dati.length - 16, t = tag(key.ek, key.tab, iv, dati, n), diff = 0, i;
+    for(i = 0; i < 16; i++) diff |= t[i] ^ dati[n + i];
+    if(diff) throw errore();
+    var out = new Uint8Array(n);
+    ctr(key.ek, iv, dati, n, out);
+    return out.buffer;
+  }
+  function prom(f){ return new Promise(function(res){ res(f()); }); }
+
+  /* stessa interfaccia (ridotta) di crypto.subtle */
+  var subtle = {
+    _js: true,
+    importKey: function(fmt, dati, alg, estraibile, usi){
+      return prom(function(){
+        var nome = typeof alg === "string" ? alg : alg.name;
+        if(fmt !== "raw") throw new Error("Formato chiave non supportato");
+        var b = new Uint8Array(byteDi(dati));
+        if(nome === "PBKDF2") return { _js:true, type:"secret", algorithm:{ name:"PBKDF2" }, raw:b };
+        if(nome === "AES-GCM" && b.length === 32){
+          var w = []; for(var i = 0; i < 8; i++) w.push(b[4*i]<<24 | b[4*i+1]<<16 | b[4*i+2]<<8 | b[4*i+3]);
+          return chiaveAes(w);
+        }
+        throw new Error("Algoritmo non supportato: " + nome);
+      });
+    },
+    deriveKey: function(alg, base, dest){
+      return prom(function(){
+        if(alg.name !== "PBKDF2" || String(alg.hash && alg.hash.name || alg.hash) !== "SHA-256" || dest.name !== "AES-GCM" || dest.length !== 256)
+          throw new Error("Derivazione non supportata");
+        return chiaveAes(pbkdf2(base.raw, new Uint8Array(byteDi(alg.salt)), alg.iterations));
+      });
+    },
+    encrypt: function(alg, key, dati){ return prom(function(){ return cifraGcm(key, alg.iv, dati); }); },
+    decrypt: function(alg, key, dati){ return prom(function(){ return decifraGcm(key, alg.iv, dati); }); },
+    digest: function(alg, dati){
+      return prom(function(){
+        var nome = typeof alg === "string" ? alg : alg.name;
+        if(nome !== "SHA-256") throw new Error("Hash non supportato");
+        return sha256(new Uint8Array(byteDi(dati))).buffer;
+      });
+    }
+  };
+  return { subtle:subtle, sha256:sha256, pbkdf2:pbkdf2 };
+})();
+
+
+/* ======================================================================
+   Salute di famiglia — v1
+   Dati solo cifrati: PBKDF2-SHA256 (310.000 iterazioni) + AES-256-GCM.
+   In locale resta solo la busta cifrata; la sincronizzazione invia a un
+   repository GitHub privato il file salute.json, anch'esso cifrato.
+   Verso Home Assistant / Casa Panel escono solo DATE di scadenza, senza
+   nomi né contenuti sanitari.
+   ====================================================================== */
+const VER = 1;
+const SEC_KEY = "salute-sec-v1", SYNC_KEY = "salute-sync-v1", PREF_KEY = "salute-pref-v1";
+const ITER = 310000;
+const CSUB = (window.crypto && window.crypto.subtle) ? window.crypto.subtle : JSCRYPTO.subtle;
+const COLL = ["persone", "eventi", "risultati", "stati", "controlli"];
+
+let CODE = null, KEYS = {}, LSALT = null, DB = null;
+let VIEW = "scadenze", WHO = "tutti", SYNC = { busy: false, poll: null, stato: "", last: 0, t: null };
+let IMPORT = null, lockTimer = null, hiddenAt = 0;
+
+/* ---------- utilità ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = (n) => String(n).padStart(2, "0");
+const oggi = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+const isData = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
+function addMesi(s, m) {
+  const [y, mo, d] = s.split("-").map(Number);
+  const t = new Date(y, mo - 1 + m, 1), last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  return t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(Math.min(d, last));
+}
+const addAnni = (s, a) => addMesi(s, Math.round(a * 12));
+function giorni(a, b) { const p = a.split("-").map(Number), q = b.split("-").map(Number); return Math.round((Date.UTC(q[0], q[1] - 1, q[2]) - Date.UTC(p[0], p[1] - 1, p[2])) / 864e5); }
+function etaAnni(n) { if (!isData(n)) return null; return giorni(n, oggi()) / 365.25; }
+const fData = (s) => isData(s) ? s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4) : "—";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const num = (v) => { if (v === null || v === undefined || v === "") return null; const n = Number(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
+const fNum = (v) => v == null ? "—" : Number(v).toLocaleString("it-IT", { maximumFractionDigits: 3 });
+function toast(t) { document.querySelectorAll(".toast").forEach((x) => x.remove()); const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3800); }
+function pref() { try { return JSON.parse(localStorage.getItem(PREF_KEY) || "{}") || {}; } catch (e) { return {}; } }
+function salvaPref(p) { try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) {} }
+const lockMin = () => { const v = pref().lockMin; return typeof v === "number" ? v : 10; };
+
+/* ---------- cifratura ---------- */
+function b64(buf) { const b = new Uint8Array(buf); let s = ""; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); }
+function unb64(s) { const r = atob(s), b = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) b[i] = r.charCodeAt(i); return b; }
+async function chiave(saltB64, iter) {
+  const k = saltB64 + "|" + iter; if (KEYS[k]) return KEYS[k];
+  const km = await CSUB.importKey("raw", new TextEncoder().encode(CODE), "PBKDF2", false, ["deriveKey"]);
+  KEYS[k] = await CSUB.deriveKey({ name: "PBKDF2", salt: unb64(saltB64), iterations: iter, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  return KEYS[k];
+}
+async function busta(obj) {
+  const key = await chiave(LSALT, ITER), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await CSUB.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+  return { v: 1, tipo: "salute", salt: LSALT, iter: ITER, iv: b64(iv), ct: b64(ct), at: new Date().toISOString(), dev: syncDev() };
+}
+async function apri(b) {
+  const key = await chiave(b.salt, b.iter || ITER);
+  try { const pt = await CSUB.decrypt({ name: "AES-GCM", iv: unb64(b.iv) }, key, unb64(b.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
+  catch (e) { const er = new Error("codice errato"); er.chiave = true; throw er; }
+}
+function bustaLocale() { try { return JSON.parse(localStorage.getItem(SEC_KEY) || "null"); } catch (e) { return null; } }
+async function salvaLocale() { localStorage.setItem(SEC_KEY, JSON.stringify(await busta(DB))); }
+
+/* ---------- dati ---------- */
+function dbVuoto() {
+  const t = Date.now();
+  return { v: 1, del: {}, eventi: [], risultati: [], stati: [], controlli: [],
+    persone: [{ id: "davide", u: t, nome: "Davide", sesso: "M", nascita: "" }, { id: "enrica", u: t, nome: "Enrica", sesso: "F", nascita: "" }, { id: "eva", u: t, nome: "Eva", sesso: "F", nascita: "" }] };
+}
+function norm(d) {
+  const o = { v: 1, del: Object.assign({}, d && d.del) };
+  COLL.forEach((c) => { o[c] = ((d && d[c]) || []).filter((r) => r && r.id).slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)); });
+  return o;
+}
+function unisci(A, B) {
+  A = norm(A); B = norm(B);
+  const del = Object.assign({}, A.del); Object.keys(B.del).forEach((k) => { del[k] = Math.max(del[k] || 0, B.del[k]); });
+  const lim = Date.now() - 400 * 864e5; Object.keys(del).forEach((k) => { if (del[k] < lim) delete del[k]; });
+  const out = { v: 1, del };
+  COLL.forEach((c) => {
+    const m = new Map();
+    [...A[c], ...B[c]].forEach((r) => { const o = m.get(r.id); if (!o || (r.u || 0) > (o.u || 0)) m.set(r.id, r); });
+    out[c] = [...m.values()].filter((r) => !(del[r.id] >= (r.u || 0)));
+  });
+  return norm(out);
+}
+const persona = (id) => DB.persone.find((p) => p.id === id);
+const persone = () => DB.persone.slice().sort((a, b) => (a.ord ?? 9) - (b.ord ?? 9) || (["davide", "enrica", "eva"].indexOf(a.id) + 1 || 9) - (["davide", "enrica", "eva"].indexOf(b.id) + 1 || 9));
+function upsert(c, rec) { rec.u = Date.now(); const i = DB[c].findIndex((r) => r.id === rec.id); if (i >= 0) DB[c][i] = rec; else DB[c].push(rec); }
+function elimina(c, id) { DB[c] = DB[c].filter((r) => r.id !== id); DB.del[id] = Date.now(); }
+async function salva(msg) {
+  DB = norm(DB);
+  await salvaLocale();
+  const c = syncCfg(); if (syncAttiva()) { c.dirty = true; salvaCfg(c); clearTimeout(SYNC.t); SYNC.t = setTimeout(() => syncCiclo("modifica"), 3000); }
+  postaStato(); render(); if (msg) toast(msg);
+}
+
+/* ---------- catalogo dei controlli consigliati ----------
+   Fonti: programmi di screening oncologico della Regione Emilia-Romagna
+   (mammella 45-49 annuale, 50-74 biennale; collo dell'utero 25-64: Pap test ogni 3 anni,
+   HPV test ogni 5 anni; colon-retto 50-74 ogni 2 anni), calendario vaccinale E-R 2023-2025,
+   ISS EpiCentro (dTpa adulti ogni 10 anni), indicazioni di prevenzione cardiovascolare.
+   Sono promemoria indicativi: intervalli modificabili, decide il medico. */
+const CATALOGO = [
+  { id: "pressione", nome: "Misurazione della pressione arteriosa", eta: [18, null], mesi: 12, fonte: "Controllo cardiovascolare annuale consigliato agli adulti" },
+  { id: "sangue", nome: "Esami del sangue: glicemia e colesterolo", eta: [18, null], mesi: 60, fonte: "Controllo di base ogni 5 anni salvo diversa indicazione del medico" },
+  { id: "dtpa", nome: "Richiamo vaccino tetano-difterite-pertosse (dTpa)", eta: [18, null], mesi: 120, fonte: "ISS: una dose ogni 10 anni negli adulti" },
+  { id: "dentista", nome: "Dentista: visita e igiene", eta: [3, null], mesi: 12, fonte: "Controllo periodico (intervallo modificabile)" },
+  { id: "influenza", nome: "Vaccino antinfluenzale", eta: [0.5, null], mesi: 12, fonte: "Raccomandato ogni anno dai 6 mesi, campagna autunnale", spento: true },
+  { id: "cervice_pap", nome: "Screening collo dell'utero: Pap test", sesso: "F", eta: [25, 30], mesi: 36, fonte: "Screening Emilia-Romagna, 25-29 anni ogni 3 anni" },
+  { id: "cervice_hpv", nome: "Screening collo dell'utero: test HPV", sesso: "F", eta: [30, 65], mesi: 60, fonte: "Screening Emilia-Romagna, 30-64 anni ogni 5 anni" },
+  { id: "mammo_45", nome: "Mammografia (annuale)", sesso: "F", eta: [45, 50], mesi: 12, fonte: "Screening Emilia-Romagna, 45-49 anni ogni anno" },
+  { id: "mammo_50", nome: "Mammografia (ogni 2 anni)", sesso: "F", eta: [50, 75], mesi: 24, fonte: "Screening Emilia-Romagna, 50-74 anni ogni 2 anni" },
+  { id: "colon", nome: "Screening colon-retto: sangue occulto nelle feci", eta: [50, 75], mesi: 24, fonte: "Screening Emilia-Romagna, 50-74 anni ogni 2 anni" },
+  { id: "bds_3", nome: "Bilancio di salute dei 3 anni (pediatra)", tappa: [3, 4], fonte: "Bilanci di salute pediatrici" },
+  { id: "vista", nome: "Screening della vista (ortottista)", tappa: [4, 6], fonte: "Consigliato a 4-5 anni" },
+  { id: "bds_5", nome: "Bilancio di salute dei 5-6 anni (pediatra)", tappa: [5, 7], fonte: "Bilanci di salute pediatrici" },
+  { id: "vacc_5", nome: "Vaccini 5-6 anni: richiamo DTPa-IPV e 2ª dose MPRV", tappa: [5, 7], fonte: "Calendario vaccinale Emilia-Romagna 2023-2025" },
+  { id: "bds_8", nome: "Bilancio di salute degli 8-10 anni (pediatra)", tappa: [8, 11], fonte: "Bilanci di salute pediatrici" },
+  { id: "hpv_11", nome: "Vaccino HPV (11 anni)", tappa: [11, 12], fonte: "Calendario vaccinale Emilia-Romagna 2023-2025" },
+  { id: "bds_11", nome: "Bilancio di salute degli 11-12 anni (pediatra)", tappa: [11, 13], fonte: "Bilanci di salute pediatrici" },
+  { id: "vacc_13", nome: "Vaccini 13 anni: richiamo dTpa-IPV e meningococco ACWY", tappa: [13, 14], fonte: "Calendario vaccinale Emilia-Romagna 2023-2025" },
+];
+const statoDi = (pid, iid) => DB.stati.find((s) => s.id === pid + "|" + iid);
+function classifica(due) { const g = giorni(oggi(), due); return g < 0 ? "scaduto" : g <= 30 ? "presto" : "ok"; }
+
+function scadenze(pid) {
+  const p = persona(pid); if (!p) return [];
+  const out = [], a = etaAnni(p.nascita), t = oggi();
+  if (a != null) CATALOGO.forEach((it) => {
+    if (it.sesso && it.sesso !== p.sesso) return;
+    const st = statoDi(pid, it.id) || {}, off = st.off === true || (st.off === undefined && it.spento);
+    const base = { pid, key: it.id, nome: it.nome, fonte: it.fonte, ultima: st.ultima || "", tipo: "catalogo" };
+    if (it.tappa) {
+      const [t0, t1] = it.tappa, ini = addAnni(p.nascita, t0), fin = addAnni(p.nascita, t1);
+      const fatto = isData(st.ultima) && st.ultima >= addMesi(ini, -6);
+      if (a >= t1 && !fatto) return;                       /* finestra passata senza registrazioni: non disturba */
+      if (fatto) { if (a < t1 + 1) out.push({ ...base, stato: off ? "off" : "ok", testo: "Fatto il " + fData(st.ultima), due: null }); return; }
+      if (giorni(t, ini) > 365) return;                     /* troppo lontano */
+      const stato = off ? "off" : t < ini ? (giorni(t, ini) <= 30 ? "presto" : "futuro") : "ora";
+      out.push({ ...base, stato, due: ini, fin, testo: t < ini ? "Dal " + fData(ini) : "Da fare entro il " + fData(fin), tappa: true });
+      return;
+    }
+    const [e0, e1] = it.eta; if (e1 != null && a >= e1) return;
+    const mesi = st.mesi || it.mesi; base.mesi = mesi;
+    if (a < e0) { const ini = addAnni(p.nascita, e0); if (giorni(t, ini) > 365) return; out.push({ ...base, stato: off ? "off" : giorni(t, ini) <= 30 ? "presto" : "futuro", due: ini, testo: "Dal " + fData(ini) }); return; }
+    if (!isData(st.ultima)) { out.push({ ...base, stato: off ? "off" : "ignota", due: null, testo: "Quando l'hai fatto l'ultima volta?" }); return; }
+    const due = addMesi(st.ultima, mesi), cl = classifica(due);
+    out.push({ ...base, stato: off ? "off" : cl, due, testo: cl === "scaduto" ? "Scaduto da " + (-giorni(t, due)) + " giorni" : cl === "presto" ? "Tra " + giorni(t, due) + " giorni · " + fData(due) : "Prossimo: " + fData(due) });
+  });
+  DB.controlli.filter((c) => c.pid === pid).forEach((c) => {
+    const st = statoDi(pid, c.id) || {}, off = st.off === true, base = { pid, key: c.id, nome: c.nome, fonte: c.note || "Controllo personale", ultima: st.ultima || "", mesi: c.mesi, tipo: "personale" };
+    if (!isData(st.ultima)) { out.push({ ...base, stato: off ? "off" : "ignota", due: null, testo: "Quando l'hai fatto l'ultima volta?" }); return; }
+    const due = addMesi(st.ultima, c.mesi), cl = classifica(due);
+    out.push({ ...base, stato: off ? "off" : cl, due, testo: cl === "scaduto" ? "Scaduto da " + (-giorni(t, due)) + " giorni" : cl === "presto" ? "Tra " + giorni(t, due) + " giorni · " + fData(due) : "Prossimo: " + fData(due) });
+  });
+  DB.eventi.filter((e) => e.pid === pid && isData(e.prossimo) && !e.prossimoFatto).forEach((e) => {
+    const cl = classifica(e.prossimo);
+    out.push({ pid, key: "ev:" + e.id, nome: "Controllo: " + (e.titolo || "visita"), fonte: "Indicato nella visita del " + fData(e.data) + (e.struttura ? " · " + e.struttura : ""), due: e.prossimo, stato: cl, tipo: "evento",
+      testo: cl === "scaduto" ? "Scaduto da " + (-giorni(t, e.prossimo)) + " giorni" : cl === "presto" ? "Tra " + giorni(t, e.prossimo) + " giorni · " + fData(e.prossimo) : "Il " + fData(e.prossimo) });
+  });
+  const rk = { scaduto: 0, ora: 1, presto: 2, ignota: 3, ok: 4, futuro: 5, off: 6 };
+  return out.sort((x, y) => rk[x.stato] - rk[y.stato] || String(x.due || "9").localeCompare(String(y.due || "9")) || x.nome.localeCompare(y.nome));
+}
+const tutteScadenze = () => persone().flatMap((p) => scadenze(p.id));
+const urgenti = (l) => l.filter((s) => ["scaduto", "ora", "presto"].includes(s.stato));
+
+/* verso Casa Panel: solo date, nessun nome né contenuto sanitario */
+function postaStato() {
+  if (!DB || window.parent === window) return;
+  const date = [...new Set(tutteScadenze().filter((s) => s.stato !== "off" && isData(s.due)).map((s) => s.due))].sort().slice(0, 20);
+  try { window.parent.postMessage({ tipo: "salute-stato", date: date.join(",") }, "*"); } catch (e) {}
+}
+
+/* ---------- sincronizzazione con GitHub (repository privato, file salute.json cifrato) ---------- */
+function syncCfg() { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || "{}") || {}; } catch (e) { return {}; } }
+function salvaCfg(c) { try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} }
+const syncAttiva = () => { const c = syncCfg(); return !!(c.attivo && c.repo && c.token); };
+function syncDev() { const c = syncCfg(); return c.dev || (/iPad/.test(navigator.userAgent) ? "iPad" : /iPhone/.test(navigator.userAgent) ? "iPhone" : /Mac/.test(navigator.userAgent) ? "Mac" : "Browser"); }
+async function gh(method, path, body) {
+  const c = syncCfg(), ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
+  try {
+    const r = await fetch("https://api.github.com/repos/" + c.repo + path, { method, cache: "no-store", signal: ctl.signal,
+      headers: Object.assign({ Authorization: "Bearer " + c.token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }, body ? { "Content-Type": "application/json" } : {}),
+      body: body ? JSON.stringify(body) : undefined });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({})); let m = j.message || "HTTP " + r.status;
+      if (r.status === 401) m = "token non valido o scaduto"; else if (r.status === 404) m = "repository non trovato o token senza accesso"; else if (r.status === 409) m = "repository vuoto";
+      const e = new Error(m); e.status = r.status; throw e;
+    }
+    return r.status === 204 ? null : r.json();
+  } finally { clearTimeout(to); }
+}
+async function ghRamo() { const c = syncCfg(); if (c.ramo) return c.ramo; const j = await gh("GET", ""); c.ramo = j.default_branch || "main"; c.pubblico = j.private === false; salvaCfg(c); return c.ramo; }
+async function ghStato() {
+  const ramo = await ghRamo(), ref = await gh("GET", "/git/ref/heads/" + encodeURIComponent(ramo)), commit = ref.object.sha;
+  const cm = await gh("GET", "/git/commits/" + commit), tr = await gh("GET", "/git/trees/" + cm.tree.sha), files = {};
+  (tr.tree || []).forEach((x) => { if (x.type === "blob") files[x.path] = x.sha; });
+  return { commit, files };
+}
+async function ghBlob(sha) { const j = await gh("GET", "/git/blobs/" + sha); return atob(String(j.content || "").replace(/\n/g, "")); }
+async function ghScrivi(files, base, msg) {
+  const tree = await gh("POST", "/git/trees", { tree: Object.keys(files).map((p) => ({ path: p, mode: "100644", type: "blob", sha: files[p] })) });
+  const cm = await gh("POST", "/git/commits", { message: msg, tree: tree.sha, parents: [] });
+  const ramo = await ghRamo(), ora = await gh("GET", "/git/ref/heads/" + encodeURIComponent(ramo));
+  if (ora.object.sha !== base) { const e = new Error("modificato da un altro dispositivo"); e.conflitto = true; throw e; }
+  await gh("PATCH", "/git/refs/heads/" + encodeURIComponent(ramo), { sha: cm.sha, force: true });
+  return cm.sha;
+}
+async function remotoBusta() { const st = await ghStato(); return st.files["salute.json"] ? { st, b: JSON.parse(await ghBlob(st.files["salute.json"])) } : { st, b: null }; }
+function mostraSync(t, err) { SYNC.stato = t; SYNC.err = !!err; const b = $("#syncBadge"); if (b) { b.textContent = t; b.classList.toggle("err", !!err); b.classList.toggle("hidden", !t); } }
+async function syncCiclo(perche) {
+  if (!syncAttiva() || !DB || SYNC.busy) return null;
+  SYNC.busy = true; mostraSync("Sincronizzo…");
+  try {
+    for (let giro = 0; giro < 3; giro++) {
+      const st = await ghStato(); let c = syncCfg(); const sha = st.files["salute.json"];
+      if (sha && sha !== c.blob) {
+        const b = JSON.parse(await ghBlob(sha)); let R;
+        try { R = await apri(b); } catch (e) { if (!e.chiave) throw e; if (!(await chiediNuovoCodice())) throw new Error("i dati sincronizzati usano un altro codice"); R = await apri(b); }
+        const M = unisci(DB, R), cambia = JSON.stringify(M) !== JSON.stringify(norm(DB));
+        if (JSON.stringify(M) !== JSON.stringify(norm(R))) c.dirty = true;
+        DB = M; if (cambia) { await salvaLocale(); render(); postaStato(); if (perche !== "avvio") toast("Aggiornato dagli altri dispositivi"); }
+        c.blob = sha; c.commit = st.commit; salvaCfg(c);
+      }
+      if (!c.dirty && sha) break;
+      const blob = await gh("POST", "/git/blobs", { content: JSON.stringify(await busta(DB)), encoding: "utf-8" });
+      const files = Object.assign({}, st.files, { "salute.json": blob.sha });
+      try {
+        const nuovo = await ghScrivi(files, st.commit, "Salute · " + syncDev());
+        c = syncCfg(); c.commit = nuovo; c.blob = blob.sha; c.dirty = false; salvaCfg(c); break;
+      } catch (e) { if (!e.conflitto) throw e; }
+    }
+    const c = syncCfg(); c.at = new Date().toISOString(); c.err = ""; salvaCfg(c);
+    mostraSync("Sincronizzato " + new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }));
+    return true;
+  } catch (e) {
+    const c = syncCfg(); c.err = e.message; salvaCfg(c); mostraSync("Non sincronizzato: " + e.message, true);
+    if (perche === "manuale") toast("Sincronizzazione: " + e.message);
+    return null;
+  } finally { SYNC.busy = false; SYNC.last = Date.now(); if (VIEW === "impostazioni") render(); }
+}
+function avviaPoll() {
+  if (SYNC.poll || !syncAttiva()) return;
+  SYNC.poll = setInterval(() => { if (DB && document.visibilityState === "visible" && Date.now() - SYNC.last > 60000) syncCiclo("poll"); }, 20000);
+  setTimeout(() => syncCiclo("avvio"), 800);
+}
+
+/* Casa Panel passa repository e token (gli stessi del tab Spese) se qui non sono già impostati */
+window.addEventListener("message", (ev) => {
+  const d = ev.data; if (!d || d.tipo !== "salute-sync" || window.parent === window || ev.source !== window.parent) return;
+  const c = syncCfg(); if (c.repo && c.token) return;
+  if (!/^[\w.\-]+\/[\w.\-]+$/.test(String(d.repo || "")) || !d.token) return;
+  salvaCfg({ repo: d.repo, token: d.token, dev: d.dev || "Casa Panel", attivo: true });
+  if (!DB) avvio();
+});
+
+/* ---------- blocco con codice ---------- */
+function resetLock() { clearTimeout(lockTimer); const m = lockMin(); if (DB && m > 0) lockTimer = setTimeout(blocca, m * 60000); }
+["pointerdown", "keydown", "touchstart"].forEach((t) => document.addEventListener(t, () => { if (DB) resetLock(); }, { passive: true }));
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { hiddenAt = Date.now(); if (syncCfg().dirty) syncCiclo("uscita"); }
+  else if (DB && hiddenAt && lockMin() > 0 && Date.now() - hiddenAt > lockMin() * 60000) blocca();
+  else if (DB && Date.now() - SYNC.last > 20000) syncCiclo("ritorno");
+});
+function blocca() { CODE = null; KEYS = {}; DB = null; IMPORT = null; clearTimeout(lockTimer); chiudiDlg(); avvio(); }
+
+async function avvio() {
+  const app = $("#app");
+  if (!CSUB || !crypto.getRandomValues) { app.innerHTML = `<div class="lock"><div class="dlg"><div class="big">⚠️</div><h2>Browser non supportato</h2><p class="sub">Manca la cifratura nel browser.</p></div></div>`; return; }
+  const loc = bustaLocale();
+  if (loc) return schermataCodice("sblocca", loc);
+  if (syncAttiva()) {
+    app.innerHTML = `<div class="lock"><div class="dlg"><div class="big">🔄</div><h2>Controllo i dati sincronizzati…</h2></div></div>`;
+    try { const r = await remotoBusta(); if (r.b) return schermataCodice("remoto", r.b); return schermataCodice("crea"); }
+    catch (e) { return schermataBenvenuto("Sincronizzazione: " + e.message); }
+  }
+  schermataBenvenuto();
+}
+function schermataBenvenuto(msg) {
+  const c = syncCfg();
+  $("#app").innerHTML = `<div class="lock"><div class="dlg">
+    <div class="big">🩺</div><h2>Salute di famiglia</h2>
+    <p class="sub">Visite, esami, risultati e controlli consigliati di Davide, Enrica ed Eva. I dati restano solo cifrati con un codice che scegli tu.</p>
+    <button class="btn pri" data-a="nuovo" style="width:100%;justify-content:center;margin:8px 0 14px">Crea un nuovo archivio</button>
+    <details ${msg ? "open" : ""}><summary>Ho già i dati su un altro dispositivo</summary>
+      <div style="text-align:left;margin-top:10px">
+      <label class="f"><span>Repository privato</span><input type="text" id="cRepo" placeholder="utente/cruscotto-dati" value="${esc(c.repo || "")}" autocapitalize="off" autocorrect="off"></label>
+      <label class="f"><span>Token GitHub</span><input type="password" id="cTok" placeholder="github_pat_…" value="${esc(c.token || "")}" autocomplete="off"></label>
+      <button class="btn" data-a="collega" style="width:100%;justify-content:center">Collega e scarica</button></div></details>
+    <div class="err">${esc(msg || "")}</div></div></div>`;
+}
+function schermataCodice(modo, b) {
+  const tit = { sblocca: "Sblocca", remoto: "Inserisci il codice", crea: "Scegli un codice" }[modo];
+  const txt = { sblocca: "Inserisci il codice dell'archivio Salute.", remoto: "Ho trovato i dati sincronizzati: inserisci il codice dell'archivio Salute.", crea: "Diverso da quello delle Spese. Almeno 6 caratteri: se lo perdi, i dati non si possono recuperare." }[modo];
+  $("#app").innerHTML = `<div class="lock"><div class="dlg"><div class="big">🔒</div><h2>${tit}</h2><p class="sub">${txt}</p>
+    <input type="password" id="code" autocomplete="off" placeholder="Codice" style="margin:6px 0 8px;text-align:center;font-size:18px">
+    ${modo === "crea" ? `<input type="password" id="code2" autocomplete="off" placeholder="Ripeti il codice" style="margin-bottom:8px;text-align:center;font-size:18px">` : ""}
+    <button class="btn pri" id="go" style="width:100%;justify-content:center">${modo === "crea" ? "Crea l'archivio" : "Sblocca"}</button>
+    ${modo === "sblocca" ? `<div class="small sub" style="margin-top:12px">Blocco automatico dopo ${lockMin() || "—"} min di inattività</div>` : ""}
+    ${modo === "sblocca" && syncAttiva() ? `<button class="btn sm" data-a="usaRemoto" style="margin-top:10px">Hai cambiato codice altrove? Scarica i dati sincronizzati</button>` : ""}
+    <div class="err" id="err"></div></div></div>`;
+  const inp = $("#code"); inp.focus();
+  const go = async () => {
+    const v = inp.value, e = $("#err"), btn = $("#go"); e.textContent = "";
+    if (modo === "crea") { if (v.length < 6) return (e.textContent = "Almeno 6 caratteri"); if (v !== $("#code2").value) return (e.textContent = "I due codici non coincidono"); }
+    btn.disabled = true; btn.textContent = "Un attimo…";
+    try {
+      CODE = v; KEYS = {};
+      if (modo === "crea") { LSALT = b64(crypto.getRandomValues(new Uint8Array(16))); DB = norm(dbVuoto()); await salvaLocale(); if (syncAttiva()) { const c = syncCfg(); c.dirty = true; salvaCfg(c); } }
+      else { const d = await apri(b); LSALT = b.salt; DB = norm(d); if (modo === "remoto") { await salvaLocale(); const c = syncCfg(); c.blob = null; salvaCfg(c); } }
+      VIEW = "scadenze"; resetLock(); render(); postaStato(); avviaPoll();
+      if (modo === "crea") { VIEW = "impostazioni"; render(); toast("Inserisci le date di nascita: servono per i controlli consigliati"); }
+    } catch (er) { CODE = null; KEYS = {}; DB = null; btn.disabled = false; btn.textContent = modo === "crea" ? "Crea l'archivio" : "Sblocca"; e.textContent = er.chiave ? "Codice errato" : er.message; inp.select(); }
+  };
+  $("#go").onclick = go; document.querySelectorAll("#code,#code2").forEach((x) => x.addEventListener("keydown", (ev) => { if (ev.key === "Enter") go(); }));
+}
+function chiediNuovoCodice() {
+  return new Promise((fine) => {
+    apriDlg(`<h2>Codice cambiato su un altro dispositivo</h2><p class="sub">I dati sincronizzati usano un codice diverso. Inserisci il codice nuovo: questo dispositivo si aggiorna e unisce le modifiche.</p>
+      <input type="password" id="nc" autocomplete="off" placeholder="Codice nuovo"><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" id="ncNo">Annulla</button><button class="btn pri" id="ncOk">Conferma</button></div><div class="err" id="ncErr"></div>`);
+    $("#ncNo").onclick = () => { chiudiDlg(); fine(false); };
+    $("#ncOk").onclick = async () => { const v = $("#nc").value; if (!v) return; CODE = v; KEYS = {}; LSALT = b64(crypto.getRandomValues(new Uint8Array(16))); await salvaLocale(); chiudiDlg(); fine(true); };
+  });
+}
+
+/* ---------- interfaccia ---------- */
+function apriDlg(html) { $("#ov").innerHTML = `<div class="ov" data-a="ovclose"><div class="dlg" role="dialog">${html}</div></div>`; const f = $("#ov input,#ov select,#ov textarea"); if (f && !("ontouchstart" in window)) f.focus(); }
+function chiudiDlg() { $("#ov").innerHTML = ""; }
+const nomeP = (id) => (persona(id) || {}).nome || id;
+const pill = (s, t) => `<span class="pill p-${s}">${esc(t)}</span>`;
+const LBL = { scaduto: "Scaduto", ora: "Da fare", presto: "In arrivo", ok: "In regola", ignota: "Da registrare", futuro: "Più avanti", off: "Nascosto" };
+
+function render() {
+  if (!DB) return;
+  const all = tutteScadenze(), urg = urgenti(all);
+  const cnt = (pid) => urgenti(all.filter((s) => s.pid === pid)).length;
+  const c = syncCfg();
+  $("#app").innerHTML = `
+  <header class="top"><h1><span class="heart">♥</span> Salute</h1><span class="sp"></span>
+    <span class="badge ${SYNC.err ? "err" : ""} ${syncAttiva() ? "" : "hidden"}" id="syncBadge">${esc(SYNC.stato || (c.at ? "Sincronizzato" : ""))}</span>
+    <button class="btn sm" data-a="blocca" title="Blocca">🔒 Blocca</button></header>
+  <div class="chips">
+    <button class="chip ${WHO === "tutti" ? "on" : ""}" data-a="who" data-v="tutti">Tutti${urg.length ? `<span class="n">${urg.length}</span>` : ""}</button>
+    ${persone().map((p) => `<button class="chip ${WHO === p.id ? "on" : ""}" data-a="who" data-v="${esc(p.id)}">${esc(p.nome)}${cnt(p.id) ? `<span class="n">${cnt(p.id)}</span>` : ""}</button>`).join("")}
+  </div>
+  <nav class="tabs">${[["scadenze", "Scadenze"], ["visite", "Visite ed esami"], ["risultati", "Risultati"], ["importa", "Importa referto"], ["impostazioni", "Impostazioni"]]
+    .map(([k, l]) => `<button class="${VIEW === k ? "on" : ""}" data-a="view" data-v="${k}">${l}</button>`).join("")}</nav>
+  <main>${({ scadenze: vScadenze, visite: vVisite, risultati: vRisultati, importa: vImporta, impostazioni: vImpostazioni }[VIEW] || vScadenze)()}</main>`;
+}
+const chi = () => (WHO === "tutti" ? persone().map((p) => p.id) : [WHO]);
+
+function vScadenze() {
+  const ids = chi(), mancaNascita = ids.map(persona).filter((p) => p && !isData(p.nascita));
+  let h = mancaNascita.length ? `<div class="card" style="border-color:#4a3a12;margin-bottom:12px">⚠️ Manca la data di nascita di <b>${mancaNascita.map((p) => esc(p.nome)).join(", ")}</b>: senza, non posso calcolare i controlli consigliati. <button class="btn sm" data-a="view" data-v="impostazioni">Inserisci</button></div>` : "";
+  const list = ids.flatMap((id) => scadenze(id)), vis = list.filter((s) => s.stato !== "off"), off = list.filter((s) => s.stato === "off");
+  const gruppi = [["Da fare", vis.filter((s) => ["scaduto", "ora", "presto"].includes(s.stato))], ["Da registrare", vis.filter((s) => s.stato === "ignota")], ["In regola", vis.filter((s) => s.stato === "ok")], ["Più avanti", vis.filter((s) => s.stato === "futuro")]];
+  h += `<div class="row" style="margin-bottom:6px"><span class="sub">${vis.length} controlli seguiti</span><span class="sp"></span><button class="btn sm" data-a="nuovoControllo">+ Controllo personale</button></div>`;
+  gruppi.forEach(([t, l]) => { if (!l.length) return; h += `<div class="sec">${t} · ${l.length}</div><div class="grid g2">${l.map(itemHtml).join("")}</div>`; });
+  if (!vis.length && !mancaNascita.length) h += `<div class="empty">Nessun controllo da seguire per ora.</div>`;
+  if (off.length) h += `<details style="margin-top:16px"><summary>Nascosti (${off.length})</summary><div class="grid g2" style="margin-top:10px">${off.map(itemHtml).join("")}</div></details>`;
+  h += `<p class="note">Promemoria indicativi: screening della Regione Emilia-Romagna (mammella, collo dell'utero, colon-retto), calendario vaccinale regionale e controlli generali di prevenzione. Intervalli e controlli li decide il medico: puoi cambiarli, nasconderli o aggiungerne di tuoi.</p>`;
+  return h;
+}
+function itemHtml(s) {
+  const k = esc(s.pid + "|" + s.key);
+  let acts = "";
+  if (s.tipo === "evento") acts = `<button class="btn sm ok" data-a="evFatto" data-k="${k}">✓ Fatto</button><button class="btn sm" data-a="evApri" data-k="${k}">Apri visita</button>`;
+  else {
+    acts = `<button class="btn sm ok" data-a="fatto" data-k="${k}">✓ Fatto oggi</button><button class="btn sm" data-a="dataFatto" data-k="${k}">${s.ultima ? "Cambia data" : "Inserisci data"}</button>`;
+    if (!s.tappa) acts += `<button class="btn sm" data-a="intervallo" data-k="${k}">Ogni ${s.mesi >= 12 && s.mesi % 12 === 0 ? s.mesi / 12 + (s.mesi === 12 ? " anno" : " anni") : s.mesi + " mesi"}</button>`;
+    acts += s.stato === "off" ? `<button class="btn sm" data-a="mostra" data-k="${k}">Segui di nuovo</button>` : `<button class="btn sm" data-a="nascondi" data-k="${k}">Nascondi</button>`;
+    if (s.tipo === "personale") acts += `<button class="btn sm bad" data-a="delControllo" data-k="${k}">Elimina</button>`;
+  }
+  return `<div class="item st-${s.stato}"><div class="bar"></div><div>
+    <div class="row"><span class="who">${esc(nomeP(s.pid))}</span><span class="sp"></span>${pill(s.stato, LBL[s.stato])}</div>
+    <div class="t">${esc(s.nome)}</div>
+    <div class="sub">${esc(s.testo || "")}${s.ultima && s.stato !== "ok" ? " · ultima " + fData(s.ultima) : s.ultima && s.stato === "ok" && !s.tappa ? " · ultima " + fData(s.ultima) : ""}</div>
+    <div class="small sub" style="opacity:.8">${esc(s.fonte || "")}</div>
+    <div class="acts">${acts}</div></div></div>`;
+}
+
+const TIPI = { visita: "Visita", esame: "Esame", vaccino: "Vaccino", altro: "Altro" };
+function vVisite() {
+  const ids = chi(), ev = DB.eventi.filter((e) => ids.includes(e.pid)).sort((a, b) => String(b.data).localeCompare(String(a.data)));
+  let h = `<div class="row" style="margin-bottom:10px"><span class="sub">${ev.length} registrazioni</span><span class="sp"></span><button class="btn pri sm" data-a="nuovoEvento">+ Aggiungi</button></div>`;
+  if (!ev.length) return h + `<div class="empty">Nessuna visita o esame registrato. Aggiungili a mano o da <b>Importa referto</b>.</div>`;
+  const anni = {}; ev.forEach((e) => (anni[String(e.data).slice(0, 4)] = anni[String(e.data).slice(0, 4)] || []).push(e));
+  Object.keys(anni).sort().reverse().forEach((y) => {
+    h += `<div class="sec">${esc(y)}</div><div class="grid g2">` + anni[y].map((e) => {
+      const nr = DB.risultati.filter((r) => r.ev === e.id).length;
+      return `<div class="card"><div class="row"><span class="who sub" style="font-weight:600">${esc(nomeP(e.pid))} · ${fData(e.data)}</span><span class="sp"></span>${pill("ignota", TIPI[e.tipo] || "Altro")}</div>
+        <h3 style="margin-top:4px">${esc(e.titolo || "—")}</h3>
+        ${e.struttura ? `<div class="sub">${esc(e.struttura)}</div>` : ""}
+        ${e.note ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(e.note)}</div>` : ""}
+        ${isData(e.prossimo) ? `<div class="sub" style="margin-top:6px">Prossimo controllo: <b>${fData(e.prossimo)}</b>${e.prossimoFatto ? " ✓" : ""}</div>` : ""}
+        ${nr ? `<div class="sub" style="margin-top:6px">${nr} risultati collegati</div>` : ""}
+        <div class="acts"><button class="btn sm" data-a="editEvento" data-id="${esc(e.id)}">Modifica</button>${nr ? `<button class="btn sm" data-a="vediRis" data-id="${esc(e.id)}">Risultati</button>` : ""}</div></div>`;
+    }).join("") + `</div>`;
+  });
+  return h;
+}
+function formEvento(e) {
+  e = e || { pid: WHO === "tutti" ? "davide" : WHO, data: oggi(), tipo: "visita" };
+  apriDlg(`<h2>${e.id ? "Modifica" : "Nuova"} registrazione</h2>
+    <div class="fg"><label class="f"><span>Persona</span><select id="fP">${persone().map((p) => `<option value="${esc(p.id)}" ${p.id === e.pid ? "selected" : ""}>${esc(p.nome)}</option>`).join("")}</select></label>
+    <label class="f"><span>Tipo</span><select id="fT">${Object.entries(TIPI).map(([k, l]) => `<option value="${k}" ${k === e.tipo ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+    <label class="f"><span>Data</span><input type="date" id="fD" value="${esc(e.data || "")}"></label></div>
+    <label class="f"><span>Titolo</span><input type="text" id="fTi" value="${esc(e.titolo || "")}" placeholder="es. Visita dermatologica, Esami del sangue"></label>
+    <label class="f"><span>Struttura / medico</span><input type="text" id="fS" value="${esc(e.struttura || "")}"></label>
+    <label class="f"><span>Note ed esito</span><textarea id="fN" style="min-height:90px;font-family:inherit;font-size:14px">${esc(e.note || "")}</textarea></label>
+    <label class="f"><span>Prossimo controllo (facoltativo)</span><input type="date" id="fPr" value="${esc(e.prossimo || "")}"></label>
+    <div class="row">${e.id ? `<button class="btn bad" data-a="delEvento" data-id="${esc(e.id)}">Elimina</button>` : ""}<span class="sp"></span><button class="btn" data-a="chiudi">Annulla</button><button class="btn pri" id="fOk">Salva</button></div>`);
+  $("#fOk").onclick = () => {
+    const r = Object.assign({}, e, { id: e.id || uid(), pid: $("#fP").value, tipo: $("#fT").value, data: $("#fD").value, titolo: $("#fTi").value.trim(), struttura: $("#fS").value.trim(), note: $("#fN").value.trim(), prossimo: $("#fPr").value || "" });
+    if (!isData(r.data)) return toast("Inserisci la data");
+    if (r.prossimo !== e.prossimo) r.prossimoFatto = false;
+    upsert("eventi", r); chiudiDlg(); salva("Salvato");
+  };
+}
+
+function vRisultati() {
+  const ids = chi(); let h = `<div class="row" style="margin-bottom:10px"><span class="sub">Valori degli esami nel tempo</span><span class="sp"></span><button class="btn pri sm" data-a="nuovoRis">+ Valore</button></div>`;
+  const rs = DB.risultati.filter((r) => ids.includes(r.pid));
+  if (!rs.length) return h + `<div class="empty">Nessun risultato. Mandami il referto: ti preparo il testo da incollare in <b>Importa referto</b>.</div>`;
+  ids.forEach((pid) => {
+    const mine = rs.filter((r) => r.pid === pid); if (!mine.length) return;
+    const g = {}; mine.forEach((r) => { const k = String(r.nome || "").trim().toLowerCase(); (g[k] = g[k] || []).push(r); });
+    const fuori = (r) => { const v = num(r.valore); return v != null && ((num(r.max) != null && v > num(r.max)) || (num(r.min) != null && v < num(r.min))); };
+    const keys = Object.keys(g).sort((a, b) => { const fa = fuori(ultimo(g[a])), fb = fuori(ultimo(g[b])); return fb - fa || a.localeCompare(b); });
+    h += `<div class="sec">${esc(nomeP(pid))} · ${keys.length} parametri</div><div class="grid g2">` + keys.map((k) => risCard(g[k])).join("") + `</div>`;
+  });
+  return h;
+}
+const ultimo = (l) => l.slice().sort((a, b) => String(a.data).localeCompare(String(b.data))).pop();
+function flag(r) { const v = num(r.valore), lo = num(r.min), hi = num(r.max); if (v == null) return ["", ""]; if (hi != null && v > hi) return ["hi", "▲ alto"]; if (lo != null && v < lo) return ["lo", "▼ basso"]; if (hi != null || lo != null) return ["nm", "nella norma"]; return ["", ""]; }
+function risCard(l) {
+  l = l.slice().sort((a, b) => String(a.data).localeCompare(String(b.data)));
+  const u = l[l.length - 1], [fc, ft] = flag(u), rng = (num(u.min) != null || num(u.max) != null) ? `rif. ${num(u.min) != null ? fNum(num(u.min)) : "…"}–${num(u.max) != null ? fNum(num(u.max)) : "…"} ${esc(u.unita || "")}` : "";
+  return `<div class="card"><div class="res-h"><h3 style="margin:0">${esc(u.nome)}</h3><span class="sp"></span><span class="small sub">${l.length} ${l.length === 1 ? "valore" : "valori"}</span></div>
+    <div class="res-h"><span class="res-v num ${fc}">${esc(num(u.valore) != null ? fNum(num(u.valore)) : u.valore)}</span><span class="sub">${esc(u.unita || "")}</span><span class="small ${fc}">${ft}</span><span class="sp"></span><span class="small sub">${fData(u.data)}</span></div>
+    ${rng ? `<div class="small sub">${rng}</div>` : ""}${grafico(l)}
+    <details><summary class="small">Storico</summary><table style="margin-top:6px"><tr><th>Data</th><th>Valore</th><th></th></tr>${l.slice().reverse().map((r) => { const [c2] = flag(r); return `<tr><td>${fData(r.data)}</td><td class="num ${c2}">${esc(num(r.valore) != null ? fNum(num(r.valore)) : r.valore)} ${esc(r.unita || "")}</td><td style="text-align:right"><button class="btn sm" data-a="editRis" data-id="${esc(r.id)}">Modifica</button></td></tr>`; }).join("")}</table></details></div>`;
+}
+function grafico(l) {
+  const pts = l.map((r) => ({ d: r.data, v: num(r.valore) })).filter((p) => isData(p.d) && p.v != null); if (pts.length < 2) return "";
+  const u = l[l.length - 1], lo = num(u.min), hi = num(u.max);
+  const vs = pts.map((p) => p.v).concat([lo, hi].filter((x) => x != null)); let mn = Math.min(...vs), mx = Math.max(...vs); if (mn === mx) { mn -= 1; mx += 1; }
+  const pd = (mx - mn) * 0.12; mn -= pd; mx += pd;
+  const t0 = Date.parse(pts[0].d), t1 = Date.parse(pts[pts.length - 1].d), W = 300, H = 70;
+  const X = (d) => t1 === t0 ? W / 2 : 8 + (Date.parse(d) - t0) / (t1 - t0) * (W - 16), Y = (v) => H - 6 - (v - mn) / (mx - mn) * (H - 12);
+  const band = (lo != null || hi != null) ? `<rect x="0" y="${Y(hi != null ? hi : mx)}" width="${W}" height="${Math.max(0, Y(lo != null ? lo : mn) - Y(hi != null ? hi : mx))}" fill="#3ddc97" opacity=".09"/>` : "";
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${band}<polyline fill="none" stroke="#4fd1e8" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts.map((p) => X(p.d).toFixed(1) + "," + Y(p.v).toFixed(1)).join(" ")}"/>${pts.map((p) => { const f = (hi != null && p.v > hi) || (lo != null && p.v < lo); return `<circle cx="${X(p.d).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3.2" fill="${f ? "#ff5d6c" : "#4fd1e8"}"/>`; }).join("")}</svg>`;
+}
+function formRis(r) {
+  r = r || { pid: WHO === "tutti" ? "davide" : WHO, data: oggi() };
+  apriDlg(`<h2>${r.id ? "Modifica" : "Nuovo"} valore</h2>
+    <div class="fg"><label class="f"><span>Persona</span><select id="rP">${persone().map((p) => `<option value="${esc(p.id)}" ${p.id === r.pid ? "selected" : ""}>${esc(p.nome)}</option>`).join("")}</select></label>
+    <label class="f"><span>Data</span><input type="date" id="rD" value="${esc(r.data || "")}"></label></div>
+    <label class="f"><span>Parametro</span><input type="text" id="rN" value="${esc(r.nome || "")}" placeholder="es. Colesterolo totale" list="parList"></label>
+    <datalist id="parList">${[...new Set(DB.risultati.map((x) => x.nome))].sort().map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
+    <div class="fg"><label class="f"><span>Valore</span><input type="text" id="rV" value="${esc(r.valore ?? "")}" inputmode="decimal"></label>
+    <label class="f"><span>Unità</span><input type="text" id="rU" value="${esc(r.unita || "")}" placeholder="mg/dL"></label>
+    <label class="f"><span>Riferimento min</span><input type="text" id="rMi" value="${esc(r.min ?? "")}" inputmode="decimal"></label>
+    <label class="f"><span>Riferimento max</span><input type="text" id="rMa" value="${esc(r.max ?? "")}" inputmode="decimal"></label></div>
+    <div class="row">${r.id ? `<button class="btn bad" data-a="delRis" data-id="${esc(r.id)}">Elimina</button>` : ""}<span class="sp"></span><button class="btn" data-a="chiudi">Annulla</button><button class="btn pri" id="rOk">Salva</button></div>`);
+  $("#rOk").onclick = () => {
+    const x = Object.assign({}, r, { id: r.id || uid(), pid: $("#rP").value, data: $("#rD").value, nome: $("#rN").value.trim(), valore: num($("#rV").value) ?? $("#rV").value.trim(), unita: $("#rU").value.trim(), min: num($("#rMi").value), max: num($("#rMa").value) });
+    if (!isData(x.data) || !x.nome) return toast("Servono data e parametro");
+    upsert("risultati", x); chiudiDlg(); salva("Salvato");
+  };
+}
+
+/* ---------- importazione dei referti (testo preparato da Claude) ---------- */
+function vImporta() {
+  let h = `<div class="card"><h3>Importa un referto</h3>
+    <p class="sub" style="margin-top:0">Manda a Claude la foto o il PDF del referto: ti prepara un testo che inizia con <code>{"salute_import"</code>. Incollalo qui sotto, controlla l'anteprima e premi <b>Importa</b>.</p>
+    <textarea id="impTxt" placeholder='{"salute_import":1, ...}'>${esc(IMPORT ? IMPORT.raw : "")}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" data-a="impIncolla">📋 Incolla</button><span class="sp"></span><button class="btn" data-a="impPulisci">Svuota</button><button class="btn pri" data-a="impControlla">Controlla</button></div>
+    <div class="err" id="impErr"></div></div>`;
+  if (IMPORT && IMPORT.voci) {
+    h += `<div class="sec">Anteprima</div>` + IMPORT.voci.map((v) => `<div class="card" style="margin-bottom:10px">
+      <div class="row"><b>${esc(nomeP(v.pid))}</b><span class="sub">· ${fData(v.data)} · ${esc(TIPI[v.tipo] || "Esame")}</span></div>
+      <h3 style="margin:4px 0">${esc(v.titolo || "—")}</h3>${v.struttura ? `<div class="sub">${esc(v.struttura)}</div>` : ""}${v.note ? `<div class="sub" style="white-space:pre-wrap">${esc(v.note)}</div>` : ""}
+      ${v.risultati.length ? `<table style="margin-top:8px"><tr><th>Parametro</th><th>Valore</th><th>Rif.</th></tr>${v.risultati.map((r) => { const [fc, ft] = flag(r); return `<tr><td>${esc(r.nome)}</td><td class="num ${fc}">${esc(r.valore)} ${esc(r.unita || "")} <span class="small">${ft}</span></td><td class="small sub">${r.min != null ? fNum(r.min) : "…"}–${r.max != null ? fNum(r.max) : "…"}</td></tr>`; }).join("")}</table>` : ""}
+      ${v.controlli.length ? `<div class="sub" style="margin-top:8px">Segna come fatti: ${v.controlli.map((c) => esc((CATALOGO.find((x) => x.id === c.id) || {}).nome || c.id)).join(", ")}</div>` : ""}
+      ${isData(v.prossimo) ? `<div class="sub">Prossimo controllo: ${fData(v.prossimo)}</div>` : ""}</div>`).join("") +
+      `<div class="row"><span class="sp"></span><button class="btn pri" data-a="impConferma">Importa ${IMPORT.voci.length === 1 ? "il referto" : IMPORT.voci.length + " referti"}</button></div>`;
+  }
+  return h;
+}
+function trovaPersona(x) { const s = String(x || "").trim().toLowerCase(); return (DB.persone.find((p) => p.id === s || p.nome.toLowerCase() === s) || {}).id || null; }
+function controllaImport(raw) {
+  let j; try { j = JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch (e) { throw new Error("Testo non valido: copia tutto il blocco che ti ho preparato"); }
+  const arr = Array.isArray(j) ? j : Array.isArray(j.referti) ? j.referti : [j];
+  const voci = arr.map((v, i) => {
+    if (!v || !v.salute_import && !j.salute_import) throw new Error("Manca l'intestazione salute_import");
+    const pid = trovaPersona(v.persona); if (!pid) throw new Error(`Referto ${i + 1}: persona "${v.persona}" non trovata (usa ${DB.persone.map((p) => p.nome).join(", ")})`);
+    if (!isData(v.data)) throw new Error(`Referto ${i + 1}: data mancante o nel formato sbagliato (AAAA-MM-GG)`);
+    const ris = (v.risultati || []).map((r) => ({ nome: String(r.nome || "").trim(), valore: num(r.valore) ?? String(r.valore ?? "").trim(), unita: String(r.unita || "").trim(), min: num(r.min), max: num(r.max) })).filter((r) => r.nome);
+    const ctr = (v.controlli || []).map((c) => typeof c === "string" ? { id: c } : c).filter((c) => c && c.id);
+    return { pid, data: v.data, tipo: TIPI[v.tipo] ? v.tipo : "esame", titolo: String(v.titolo || "").trim(), struttura: String(v.struttura || "").trim(), note: String(v.note || "").trim(), prossimo: isData(v.prossimo) ? v.prossimo : "", risultati: ris, controlli: ctr };
+  });
+  if (!voci.length) throw new Error("Niente da importare");
+  return voci;
+}
+function eseguiImport() {
+  let nr = 0, dup = 0;
+  IMPORT.voci.forEach((v) => {
+    const gia = DB.eventi.find((e) => e.pid === v.pid && e.data === v.data && (e.titolo || "").toLowerCase() === v.titolo.toLowerCase());
+    const ev = gia || { id: uid() };
+    upsert("eventi", Object.assign(ev, { pid: v.pid, data: v.data, tipo: v.tipo, titolo: v.titolo, struttura: v.struttura || ev.struttura || "", note: v.note || ev.note || "", prossimo: v.prossimo || ev.prossimo || "", prossimoFatto: false }));
+    v.risultati.forEach((r) => {
+      if (DB.risultati.some((x) => x.pid === v.pid && x.data === v.data && x.nome.toLowerCase() === r.nome.toLowerCase())) { dup++; return; }
+      upsert("risultati", Object.assign({ id: uid(), pid: v.pid, data: v.data, ev: ev.id }, r)); nr++;
+    });
+    v.controlli.forEach((c) => { const d = isData(c.data) ? c.data : v.data, sid = v.pid + "|" + c.id, st = DB.stati.find((s) => s.id === sid); if (!st || !isData(st.ultima) || st.ultima < d) upsert("stati", Object.assign({}, st || { id: sid, pid: v.pid, item: c.id }, { ultima: d })); });
+  });
+  const n = IMPORT.voci.length; IMPORT = null; VIEW = "visite";
+  salva(`Importato: ${n} ${n === 1 ? "referto" : "referti"}, ${nr} valori${dup ? ` (${dup} già presenti, saltati)` : ""}`);
+}
+
+function vImpostazioni() {
+  const c = syncCfg();
+  return `<div class="grid g2">
+  <div class="card"><h3>Persone</h3><p class="sub" style="margin-top:0">Data di nascita e sesso servono per i controlli consigliati.</p>
+    ${persone().map((p) => `<div class="fg" style="margin-bottom:4px"><label class="f"><span>Nome</span><input type="text" data-p="${esc(p.id)}" data-k="nome" value="${esc(p.nome)}"></label>
+      <label class="f"><span>Data di nascita</span><input type="date" data-p="${esc(p.id)}" data-k="nascita" value="${esc(p.nascita || "")}"></label>
+      <label class="f"><span>Sesso</span><select data-p="${esc(p.id)}" data-k="sesso"><option value="M" ${p.sesso === "M" ? "selected" : ""}>Maschio</option><option value="F" ${p.sesso === "F" ? "selected" : ""}>Femmina</option></select></label></div>`).join("")}
+    <div class="row"><button class="btn sm" data-a="nuovaPersona">+ Persona</button><span class="sp"></span><button class="btn pri" data-a="salvaPersone">Salva</button></div></div>
+  <div class="card"><h3>Sincronizzazione</h3><p class="sub" style="margin-top:0">Stesso repository privato del tab Spese: il file <code>salute.json</code> viaggia solo cifrato con il codice di questo archivio.</p>
+    <label class="f"><span>Repository privato</span><input type="text" id="sRepo" value="${esc(c.repo || "")}" placeholder="utente/cruscotto-dati" autocapitalize="off"></label>
+    <label class="f"><span>Token GitHub</span><input type="password" id="sTok" value="${esc(c.token || "")}" placeholder="github_pat_…" autocomplete="off"></label>
+    <label class="f"><span>Nome di questo dispositivo</span><input type="text" id="sDev" value="${esc(syncDev())}"></label>
+    <div class="row"><button class="btn pri" data-a="syncSalva">${syncAttiva() ? "Salva" : "Attiva"}</button>${syncAttiva() ? `<button class="btn" data-a="syncOra">Sincronizza ora</button><button class="btn" data-a="syncOff">Spegni qui</button>` : ""}</div>
+    <p class="small sub">${syncAttiva() ? `Stato: ${esc(SYNC.stato || "—")}${c.at ? " · ultimo " + new Date(c.at).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : ""}${c.dirty ? " · modifiche da inviare" : ""}${c.pubblico ? ' · <b style="color:var(--bad)">il repository è pubblico: rendilo privato</b>' : ""}` : "Spenta: i dati restano solo su questo dispositivo."}</p></div>
+  <div class="card"><h3>Sicurezza</h3>
+    <label class="f"><span>Blocco automatico</span><select id="lockSel">${[[0, "mai"], [5, "dopo 5 minuti"], [10, "dopo 10 minuti"], [30, "dopo 30 minuti"]].map(([v, t]) => `<option value="${v}" ${lockMin() === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+    <div class="row"><button class="btn" data-a="cambiaCodice">Cambia codice</button><button class="btn" data-a="esporta">Esporta backup cifrato</button></div>
+    <p class="small sub">Il backup è cifrato con il codice attuale. Senza codice i dati non si possono recuperare.</p>
+    <details><summary class="small">Cancella i dati da questo dispositivo</summary><p class="small sub">Toglie l'archivio solo da qui (resta su GitHub se la sincronizzazione è attiva).</p><button class="btn bad sm" data-a="cancellaLocale">Cancella da questo dispositivo</button></details></div>
+  <div class="card"><h3>Informazioni</h3><p class="sub" style="margin-top:0">Salute di famiglia v${VER}. Cifratura PBKDF2-SHA256 + AES-256-GCM${window.crypto && window.crypto.subtle ? "" : " (versione JavaScript: pagina dentro un sito http)"}.</p>
+    <p class="small sub">A Casa Panel / Home Assistant arrivano solo le date delle prossime scadenze, senza nomi né dettagli, per l'avviso generico e la notifica.</p></div></div>`;
+}
+
+/* ---------- azioni ---------- */
+function trovaScad(k) { const [pid] = k.split("|"); return scadenze(pid).find((s) => s.pid + "|" + s.key === k); }
+function setStato(k, patch) { const [pid, ...rest] = k.split("|"), item = rest.join("|"), st = DB.stati.find((s) => s.id === k); upsert("stati", Object.assign({}, st || { id: k, pid, item }, patch)); }
+document.addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-a]"); if (!el) return;
+  const a = el.dataset.a, k = el.dataset.k, id = el.dataset.id;
+  if (a === "ovclose") { if (ev.target === el) chiudiDlg(); return; }
+  switch (a) {
+    case "nuovo": return schermataCodice("crea");
+    case "collega": {
+      const repo = $("#cRepo").value.trim().replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, ""), tok = $("#cTok").value.trim();
+      if (!/^[\w.\-]+\/[\w.\-]+$/.test(repo) || !tok) return toast("Servono repository (utente/nome) e token");
+      salvaCfg({ repo, token: tok, dev: syncDev(), attivo: true }); return avvio();
+    }
+    case "blocca": return blocca();
+    case "usaRemoto": {
+      if (!confirm(syncCfg().dirty ? "Su questo dispositivo ci sono modifiche non ancora sincronizzate che andranno perse. Scaricare i dati sincronizzati?" : "Scaricare i dati sincronizzati al posto di quelli di questo dispositivo?")) return;
+      localStorage.removeItem(SEC_KEY); const c = syncCfg(); c.blob = null; c.commit = null; c.dirty = false; salvaCfg(c); return avvio();
+    }
+    case "who": WHO = el.dataset.v; return render();
+    case "view": VIEW = el.dataset.v; render(); return window.scrollTo(0, 0);
+    case "chiudi": return chiudiDlg();
+    case "fatto": setStato(k, { ultima: oggi(), off: false }); return salva("Segnato come fatto oggi");
+    case "dataFatto": {
+      const s = trovaScad(k);
+      apriDlg(`<h2>${esc(s ? s.nome : "Controllo")}</h2><label class="f"><span>Data dell'ultima volta</span><input type="date" id="dF" value="${esc((s && s.ultima) || "")}" max="${oggi()}"></label>
+        <div class="row">${s && s.ultima ? `<button class="btn bad" id="dDel">Togli data</button>` : ""}<span class="sp"></span><button class="btn" data-a="chiudi">Annulla</button><button class="btn pri" id="dOk">Salva</button></div>`);
+      $("#dOk").onclick = () => { const d = $("#dF").value; if (!isData(d)) return toast("Scegli una data"); setStato(k, { ultima: d, off: false }); chiudiDlg(); salva("Salvato"); };
+      if ($("#dDel")) $("#dDel").onclick = () => { setStato(k, { ultima: "" }); chiudiDlg(); salva(); };
+      return;
+    }
+    case "intervallo": {
+      const s = trovaScad(k);
+      apriDlg(`<h2>Ogni quanto?</h2><p class="sub">${esc(s ? s.nome : "")}</p><label class="f"><span>Intervallo in mesi</span><input type="number" id="iM" min="1" max="240" value="${esc(s ? s.mesi : 12)}"></label>
+        <div class="row"><span class="sp"></span><button class="btn" data-a="chiudi">Annulla</button><button class="btn pri" id="iOk">Salva</button></div>`);
+      $("#iOk").onclick = () => { const m = Math.round(num($("#iM").value) || 0); if (m < 1) return toast("Almeno 1 mese");
+        if (s && s.tipo === "personale") { const c = DB.controlli.find((x) => x.id === s.key); upsert("controlli", Object.assign({}, c, { mesi: m })); } else setStato(k, { mesi: m });
+        chiudiDlg(); salva("Intervallo aggiornato"); };
+      return;
+    }
+    case "nascondi": setStato(k, { off: true }); return salva("Nascosto");
+    case "mostra": setStato(k, { off: false }); return salva();
+    case "nuovoControllo": {
+      apriDlg(`<h2>Controllo personale</h2><p class="sub">Per esempio visita cardiologica, dermatologo, oculista, esame consigliato dal medico.</p>
+        <label class="f"><span>Persona</span><select id="cP">${persone().map((p) => `<option value="${esc(p.id)}" ${p.id === WHO ? "selected" : ""}>${esc(p.nome)}</option>`).join("")}</select></label>
+        <label class="f"><span>Nome</span><input type="text" id="cN" placeholder="es. Controllo nei dal dermatologo"></label>
+        <div class="fg"><label class="f"><span>Ogni quanti mesi</span><input type="number" id="cM" value="12" min="1"></label><label class="f"><span>Ultima volta (se la sai)</span><input type="date" id="cU" max="${oggi()}"></label></div>
+        <label class="f"><span>Nota (facoltativa)</span><input type="text" id="cNo" placeholder="es. consigliato dal medico di base"></label>
+        <div class="row"><span class="sp"></span><button class="btn" data-a="chiudi">Annulla</button><button class="btn pri" id="cOk">Aggiungi</button></div>`);
+      $("#cOk").onclick = () => { const n = $("#cN").value.trim(), m = Math.round(num($("#cM").value) || 0), pid = $("#cP").value; if (!n || m < 1) return toast("Servono nome e intervallo");
+        const cid = "c_" + uid(); upsert("controlli", { id: cid, pid, nome: n, mesi: m, note: $("#cNo").value.trim() }); if (isData($("#cU").value)) setStato(pid + "|" + cid, { ultima: $("#cU").value }); chiudiDlg(); salva("Controllo aggiunto"); };
+      return;
+    }
+    case "delControllo": { const s = trovaScad(k); if (!s || !confirm(`Eliminare "${s.nome}"?`)) return; elimina("controlli", s.key); const st = DB.stati.find((x) => x.id === k); if (st) elimina("stati", st.id); return salva("Eliminato"); }
+    case "evFatto": { const e = DB.eventi.find((x) => "ev:" + x.id === k.split("|").slice(1).join("|")); if (e) { upsert("eventi", Object.assign({}, e, { prossimoFatto: true })); salva("Fatto"); } return; }
+    case "evApri": { const e = DB.eventi.find((x) => "ev:" + x.id === k.split("|").slice(1).join("|")); if (e) formEvento(e); return; }
+    case "nuovoEvento": return formEvento();
+    case "editEvento": return formEvento(DB.eventi.find((e) => e.id === id));
+    case "delEvento": { if (!confirm("Eliminare questa registrazione e i suoi risultati?")) return; DB.risultati.filter((r) => r.ev === id).forEach((r) => elimina("risultati", r.id)); elimina("eventi", id); chiudiDlg(); return salva("Eliminato"); }
+    case "vediRis": { const e = DB.eventi.find((x) => x.id === id); if (e) { WHO = e.pid; VIEW = "risultati"; render(); } return; }
+    case "nuovoRis": return formRis();
+    case "editRis": return formRis(DB.risultati.find((r) => r.id === id));
+    case "delRis": { if (!confirm("Eliminare questo valore?")) return; elimina("risultati", id); chiudiDlg(); return salva("Eliminato"); }
+    case "impIncolla": { try { $("#impTxt").value = await navigator.clipboard.readText(); } catch (e) { toast("Incolla a mano: tieni premuto nel riquadro → Incolla"); } return; }
+    case "impPulisci": IMPORT = null; return render();
+    case "impControlla": { const raw = $("#impTxt").value; try { IMPORT = { raw, voci: controllaImport(raw) }; render(); } catch (e) { IMPORT = { raw }; $("#impErr").textContent = e.message; } return; }
+    case "impConferma": return eseguiImport();
+    case "salvaPersone": {
+      document.querySelectorAll("[data-p]").forEach((x) => { const p = persona(x.dataset.p); if (p) p["_" + x.dataset.k] = x.value; });
+      DB.persone.forEach((p) => { const n = { nome: (p._nome ?? p.nome).trim() || p.nome, nascita: p._nascita ?? p.nascita, sesso: p._sesso ?? p.sesso }; delete p._nome; delete p._nascita; delete p._sesso;
+        if (n.nome !== p.nome || n.nascita !== p.nascita || n.sesso !== p.sesso) upsert("persone", Object.assign({}, p, n)); });
+      return salva("Persone salvate");
+    }
+    case "nuovaPersona": { const n = prompt("Nome della persona"); if (!n) return; upsert("persone", { id: "p_" + uid(), nome: n.trim(), sesso: "F", nascita: "", ord: 9 }); return salva("Aggiunta: inserisci data di nascita e sesso"); }
+    case "syncSalva": {
+      const repo = $("#sRepo").value.trim().replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, ""), tok = $("#sTok").value.trim();
+      if (!/^[\w.\-]+\/[\w.\-]+$/.test(repo) || !tok) return toast("Servono repository (utente/nome) e token");
+      const c = syncCfg(), nuovo = c.repo !== repo; Object.assign(c, { repo, token: tok, dev: $("#sDev").value.trim() || syncDev(), attivo: true }); if (nuovo) { c.blob = null; c.commit = null; c.ramo = null; } c.dirty = true; salvaCfg(c);
+      avviaPoll(); syncCiclo("manuale"); return render();
+    }
+    case "syncOra": return syncCiclo("manuale");
+    case "syncOff": { const c = syncCfg(); c.attivo = false; salvaCfg(c); clearInterval(SYNC.poll); SYNC.poll = null; SYNC.stato = ""; toast("Sincronizzazione spenta su questo dispositivo"); return render(); }
+    case "cambiaCodice": {
+      apriDlg(`<h2>Cambia codice</h2><label class="f"><span>Codice attuale</span><input type="password" id="k0" autocomplete="off"></label><label class="f"><span>Nuovo codice (almeno 6 caratteri)</span><input type="password" id="k1" autocomplete="off"></label><label class="f"><span>Ripeti il nuovo codice</span><input type="password" id="k2" autocomplete="off"></label>
+        <div class="row"><span class="sp"></span><button class="btn" data-a="chiudi">Annulla</button><button class="btn pri" id="kOk">Cambia</button></div><div class="err" id="kErr"></div>`);
+      $("#kOk").onclick = async () => { const e = $("#kErr"); if ($("#k0").value !== CODE) return (e.textContent = "Codice attuale errato"); const n = $("#k1").value; if (n.length < 6) return (e.textContent = "Almeno 6 caratteri"); if (n !== $("#k2").value) return (e.textContent = "I due codici non coincidono");
+        if (syncAttiva()) { await syncCiclo("manuale"); if (syncCfg().dirty) return (e.textContent = "Prima serve una sincronizzazione riuscita"); }
+        CODE = n; KEYS = {}; LSALT = b64(crypto.getRandomValues(new Uint8Array(16))); chiudiDlg(); await salva("Codice cambiato: sugli altri dispositivi ti verrà chiesto"); };
+      return;
+    }
+    case "esporta": {
+      const b = await busta(DB), url = URL.createObjectURL(new Blob([JSON.stringify(b)], { type: "application/json" })), aEl = document.createElement("a");
+      aEl.href = url; aEl.download = "salute-backup-" + oggi() + ".json"; document.body.appendChild(aEl); aEl.click(); aEl.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); return;
+    }
+    case "cancellaLocale": { if (!confirm("Cancellare l'archivio Salute da questo dispositivo?")) return; localStorage.removeItem(SEC_KEY); const c = syncCfg(); c.blob = null; c.commit = null; salvaCfg(c); return blocca(); }
+  }
+});
+document.addEventListener("change", (ev) => { if (ev.target.id === "lockSel") { const p = pref(); p.lockMin = Number(ev.target.value); salvaPref(p); resetLock(); toast("Salvato"); } });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && $("#ov").innerHTML) chiudiDlg(); });
+
+avvio();
+</script>
+</body>
+</html>
