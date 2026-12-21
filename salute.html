@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salute">
 <meta name="theme-color" content="#0b1220">
-<title>Salute · v3</title>
+<title>Salute · v4</title>
 <style>
 :root{--bg:#0b1220;--card:#131c2e;--card2:#18233a;--line:#22304d;--ink:#e8eef8;--sub:#8ea3c0;--acc:#4fd1e8;--ok:#3ddc97;--warn:#f6b93b;--bad:#ff5d6c;--blue:#5aa9ff;--r:16px}
 *{box-sizing:border-box}
@@ -76,6 +76,7 @@ textarea.sk{min-height:70px;font-family:inherit;font-size:14px}
 .ce{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-top:1px solid var(--line);font-size:13px;cursor:default}.ce:first-of-type{border-top:0}.ce .g{min-width:22px;font-weight:700;color:var(--sub)}.dt2{display:inline-block}.ce .dt2{width:9px;height:9px;border-radius:50%;flex:none;transform:translateY(1px)}
 .ce[data-a]{cursor:pointer}.dt2.fatto{background:var(--blue)}.dt2.scaduto{background:var(--bad)}.dt2.presto,.dt2.ora{background:var(--warn)}.dt2.ok,.dt2.futuro{background:transparent;border:2px solid var(--ok)}
 .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:6px 0 12px}.leg span{display:flex;gap:6px;align-items:center}.leg .dt2{width:9px;height:9px;border-radius:50%}
+.onco{font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:#33193a;color:#e7a3ff;vertical-align:2px;white-space:nowrap}.oncobox{border-color:#5a2e66}
 a.fl{color:var(--acc,#4fd1e8);text-decoration:none;white-space:nowrap}a.fl:hover{text-decoration:underline}
 label.f span.dw{display:block;font-size:inherit;color:inherit;margin:0;font-weight:inherit}label.f span.dc{display:inline;font-size:17px;color:inherit;margin:0;font-weight:400}
 input:focus,select:focus,textarea:focus{border-color:var(--acc)}
@@ -356,14 +357,14 @@ var JSCRYPTO = (function(){
 
 
 /* ======================================================================
-   Salute di famiglia — v3
+   Salute di famiglia — v4
    Dati solo cifrati: PBKDF2-SHA256 (310.000 iterazioni) + AES-256-GCM.
    In locale resta solo la busta cifrata; la sincronizzazione invia a un
    repository GitHub privato il file salute.json, anch'esso cifrato.
    Verso Home Assistant / Casa Panel escono solo DATE di scadenza, senza
    nomi né contenuti sanitari.
    ====================================================================== */
-const VER = 3;
+const VER = 4;
 const SEC_KEY = "salute-sec-v1", SYNC_KEY = "salute-sync-v1", PREF_KEY = "salute-pref-v1";
 const ITER = 310000;
 const CSUB = (window.crypto && window.crypto.subtle) ? window.crypto.subtle : JSCRYPTO.subtle;
@@ -504,11 +505,11 @@ const CATALOGO = [
   { id: "dtpa", nome: "Richiamo vaccino tetano-difterite-pertosse (dTpa)", eta: [18, null], mesi: 120, fonte: "Piano Nazionale Prevenzione Vaccinale e calendario Emilia-Romagna: negli adulti 1 dose di dTpa ogni 10 anni", url: "https://www.aslroma1.it/uploads/files/59_07_15.05_Calendario_vaccinale_GU_18_febbraio_2017.pdf", src: "PNPV (calendario in Gazzetta Ufficiale)" },
   { id: "dentista", nome: "Dentista: visita e igiene", eta: [3, null], mesi: 12, fonte: "Linee guida nazionali del Ministero della Salute per la salute orale (età evolutiva e adulta): controllo dal dentista almeno una volta l'anno", url: "https://www.istat.it/it/files//2015/07/salute_dei_denti_DEFINITIVA.pdf", src: "Ministero della Salute (citato da ISTAT)" },
   { id: "influenza", nome: "Vaccino antinfluenzale", eta: [0.5, null], mesi: 12, fonte: "Circolare del Ministero della Salute per la stagione 2026-2027: vaccino indicato per tutti dai 6 mesi, raccomandato e gratuito per le categorie a rischio (tra cui bambini 6 mesi-6 anni e persone dai 60 anni)", url: "https://www.epicentro.iss.it/influenza/raccomandazioni-Ministero", src: "Ministero della Salute / ISS EpiCentro", spento: true },
-  { id: "cervice_pap", nome: "Screening collo dell'utero: Pap test", sesso: "F", eta: [25, 30], mesi: 36, fonte: "Programma di screening della Regione Emilia-Romagna: Pap test ogni 3 anni tra 25 e 29 anni (per le donne non vaccinate contro l'HPV)", url: "https://salute.regione.emilia-romagna.it/screening/cervice-uterina", src: "Regione Emilia-Romagna" },
-  { id: "cervice_hpv", nome: "Screening collo dell'utero: test HPV", sesso: "F", eta: [30, 65], mesi: 60, fonte: "Programma di screening della Regione Emilia-Romagna: test HPV ogni 5 anni tra 30 e 64 anni", url: "https://salute.regione.emilia-romagna.it/screening/cervice-uterina", src: "Regione Emilia-Romagna" },
-  { id: "mammo_45", nome: "Mammografia (annuale)", sesso: "F", eta: [45, 50], mesi: 12, fonte: "Programma di screening della Regione Emilia-Romagna: mammografia ogni anno tra 45 e 49 anni", url: "https://salute.regione.emilia-romagna.it/normativa-e-documentazione/materiale-informativo/screening-prevenzione-tumori-nuovi-materiali/screening-mammo_doppia.pdf", src: "Regione Emilia-Romagna" },
-  { id: "mammo_50", nome: "Mammografia (ogni 2 anni)", sesso: "F", eta: [50, 75], mesi: 24, fonte: "Programma di screening della Regione Emilia-Romagna: mammografia ogni 2 anni tra 50 e 74 anni", url: "https://salute.regione.emilia-romagna.it/normativa-e-documentazione/materiale-informativo/screening-prevenzione-tumori-nuovi-materiali/screening-mammo_doppia.pdf", src: "Regione Emilia-Romagna" },
-  { id: "colon", nome: "Screening colon-retto: sangue occulto nelle feci", eta: [50, 75], mesi: 24, fonte: "Programma di screening della Regione Emilia-Romagna: ricerca del sangue occulto nelle feci ogni 2 anni dai 50 anni (esteso fino a 74 anni da gennaio 2025)", url: "https://salute.regione.emilia-romagna.it/normativa-e-documentazione/materiale-informativo/screening-prevenzione-tumori-nuovi-materiali/screening-colon-retto/screening_colon-retto_flyer", src: "Regione Emilia-Romagna" },
+  { onco: true, id: "cervice_pap", nome: "Screening collo dell'utero: Pap test", sesso: "F", eta: [25, 30], mesi: 36, fonte: "Programma di screening della Regione Emilia-Romagna: Pap test ogni 3 anni tra 25 e 29 anni (per le donne non vaccinate contro l'HPV)", url: "https://salute.regione.emilia-romagna.it/screening/cervice-uterina", src: "Regione Emilia-Romagna" },
+  { onco: true, id: "cervice_hpv", nome: "Screening collo dell'utero: test HPV", sesso: "F", eta: [30, 65], mesi: 60, fonte: "Programma di screening della Regione Emilia-Romagna: test HPV ogni 5 anni tra 30 e 64 anni", url: "https://salute.regione.emilia-romagna.it/screening/cervice-uterina", src: "Regione Emilia-Romagna" },
+  { onco: true, id: "mammo_45", nome: "Mammografia (annuale)", sesso: "F", eta: [45, 50], mesi: 12, fonte: "Programma di screening della Regione Emilia-Romagna: mammografia ogni anno tra 45 e 49 anni", url: "https://salute.regione.emilia-romagna.it/normativa-e-documentazione/materiale-informativo/screening-prevenzione-tumori-nuovi-materiali/screening-mammo_doppia.pdf", src: "Regione Emilia-Romagna" },
+  { onco: true, id: "mammo_50", nome: "Mammografia (ogni 2 anni)", sesso: "F", eta: [50, 75], mesi: 24, fonte: "Programma di screening della Regione Emilia-Romagna: mammografia ogni 2 anni tra 50 e 74 anni", url: "https://salute.regione.emilia-romagna.it/normativa-e-documentazione/materiale-informativo/screening-prevenzione-tumori-nuovi-materiali/screening-mammo_doppia.pdf", src: "Regione Emilia-Romagna" },
+  { onco: true, id: "colon", nome: "Screening colon-retto: sangue occulto nelle feci", eta: [50, 75], mesi: 24, fonte: "Programma di screening della Regione Emilia-Romagna: ricerca del sangue occulto nelle feci ogni 2 anni dai 50 anni (esteso fino a 74 anni da gennaio 2025)", url: "https://salute.regione.emilia-romagna.it/normativa-e-documentazione/materiale-informativo/screening-prevenzione-tumori-nuovi-materiali/screening-colon-retto/screening_colon-retto_flyer", src: "Regione Emilia-Romagna" },
   { id: "bds_3", nome: "Bilancio di salute dei 3 anni (pediatra)", tappa: [2.75, 3.25], fonte: "Bilanci di salute dei pediatri di libera scelta in Emilia-Romagna: 5° bilancio tra 33 e 39 mesi", url: "https://acp.it/assets/media/Quaderni_acp_2022_291_PE_d1.pdf", src: "Regione Emilia-Romagna (Quaderni ACP)" },
   { id: "vista", nome: "Screening della vista (ortottista)", tappa: [4, 6], fonte: "Prassi pediatrica: screening della vista raccomandato a 4 e 5 anni (possibile dai 3 se il bambino collabora). Chiedi al pediatra se lo fa al bilancio o se serve l'ortottista", url: "https://www.msdmanuals.com/it/casa/problemi-di-salute-dei-bambini/il-controllo-della-salute-nel-bambino-sano/visite-mediche-preventive-pediatriche", src: "Manuale MSD" },
   { id: "bds_5", nome: "Bilancio di salute dei 5-6 anni (pediatra)", tappa: [5, 7], fonte: "Bilanci di salute dei pediatri di libera scelta in Emilia-Romagna: 6° bilancio a 5-6 anni", url: "https://acp.it/assets/media/Quaderni_acp_2022_291_PE_d1.pdf", src: "Regione Emilia-Romagna (Quaderni ACP)" },
@@ -526,7 +527,7 @@ function scadenze(pid) {
   if (a != null) CATALOGO.forEach((it) => {
     if (it.sesso && it.sesso !== p.sesso) return;
     const st = statoDi(pid, it.id) || {}, off = st.off === true || (st.off === undefined && it.spento);
-    const base = { pid, key: it.id, nome: it.nome, fonte: it.fonte, url: it.url, src: it.src, nota: st.fonte || "", notaUrl: st.url || "", ultima: st.ultima || "", tipo: "catalogo" };
+    const base = { pid, key: it.id, nome: it.nome, fonte: it.fonte, url: it.url, src: it.src, nota: st.fonte || "", notaUrl: st.url || "", ultima: st.ultima || "", tipo: "catalogo", onco: !!it.onco };
     if (it.tappa) {
       const [t0, t1] = it.tappa, ini = addAnni(p.nascita, t0), fin = addAnni(p.nascita, t1);
       const fatto = isData(st.ultima) && st.ultima >= addMesi(ini, -6);
@@ -545,14 +546,14 @@ function scadenze(pid) {
     out.push({ ...base, stato: off ? "off" : cl, due, testo: cl === "scaduto" ? "Scaduto da " + (-giorni(t, due)) + " giorni" : cl === "presto" ? "Tra " + giorni(t, due) + " giorni · " + fData(due) : "Prossimo: " + fData(due) });
   });
   DB.controlli.filter((c) => c.pid === pid).forEach((c) => {
-    const st = statoDi(pid, c.id) || {}, off = st.off === true, base = { pid, key: c.id, nome: c.nome, fonte: c.note || "Controllo personale", url: c.url || "", nota: st.fonte || "", notaUrl: st.url || "", ultima: st.ultima || "", mesi: c.mesi, tipo: "personale" };
+    const st = statoDi(pid, c.id) || {}, off = st.off === true, base = { pid, key: c.id, nome: c.nome, onco: !!c.onco, fonte: c.note || "Controllo personale", url: c.url || "", nota: st.fonte || "", notaUrl: st.url || "", ultima: st.ultima || "", mesi: c.mesi, tipo: "personale" };
     if (!isData(st.ultima)) { out.push({ ...base, stato: off ? "off" : "ignota", due: null, testo: "Quando l'hai fatto l'ultima volta?" }); return; }
     const due = addMesi(st.ultima, c.mesi), cl = classifica(due);
     out.push({ ...base, stato: off ? "off" : cl, due, testo: cl === "scaduto" ? "Scaduto da " + (-giorni(t, due)) + " giorni" : cl === "presto" ? "Tra " + giorni(t, due) + " giorni · " + fData(due) : "Prossimo: " + fData(due) });
   });
   DB.eventi.filter((e) => e.pid === pid && isData(e.prossimo) && !e.prossimoFatto).forEach((e) => {
     const cl = classifica(e.prossimo);
-    out.push({ pid, key: "ev:" + e.id, nome: "Controllo: " + (e.titolo || "visita"), fonte: "Indicato nel referto del " + fData(e.data) + (e.struttura ? " · " + e.struttura : ""), nota: e.prossimoFonte || "", due: e.prossimo, stato: cl, tipo: "evento",
+    out.push({ pid, key: "ev:" + e.id, nome: "Controllo: " + (e.titolo || "visita"), fonte: "Indicato nel referto del " + fData(e.data) + (e.struttura ? " · " + e.struttura : ""), nota: e.prossimoFonte || "", onco: !!e.onco, due: e.prossimo, stato: cl, tipo: "evento",
       testo: cl === "scaduto" ? "Scaduto da " + (-giorni(t, e.prossimo)) + " giorni" : cl === "presto" ? "Tra " + giorni(t, e.prossimo) + " giorni · " + fData(e.prossimo) : "Il " + fData(e.prossimo) });
   });
   const rk = { scaduto: 0, ora: 1, presto: 2, ignota: 3, ok: 4, futuro: 5, off: 6 };
@@ -755,6 +756,7 @@ function vScadenze() {
   gruppi.forEach(([t, l]) => { if (!l.length) return; h += `<div class="sec">${t} · ${l.length}</div><div class="grid g2">${l.map(itemHtml).join("")}</div>`; });
   if (!vis.length && !mancaNascita.length) h += `<div class="empty">Nessun controllo da seguire per ora.</div>`;
   if (off.length) h += `<details style="margin-top:16px"><summary>Nascosti (${off.length})</summary><div class="grid g2" style="margin-top:10px">${off.map(itemHtml).join("")}</div></details>`;
+  h = oncoBox(ids) + h;
   h += `<p class="note">Promemoria indicativi: screening della Regione Emilia-Romagna (mammella, collo dell'utero, colon-retto), calendario vaccinale regionale e controlli generali di prevenzione. Intervalli e controlli li decide il medico: puoi cambiarli, nasconderli o aggiungerne di tuoi.</p>`;
   return h;
 }
@@ -770,7 +772,7 @@ function itemHtml(s) {
   }
   return `<div class="item st-${s.stato}"><div class="bar"></div><div>
     <div class="row"><span class="who">${esc(nomeP(s.pid))}</span><span class="sp"></span>${pill(s.stato, LBL[s.stato])}</div>
-    <div class="t">${esc(s.nome)}</div>
+    <div class="t">${s.onco ? '<span class="onco">🎗️ Oncologico</span> ' : ""}${esc(s.nome)}</div>
     <div class="sub">${esc(s.testo || "")}${s.ultima && s.stato !== "ok" ? " · ultima " + fData(s.ultima) : s.ultima && s.stato === "ok" && !s.tappa ? " · ultima " + fData(s.ultima) : ""}</div>
     ${s.nota ? `<div class="small" style="margin-top:4px">📌 ${esc(s.nota)}${s.notaUrl ? ` · ${lnk(s.notaUrl, "fonte")}` : ""}</div>` : ""}
     <div class="small sub" style="opacity:.8;margin-top:2px">${s.nota && s.tipo === "catalogo" ? "Indicazione generale: " : ""}${esc(s.fonte || "")}${s.url ? ` · ${lnk(s.url, s.src || "fonte")}` : ""}</div>
@@ -904,7 +906,7 @@ function controllaImport(raw) {
   const ana = (!Array.isArray(j) && Array.isArray(j.analisi) ? j.analisi : []).map((x) => {
     const pid = tuttiP(x.persona); if (!isData(x.data)) throw new Error("Analisi: data mancante");
     return { id: "a_" + pid + "_" + x.data + "_" + String(x.titolo || "").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 24), pid, data: x.data, titolo: String(x.titolo || "Analisi").trim(), sintesi: String(x.sintesi || "").trim(),
-      consigli: (x.consigli || []).map((c) => ({ titolo: String(c.titolo || "").trim(), testo: String(c.testo || "").trim(), priorita: PRI[c.priorita] ? c.priorita : "", fonte: String(c.fonte || "").trim(), url: /^https:\/\//.test(c.url || "") ? c.url : "" })).filter((c) => c.titolo || c.testo) };
+      consigli: (x.consigli || []).map((c) => ({ titolo: String(c.titolo || "").trim(), testo: String(c.testo || "").trim(), priorita: PRI[c.priorita] ? c.priorita : "", fonte: String(c.fonte || "").trim(), url: /^https:\/\//.test(c.url || "") ? c.url : "", area: c.area === "onco" ? "onco" : "" })).filter((c) => c.titolo || c.testo) };
   });
   const voci = arr.map((v, i) => {
     if (!v || !v.salute_import && !j.salute_import) throw new Error("Manca l'intestazione salute_import");
@@ -912,7 +914,7 @@ function controllaImport(raw) {
     if (!isData(v.data)) throw new Error(`Referto ${i + 1}: data mancante o nel formato sbagliato (AAAA-MM-GG)`);
     const ris = (v.risultati || []).map((r) => ({ nome: String(r.nome || "").trim(), valore: num(r.valore) ?? String(r.valore ?? "").trim(), unita: String(r.unita || "").trim(), min: num(r.min), max: num(r.max) })).filter((r) => r.nome);
     const ctr = (v.controlli || []).map((c) => typeof c === "string" ? { id: c } : c).filter((c) => c && (c.id || c.nome));
-    return { pid, data: v.data, tipo: TIPI[v.tipo] ? v.tipo : "esame", titolo: String(v.titolo || "").trim(), struttura: String(v.struttura || "").trim(), note: String(v.note || "").trim(), prossimo: isData(v.prossimo) ? v.prossimo : "", prossimoFonte: String(v.prossimo_fonte || "").trim(), risultati: ris, controlli: ctr };
+    return { pid, data: v.data, tipo: TIPI[v.tipo] ? v.tipo : "esame", titolo: String(v.titolo || "").trim(), struttura: String(v.struttura || "").trim(), note: String(v.note || "").trim(), prossimo: isData(v.prossimo) ? v.prossimo : "", prossimoFonte: String(v.prossimo_fonte || "").trim(), onco: v.onco === true, risultati: ris, controlli: ctr };
   });
   if (!voci.length && !pers.length && !sch.length && !ana.length) throw new Error("Niente da importare");
   voci.persone = pers; voci.schede = sch; voci.analisi = ana;
@@ -926,7 +928,7 @@ function eseguiImport() {
   IMPORT.voci.forEach((v) => {
     const gia = DB.eventi.find((e) => e.pid === v.pid && e.data === v.data && (e.titolo || "").toLowerCase() === v.titolo.toLowerCase());
     const ev = gia || { id: uid() };
-    upsert("eventi", Object.assign(ev, { pid: v.pid, data: v.data, tipo: v.tipo, titolo: v.titolo, struttura: v.struttura || ev.struttura || "", note: v.note || ev.note || "", prossimo: v.prossimo || ev.prossimo || "", prossimoFonte: v.prossimoFonte || ev.prossimoFonte || "", prossimoFatto: false }));
+    upsert("eventi", Object.assign(ev, { pid: v.pid, data: v.data, tipo: v.tipo, titolo: v.titolo, struttura: v.struttura || ev.struttura || "", note: v.note || ev.note || "", prossimo: v.prossimo || ev.prossimo || "", prossimoFonte: v.prossimoFonte || ev.prossimoFonte || "", onco: v.onco || !!ev.onco, prossimoFatto: false }));
     v.risultati.forEach((r) => {
       if (DB.risultati.some((x) => x.pid === v.pid && x.data === v.data && x.nome.toLowerCase() === r.nome.toLowerCase())) { dup++; return; }
       upsert("risultati", Object.assign({ id: uid(), pid: v.pid, data: v.data, ev: ev.id }, r)); nr++;
@@ -937,7 +939,7 @@ function eseguiImport() {
       if (!key) {
         const nome = String(c.nome).trim(), gia = DB.controlli.find((x) => x.pid === v.pid && x.nome.toLowerCase() === nome.toLowerCase());
         key = gia ? gia.id : "c_" + uid();
-        upsert("controlli", Object.assign({}, gia || { id: key, pid: v.pid, nome }, { mesi: mesi || (gia && gia.mesi) || 12, note: String(c.note || (gia && gia.note) || ""), url: /^https:\/\//.test(c.url || "") ? c.url : (gia && gia.url) || "" }));
+        upsert("controlli", Object.assign({}, gia || { id: key, pid: v.pid, nome }, { mesi: mesi || (gia && gia.mesi) || 12, note: String(c.note || (gia && gia.note) || ""), onco: c.onco === true || !!(gia && gia.onco), url: /^https:\/\//.test(c.url || "") ? c.url : (gia && gia.url) || "" }));
       }
       const sid = v.pid + "|" + key, st = DB.stati.find((s) => s.id === sid), patch = {};
       if (isData(d) && (!st || !isData(st.ultima) || st.ultima < d)) patch.ultima = d;
@@ -992,7 +994,8 @@ function vConsigli() {
       const a = an[0];
       h += `<div class="card an"><div class="row"><h3 style="margin:0">${esc(a.titolo || "Analisi")}</h3><span class="sp"></span><span class="small sub">${fData(a.data)}</span></div>
         ${testoPar(a.sintesi)}
-        ${(a.consigli || []).map((c) => `<div class="cons ${esc(c.priorita || "")}"><b>${esc(c.titolo)}${PRI[c.priorita] ? `<span class="pr ${c.priorita}">${PRI[c.priorita]}</span>` : ""}</b><div class="small">${testoPar(c.testo)}</div>${c.fonte || c.url ? `<div class="small sub">Fonte: ${esc(c.fonte || "")}${c.url ? " " + lnk(c.url, "apri") : ""}</div>` : ""}</div>`).join("")}
+        ${(() => { const cs = a.consigli || [], on = cs.filter((c) => c.area === "onco"), al = cs.filter((c) => c.area !== "onco"), one = (c) => `<div class="cons ${esc(c.priorita || "")}"><b>${esc(c.titolo)}${PRI[c.priorita] ? `<span class="pr ${c.priorita}">${PRI[c.priorita]}</span>` : ""}</b><div class="small">${testoPar(c.testo)}</div>${c.fonte || c.url ? `<div class="small sub">Fonte: ${esc(c.fonte || "")}${c.url ? " " + lnk(c.url, "apri") : ""}</div>` : ""}</div>`;
+          return (on.length ? `<div class="sec" style="margin-top:10px">🎗️ Prevenzione oncologica</div>${on.map(one).join("")}` : "") + (al.length ? `${on.length ? '<div class="sec" style="margin-top:10px">Altri consigli</div>' : ""}${al.map(one).join("")}` : ""); })()}
         ${an.length > 1 ? `<details><summary class="small">Analisi precedenti (${an.length - 1})</summary>${an.slice(1).map((o) => `<div class="small" style="margin-top:8px"><b>${fData(o.data)} · ${esc(o.titolo || "")}</b>${testoPar(o.sintesi)}</div>`).join("")}</details>` : ""}
         <div class="row"><span class="sp"></span><button class="btn sm bad" data-a="delAnalisi" data-id="${esc(a.id)}">Elimina</button></div></div>`;
     } else h += `<div class="card"><h3>Nessuna analisi</h3><p class="sub">Compila la scheda qui accanto (o raccontami tutto in chat), poi premi <b>Copia per Claude</b> e incollalo nella chat: ti restituisco il testo da importare con analisi e consigli.</p></div>`;
@@ -1015,6 +1018,14 @@ function testoPerClaude(pid) {
 }
 
 
+function oncoBox(ids) {
+  const l = ids.flatMap((pid) => scadenze(pid)).filter((s) => s.onco && s.stato !== "off");
+  if (!l.length) return "";
+  const ord = { scaduto: 0, ora: 1, presto: 2, ignota: 3, ok: 4, futuro: 5 }, tante = ids.length > 1;
+  l.sort((a, b) => (ord[a.stato] ?? 9) - (ord[b.stato] ?? 9) || String(a.due || "9").localeCompare(String(b.due || "9")));
+  return `<div class="card oncobox" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">🎗️ Prevenzione oncologica</h3><span class="sp"></span><span class="small sub">${l.length} controlli</span></div>
+    ${l.map((s) => `<div class="ce"><i class="dt2 ${s.stato === "ignota" ? "presto" : s.stato}"></i><span>${tante ? `<span class="sub">${esc(nomeP(s.pid))} · </span>` : ""}<b>${esc(s.nome.replace(/^Controllo: /, ""))}</b> · <span class="sub">${esc(s.testo || "")}</span></span></div>`).join("")}</div>`;
+}
 /* ---------- calendario annuale ---------- */
 let CAL_Y = null;
 const MESI = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
