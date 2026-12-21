@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salute">
 <meta name="theme-color" content="#0b1220">
-<title>Salute · v1</title>
+<title>Salute · v2</title>
 <style>
 :root{--bg:#0b1220;--card:#131c2e;--card2:#18233a;--line:#22304d;--ink:#e8eef8;--sub:#8ea3c0;--acc:#4fd1e8;--ok:#3ddc97;--warn:#f6b93b;--bad:#ff5d6c;--blue:#5aa9ff;--r:16px}
 *{box-sizing:border-box}
@@ -65,6 +65,11 @@ th{color:var(--sub);font-weight:600;font-size:12px}
 .num{font-variant-numeric:tabular-nums}
 .hi{color:var(--bad);font-weight:700} .lo{color:var(--blue);font-weight:700} .nm{color:var(--ok);font-weight:700}
 input[type=text],input[type=password],input[type=date],input[type=number],select,textarea{width:100%;background:#0e1728;border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:none}
+.dw{position:relative;display:block}.dw input.dt{padding-right:46px}
+.dw input[type=date].dn{position:absolute;right:0;top:0;bottom:0;width:46px;height:100%;padding:0;margin:0;border:0;opacity:0.011;cursor:pointer;background:transparent}
+.dw .dc{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:17px;opacity:.85}
+.dw input.dt.err{border-color:#ef4444}
+label.f span.dw{display:block;font-size:inherit;color:inherit;margin:0;font-weight:inherit}label.f span.dc{display:inline;font-size:17px;color:inherit;margin:0;font-weight:400}
 input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 textarea{min-height:180px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
 label.f{display:block;margin-bottom:10px}
@@ -343,14 +348,14 @@ var JSCRYPTO = (function(){
 
 
 /* ======================================================================
-   Salute di famiglia — v1
+   Salute di famiglia — v2
    Dati solo cifrati: PBKDF2-SHA256 (310.000 iterazioni) + AES-256-GCM.
    In locale resta solo la busta cifrata; la sincronizzazione invia a un
    repository GitHub privato il file salute.json, anch'esso cifrato.
    Verso Home Assistant / Casa Panel escono solo DATE di scadenza, senza
    nomi né contenuti sanitari.
    ====================================================================== */
-const VER = 1;
+const VER = 2;
 const SEC_KEY = "salute-sec-v1", SYNC_KEY = "salute-sync-v1", PREF_KEY = "salute-pref-v1";
 const ITER = 310000;
 const CSUB = (window.crypto && window.crypto.subtle) ? window.crypto.subtle : JSCRYPTO.subtle;
@@ -366,6 +371,45 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const pad = (n) => String(n).padStart(2, "0");
 const oggi = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
 const isData = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
+
+/* Data veloce: campo gg/mm/aaaa da digitare + calendario a destra */
+const fmtIt = (iso) => (isData(iso) ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "");
+function parseIt(t) {
+  t = String(t || "").trim(); if (!t) return "";
+  const p = t.split(/[^0-9]+/).filter(Boolean); let d, m, y;
+  if (p.length === 3) [d, m, y] = p;
+  else if (p.length === 1 && (p[0].length === 8 || p[0].length === 6)) { d = p[0].slice(0, 2); m = p[0].slice(2, 4); y = p[0].slice(4); }
+  else return null;
+  if (y.length === 2) { const yy = +y, cy = new Date().getFullYear() % 100; y = String(yy > cy ? 1900 + yy : 2000 + yy); }
+  if (y.length !== 4) return null;
+  d = +d; m = +m; y = +y; const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+  return y + "-" + pad(m) + "-" + pad(d);
+}
+function dateVeloce(n) {
+  if (n.dataset.dx) return; n.dataset.dx = "1";
+  const w = document.createElement("span"); w.className = "dw";
+  const t = document.createElement("input"); t.type = "text"; t.className = "dt"; t.inputMode = "numeric"; t.placeholder = "gg/mm/aaaa"; t.maxLength = 10; t.autocomplete = "off"; t.value = fmtIt(n.value);
+  const c = document.createElement("span"); c.className = "dc"; c.textContent = "📅";
+  n.parentNode.insertBefore(w, n); w.append(t, n, c); n.classList.add("dn"); n.tabIndex = -1; n.setAttribute("aria-label", "Calendario");
+  const sync = () => {
+    const iso = parseIt(t.value), ok = iso !== null && !(iso && n.max && iso > n.max) && !(iso && n.min && iso < n.min);
+    n.value = ok ? iso : ""; t.classList.toggle("err", !ok && t.value.length >= 6);
+  };
+  t.addEventListener("input", (ev) => {
+    const v = t.value;
+    if (!(ev.inputType || "").startsWith("delete") && /^[\d\/]+$/.test(v) && [...v].every((ch, i) => ch !== "/" || i === 2 || i === 5)) {
+      const g = v.replace(/\D/g, "").slice(0, 8);
+      t.value = g.length > 4 ? g.slice(0, 2) + "/" + g.slice(2, 4) + "/" + g.slice(4) : g.length > 2 ? g.slice(0, 2) + "/" + g.slice(2) : g;
+    }
+    sync();
+  });
+  t.addEventListener("blur", () => { sync(); if (n.value) t.value = fmtIt(n.value); });
+  const daNativo = () => { t.value = fmtIt(n.value); t.classList.remove("err"); };
+  n.addEventListener("input", daNativo); n.addEventListener("change", daNativo);
+  n.addEventListener("click", () => { try { if (n.showPicker) n.showPicker(); } catch (e) {} });
+}
+new MutationObserver(() => document.querySelectorAll("input[type=date]:not([data-dx])").forEach(dateVeloce)).observe(document.documentElement, { childList: true, subtree: true });
 function addMesi(s, m) {
   const [y, mo, d] = s.split("-").map(Number);
   const t = new Date(y, mo - 1 + m, 1), last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
@@ -823,33 +867,39 @@ function vImporta() {
     <div class="row" style="margin-top:10px"><button class="btn" data-a="impIncolla">📋 Incolla</button><span class="sp"></span><button class="btn" data-a="impPulisci">Svuota</button><button class="btn pri" data-a="impControlla">Controlla</button></div>
     <div class="err" id="impErr"></div></div>`;
   if (IMPORT && IMPORT.voci) {
-    h += `<div class="sec">Anteprima</div>` + IMPORT.voci.map((v) => `<div class="card" style="margin-bottom:10px">
+    h += `<div class="sec">Anteprima</div>` + (IMPORT.voci.persone || []).map((p) => `<div class="card" style="margin-bottom:10px"><b>${esc(nomeP(p.pid))}</b><span class="sub"> · ${p.nascita ? "nato/a il " + fData(p.nascita) : ""}${p.sesso ? " · " + (p.sesso === "M" ? "maschio" : "femmina") : ""}</span></div>`).join("") + IMPORT.voci.map((v) => `<div class="card" style="margin-bottom:10px">
       <div class="row"><b>${esc(nomeP(v.pid))}</b><span class="sub">· ${fData(v.data)} · ${esc(TIPI[v.tipo] || "Esame")}</span></div>
       <h3 style="margin:4px 0">${esc(v.titolo || "—")}</h3>${v.struttura ? `<div class="sub">${esc(v.struttura)}</div>` : ""}${v.note ? `<div class="sub" style="white-space:pre-wrap">${esc(v.note)}</div>` : ""}
       ${v.risultati.length ? `<table style="margin-top:8px"><tr><th>Parametro</th><th>Valore</th><th>Rif.</th></tr>${v.risultati.map((r) => { const [fc, ft] = flag(r); return `<tr><td>${esc(r.nome)}</td><td class="num ${fc}">${esc(r.valore)} ${esc(r.unita || "")} <span class="small">${ft}</span></td><td class="small sub">${r.min != null ? fNum(r.min) : "…"}–${r.max != null ? fNum(r.max) : "…"}</td></tr>`; }).join("")}</table>` : ""}
-      ${v.controlli.length ? `<div class="sub" style="margin-top:8px">Segna come fatti: ${v.controlli.map((c) => esc((CATALOGO.find((x) => x.id === c.id) || {}).nome || c.id)).join(", ")}</div>` : ""}
+      ${v.controlli.length ? `<div class="sub" style="margin-top:8px">Controlli: ${v.controlli.map((c) => esc((c.nome || (CATALOGO.find((x) => x.id === c.id) || {}).nome || c.id) + (c.mesi ? ` (ogni ${c.mesi} mesi)` : ""))).join(", ")}</div>` : ""}
       ${isData(v.prossimo) ? `<div class="sub">Prossimo controllo: ${fData(v.prossimo)}</div>` : ""}</div>`).join("") +
-      `<div class="row"><span class="sp"></span><button class="btn pri" data-a="impConferma">Importa ${IMPORT.voci.length === 1 ? "il referto" : IMPORT.voci.length + " referti"}</button></div>`;
+      `<div class="row"><span class="sp"></span><button class="btn pri" data-a="impConferma">Importa ${IMPORT.voci.length === 1 ? "il referto" : IMPORT.voci.length ? IMPORT.voci.length + " referti" : "i dati"}</button></div>`;
   }
   return h;
 }
 function trovaPersona(x) { const s = String(x || "").trim().toLowerCase(); return (DB.persone.find((p) => p.id === s || p.nome.toLowerCase() === s) || {}).id || null; }
 function controllaImport(raw) {
   let j; try { j = JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch (e) { throw new Error("Testo non valido: copia tutto il blocco che ti ho preparato"); }
-  const arr = Array.isArray(j) ? j : Array.isArray(j.referti) ? j.referti : [j];
+  const arr = Array.isArray(j) ? j : Array.isArray(j.referti) ? j.referti : j.persone ? [] : [j];
+  const pers = (!Array.isArray(j) && Array.isArray(j.persone) ? j.persone : []).map((p, i) => {
+    const pid = trovaPersona(p.nome); if (!pid) throw new Error(`Persona "${p.nome}" non trovata`);
+    return { pid, nascita: isData(p.nascita) ? p.nascita : "", sesso: p.sesso === "M" || p.sesso === "F" ? p.sesso : "" };
+  });
   const voci = arr.map((v, i) => {
     if (!v || !v.salute_import && !j.salute_import) throw new Error("Manca l'intestazione salute_import");
     const pid = trovaPersona(v.persona); if (!pid) throw new Error(`Referto ${i + 1}: persona "${v.persona}" non trovata (usa ${DB.persone.map((p) => p.nome).join(", ")})`);
     if (!isData(v.data)) throw new Error(`Referto ${i + 1}: data mancante o nel formato sbagliato (AAAA-MM-GG)`);
     const ris = (v.risultati || []).map((r) => ({ nome: String(r.nome || "").trim(), valore: num(r.valore) ?? String(r.valore ?? "").trim(), unita: String(r.unita || "").trim(), min: num(r.min), max: num(r.max) })).filter((r) => r.nome);
-    const ctr = (v.controlli || []).map((c) => typeof c === "string" ? { id: c } : c).filter((c) => c && c.id);
+    const ctr = (v.controlli || []).map((c) => typeof c === "string" ? { id: c } : c).filter((c) => c && (c.id || c.nome));
     return { pid, data: v.data, tipo: TIPI[v.tipo] ? v.tipo : "esame", titolo: String(v.titolo || "").trim(), struttura: String(v.struttura || "").trim(), note: String(v.note || "").trim(), prossimo: isData(v.prossimo) ? v.prossimo : "", risultati: ris, controlli: ctr };
   });
-  if (!voci.length) throw new Error("Niente da importare");
+  if (!voci.length && !pers.length) throw new Error("Niente da importare");
+  voci.persone = pers;
   return voci;
 }
 function eseguiImport() {
   let nr = 0, dup = 0;
+  (IMPORT.voci.persone || []).forEach((x) => { const p = persona(x.pid); if (!p) return; const n = Object.assign({}, p); if (x.nascita) n.nascita = x.nascita; if (x.sesso) n.sesso = x.sesso; upsert("persone", n); });
   IMPORT.voci.forEach((v) => {
     const gia = DB.eventi.find((e) => e.pid === v.pid && e.data === v.data && (e.titolo || "").toLowerCase() === v.titolo.toLowerCase());
     const ev = gia || { id: uid() };
@@ -858,7 +908,19 @@ function eseguiImport() {
       if (DB.risultati.some((x) => x.pid === v.pid && x.data === v.data && x.nome.toLowerCase() === r.nome.toLowerCase())) { dup++; return; }
       upsert("risultati", Object.assign({ id: uid(), pid: v.pid, data: v.data, ev: ev.id }, r)); nr++;
     });
-    v.controlli.forEach((c) => { const d = isData(c.data) ? c.data : v.data, sid = v.pid + "|" + c.id, st = DB.stati.find((s) => s.id === sid); if (!st || !isData(st.ultima) || st.ultima < d) upsert("stati", Object.assign({}, st || { id: sid, pid: v.pid, item: c.id }, { ultima: d })); });
+    v.controlli.forEach((c) => {
+      const d = isData(c.data) ? c.data : c.nome && !c.id ? "" : v.data, mesi = Math.round(num(c.mesi) || 0);
+      let key = c.id;
+      if (!key) {
+        const nome = String(c.nome).trim(), gia = DB.controlli.find((x) => x.pid === v.pid && x.nome.toLowerCase() === nome.toLowerCase());
+        key = gia ? gia.id : "c_" + uid();
+        upsert("controlli", Object.assign({}, gia || { id: key, pid: v.pid, nome }, { mesi: mesi || (gia && gia.mesi) || 12, note: String(c.note || (gia && gia.note) || "") }));
+      }
+      const sid = v.pid + "|" + key, st = DB.stati.find((s) => s.id === sid), patch = {};
+      if (isData(d) && (!st || !isData(st.ultima) || st.ultima < d)) patch.ultima = d;
+      if (mesi && c.id) patch.mesi = mesi;
+      if (Object.keys(patch).length) upsert("stati", Object.assign({}, st || { id: sid, pid: v.pid, item: key }, patch));
+    });
   });
   const n = IMPORT.voci.length; IMPORT = null; VIEW = "visite";
   salva(`Importato: ${n} ${n === 1 ? "referto" : "referti"}, ${nr} valori${dup ? ` (${dup} già presenti, saltati)` : ""}`);
