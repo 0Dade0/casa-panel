@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salute">
 <meta name="theme-color" content="#0b1220">
-<title>Salute · v5</title>
+<title>Salute · v7</title>
 <style>
 :root{--bg:#0b1220;--card:#131c2e;--card2:#18233a;--line:#22304d;--ink:#e8eef8;--sub:#8ea3c0;--acc:#4fd1e8;--ok:#3ddc97;--warn:#f6b93b;--bad:#ff5d6c;--blue:#5aa9ff;--r:16px}
 *{box-sizing:border-box}
@@ -77,6 +77,17 @@ textarea.sk{min-height:70px;font-family:inherit;font-size:14px}
 .ce[data-a]{cursor:pointer}.dt2.fatto{background:var(--blue)}.dt2.scaduto{background:var(--bad)}.dt2.presto,.dt2.ora{background:var(--warn)}.dt2.ok,.dt2.futuro{background:transparent;border:2px solid var(--ok)}
 .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:6px 0 12px}.leg span{display:flex;gap:6px;align-items:center}.leg .dt2{width:9px;height:9px;border-radius:50%}
 .onco{font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:#33193a;color:#e7a3ff;vertical-align:2px;white-space:nowrap}.oncobox{border-color:#5a2e66}
+#gv:empty{display:none}#gv{position:fixed;inset:0;background:var(--bg);z-index:45;overflow:auto;-webkit-overflow-scrolling:touch}
+.gvw{max-width:1100px;margin:0 auto;padding:14px 14px 40px}.gvh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.gvh h2{margin:0;font-size:19px;flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{background:transparent;border:0;color:var(--sub);padding:7px 11px;font-weight:600;font-size:13px}.seg button.on{background:var(--acc);color:#05202a}
+.gvc{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px;margin:10px 0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.gvc svg{display:block;width:100%}.gvc text{fill:var(--sub);font-size:11px}
+.tip{position:absolute;pointer-events:none;max-width:230px;background:#0e1728;border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:12px;line-height:1.45;min-width:120px;box-shadow:0 6px 20px rgba(0,0,0,.4);display:none}.tip b{font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px}.stat .l{font-size:11px;color:var(--sub);font-weight:600}.stat .v{font-size:17px;font-weight:700;margin-top:2px}.stat .s{font-size:11px;color:var(--sub)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:14px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer}.kpi:hover{border-color:var(--acc)}
+.kpi .n{font-size:12px;color:var(--sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi .v{font-size:21px;font-weight:700;margin:2px 0}.kpi .u{font-size:12px;color:var(--sub);font-weight:500}.kpi .t{font-size:12px;font-weight:700}.kpi svg{display:block;width:100%;height:30px;margin-top:4px}
+.t.good{color:var(--ok)}.t.bad{color:var(--bad)}.t.flat{color:var(--sub)}.card.click{cursor:pointer}.card.click:hover{border-color:#2d4166}
+.leg2{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:4px 2px}.leg2 i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:3px;margin-right:5px}
 a.fl{color:var(--acc,#4fd1e8);text-decoration:none;white-space:nowrap}a.fl:hover{text-decoration:underline}
 label.f span.dw{display:block;font-size:inherit;color:inherit;margin:0;font-weight:inherit}label.f span.dc{display:inline;font-size:17px;color:inherit;margin:0;font-weight:400}
 input:focus,select:focus,textarea:focus{border-color:var(--acc)}
@@ -103,7 +114,7 @@ details summary{cursor:pointer;color:var(--sub);font-weight:600}
 </head>
 <body>
 <div class="wrap" id="app"></div>
-<div id="ov"></div>
+<div id="ov"></div><div id="gv"></div>
 <script>
 "use strict";
 /* ============ cifratura di riserva (v46) ============
@@ -357,14 +368,14 @@ var JSCRYPTO = (function(){
 
 
 /* ======================================================================
-   Salute di famiglia — v5
+   Salute di famiglia — v7
    Dati solo cifrati: PBKDF2-SHA256 (310.000 iterazioni) + AES-256-GCM.
    In locale resta solo la busta cifrata; la sincronizzazione invia a un
    repository GitHub privato il file salute.json, anch'esso cifrato.
    Verso Home Assistant / Casa Panel escono solo DATE di scadenza, senza
    nomi né contenuti sanitari.
    ====================================================================== */
-const VER = 5;
+const VER = 7;
 const SEC_KEY = "salute-sec-v1", SYNC_KEY = "salute-sync-v1", PREF_KEY = "salute-pref-v1";
 const ITER = 310000;
 const CSUB = (window.crypto && window.crypto.subtle) ? window.crypto.subtle : JSCRYPTO.subtle;
@@ -660,7 +671,7 @@ document.addEventListener("visibilitychange", () => {
   else if (DB && hiddenAt && lockMin() > 0 && Date.now() - hiddenAt > lockMin() * 60000) blocca();
   else if (DB && Date.now() - SYNC.last > 20000) syncCiclo("ritorno");
 });
-function blocca() { CODE = null; KEYS = {}; DB = null; IMPORT = null; clearTimeout(lockTimer); chiudiDlg(); avvio(); }
+function blocca() { chiudiGV(); CODE = null; KEYS = {}; DB = null; IMPORT = null; clearTimeout(lockTimer); chiudiDlg(); avvio(); }
 
 async function avvio() {
   const app = $("#app");
@@ -827,7 +838,7 @@ function vRisultati() {
     const g = {}; mine.forEach((r) => { const k = String(r.nome || "").trim().toLowerCase(); (g[k] = g[k] || []).push(r); });
     const fuori = (r) => { const v = num(r.valore); return v != null && ((num(r.max) != null && v > num(r.max)) || (num(r.min) != null && v < num(r.min))); };
     const keys = Object.keys(g).sort((a, b) => { const fa = fuori(ultimo(g[a])), fb = fuori(ultimo(g[b])); return fb - fa || a.localeCompare(b); });
-    h += `<div class="sec">${esc(nomeP(pid))} · ${keys.length} parametri</div><div class="grid g2">` + keys.map((k) => risCard(g[k])).join("") + `</div>`;
+    h += `<div class="sec">${esc(nomeP(pid))} · ${keys.length} parametri</div>` + kpiPanel(pid) + `<div class="grid g2">` + keys.map((k) => risCard(g[k])).join("") + `</div>`;
   });
   return h;
 }
@@ -841,7 +852,7 @@ function fonteRif(r) {
 function risCard(l) {
   l = l.slice().sort((a, b) => String(a.data).localeCompare(String(b.data)));
   const u = l[l.length - 1], [fc, ft] = flag(u), rng = (num(u.min) != null || num(u.max) != null) ? `rif. ${num(u.min) != null ? fNum(num(u.min)) : "…"}–${num(u.max) != null ? fNum(num(u.max)) : "…"} ${esc(u.unita || "")}` : "";
-  return `<div class="card"><div class="res-h"><h3 style="margin:0">${esc(u.nome)}</h3><span class="sp"></span><span class="small sub">${l.length} ${l.length === 1 ? "valore" : "valori"}</span></div>
+  return `<div class="card click" data-a="apriGrafico" data-p="${esc(u.pid)}" data-n="${esc(u.nome)}"><div class="res-h"><h3 style="margin:0">${esc(u.nome)}</h3><span class="sp"></span><span class="small sub">${l.length} ${l.length === 1 ? "valore" : "valori"}</span></div>
     <div class="res-h"><span class="res-v num ${fc}">${esc(num(u.valore) != null ? fNum(num(u.valore)) : u.valore)}</span><span class="sub">${esc(u.unita || "")}</span><span class="small ${fc}">${ft}</span><span class="sp"></span><span class="small sub">${fData(u.data)}</span></div>
     ${rng ? `<div class="small sub">${rng} · ${esc(fonteRif(u))}</div>` : u.fonte ? `<div class="small sub">${esc(u.fonte)}</div>` : ""}${grafico(l)}
     <details><summary class="small">Storico</summary><table style="margin-top:6px"><tr><th>Data</th><th>Valore</th><th></th></tr>${l.slice().reverse().map((r) => { const [c2] = flag(r); return `<tr><td>${fData(r.data)}</td><td class="num ${c2}">${esc(num(r.valore) != null ? fNum(num(r.valore)) : r.valore)} ${esc(r.unita || "")}</td><td style="text-align:right"><button class="btn sm" data-a="editRis" data-id="${esc(r.id)}">Modifica</button></td></tr>`; }).join("")}</table></details></div>`;
@@ -1033,6 +1044,131 @@ function oncoBox(ids) {
   return `<div class="card oncobox" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">🎗️ Prevenzione oncologica</h3><span class="sp"></span><span class="small sub">${l.length} controlli</span></div>
     ${l.map((s) => `<div class="ce"><i class="dt2 ${s.stato === "ignota" ? "presto" : s.stato}"></i><span>${tante ? `<span class="sub">${esc(nomeP(s.pid))} · </span>` : ""}<b>${esc(s.nome.replace(/^Controllo: /, ""))}</b> · <span class="sub">${esc(s.testo || "")}</span></span></div>`).join("")}</div>`;
 }
+
+/* ---------- dashboard grafici ---------- */
+const DIREZ = { "colesterolo ldl": -1, "colesterolo totale": -1, "peso": -1, "capacità cardiovascolare (vo2max)": 1, "pressione sistolica (casa)": -1, "pressione diastolica (casa)": -1, "frequenza cardiaca a riposo": -1, "esercizio settimanale": 1, "passi al giorno": 1, "variabilità cardiaca (hrv)": 1, "trigliceridi": -1, "glucosio": -1, "alt (gpt)": -1, "colesterolo hdl": 1, "bmi": -1 };
+const KPI = ["Colesterolo LDL", "Peso", "Capacità cardiovascolare (VO2max)", "Pressione sistolica (casa)", "Frequenza cardiaca a riposo", "Esercizio settimanale", "Sonno per notte", "Passi al giorno", "Colesterolo totale", "Glucosio"];
+const MESI3 = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+function serie(pid, nome) {
+  const k = String(nome).toLowerCase();
+  return DB.risultati.filter((r) => r.pid === pid && String(r.nome).toLowerCase() === k && isData(r.data) && num(r.valore) != null)
+    .map((r) => ({ t: Date.parse(r.data), d: r.data, v: num(r.valore), r })).sort((a, b) => a.t - b.t);
+}
+function parametri(pid) { const m = new Map(); DB.risultati.filter((r) => r.pid === pid && num(r.valore) != null).forEach((r) => { const k = String(r.nome).toLowerCase(); m.set(k, (m.get(k) || { nome: r.nome, n: 0 })); m.get(k).n++; }); return [...m.values()].sort((a, b) => a.nome.localeCompare(b.nome)); }
+const fN = (v) => v == null || isNaN(v) ? "—" : Number(v).toLocaleString("it-IT", { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2 });
+function tendenza(sr, nome) {
+  if (sr.length < 2) return null;
+  const u = sr[sr.length - 1], target = u.t - 182 * 864e5; let ref = sr[sr.length - 2];
+  for (let i = sr.length - 2; i >= 0; i--) { ref = sr[i]; if (sr[i].t <= target) break; }
+  const dv = u.v - ref.v, pc = ref.v ? dv / Math.abs(ref.v) : 0, dir = DIREZ[String(nome).toLowerCase()] || 0;
+  const cl = Math.abs(pc) < 0.02 ? "flat" : dir === 0 ? "flat" : (dv < 0) === (dir < 0) ? "good" : "bad";
+  return { dv, pc, cl, da: ref.d, sym: Math.abs(pc) < 0.02 ? "→" : dv > 0 ? "↑" : "↓" };
+}
+function spark(sr) {
+  const p = sr.slice(-24); if (p.length < 2) return "";
+  const mn = Math.min(...p.map((x) => x.v)), mx = Math.max(...p.map((x) => x.v)), W = 160, H = 30, rg = mx - mn || 1;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline fill="none" stroke="#4fd1e8" stroke-width="1.6" vector-effect="non-scaling-stroke" points="${p.map((x, i) => (i / (p.length - 1) * W).toFixed(1) + "," + (H - 3 - (x.v - mn) / rg * (H - 6)).toFixed(1)).join(" ")}"/></svg>`;
+}
+function kpiPanel(pid) {
+  const t = KPI.map((n) => ({ n, sr: serie(pid, n) })).filter((x) => x.sr.length).slice(0, 8);
+  if (!t.length) return "";
+  return `<div class="kpis">${t.map(({ n, sr }) => { const u = sr[sr.length - 1], tr = tendenza(sr, n), [fc] = flag(u.r);
+    return `<div class="kpi" data-a="apriGrafico" data-p="${esc(pid)}" data-n="${esc(n)}"><div class="n">${esc(n)}</div><div class="v ${fc}">${fN(u.v)} <span class="u">${esc(u.r.unita || "")}</span></div>
+      ${tr ? `<div class="t ${tr.cl}">${tr.sym} ${tr.dv > 0 ? "+" : ""}${fN(tr.dv)} <span class="u" style="font-weight:400">dal ${fData(tr.da)}</span></div>` : `<div class="t flat">${fData(u.d)}</div>`}${spark(sr)}</div>`; }).join("")}</div>`;
+}
+let GV = null;
+function apriGrafico(pid, nome) { GV = { pid, nome, rg: "tutto", cmp: "", ma: true }; renderGV(); }
+function chiudiGV() { GV = null; $("#gv").innerHTML = ""; document.body.style.overflow = ""; }
+function renderGV() {
+  if (!GV || !DB) return chiudiGV();
+  const sr = serie(GV.pid, GV.nome); if (!sr.length) return chiudiGV();
+  const u = sr[sr.length - 1].r, altri = parametri(GV.pid).filter((p) => p.nome.toLowerCase() !== GV.nome.toLowerCase() && p.n >= 2);
+  document.body.style.overflow = "hidden";
+  $("#gv").innerHTML = `<div class="gvw"><div class="gvh"><button class="btn sm" data-a="gvChiudi">‹ Indietro</button><h2>${esc(u.nome)}</h2><span class="sub small">${esc(nomeP(GV.pid))}</span></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><div class="seg">${[["6m", "6 mesi"], ["1a", "1 anno"], ["3a", "3 anni"], ["tutto", "Tutto"]].map(([k, l]) => `<button class="${GV.rg === k ? "on" : ""}" data-a="gvRg" data-v="${k}">${l}</button>`).join("")}</div>
+      <select id="gvCmp" style="width:auto;max-width:100%;flex:1;min-width:170px"><option value="">Confronta con…</option>${altri.map((p) => `<option value="${esc(p.nome)}" ${GV.cmp.toLowerCase() === p.nome.toLowerCase() ? "selected" : ""}>${esc(p.nome)} (${p.n})</option>`).join("")}</select>
+      <label class="small sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="gvMa" ${GV.ma ? "checked" : ""} style="width:auto"> Tendenza</label></div>
+    <div class="gvc" id="gvc"><div class="tip" id="gvTip"></div></div><div class="leg2" id="gvLeg"></div>
+    <div class="stats" id="gvStats"></div>
+    <details style="margin-top:12px"><summary class="small">Valori del periodo</summary><div id="gvTab"></div></details>
+    <p class="small sub">${esc(fonteRif(u))}. Trascina sul grafico per leggere i valori. Le righe verticali tratteggiate sono visite ed esami.</p></div>`;
+  $("#gvCmp").onchange = (e) => { GV.cmp = e.target.value; disegnaGV(); };
+  $("#gvMa").onchange = (e) => { GV.ma = e.target.checked; disegnaGV(); };
+  disegnaGV();
+}
+function ticksNice(a, b, n) {
+  const span = b - a || 1, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))), f = step0 / mag, step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag;
+  const out = []; for (let v = Math.ceil(a / step) * step; v <= b + 1e-9; v += step) out.push(+v.toFixed(10)); return out;
+}
+function mediaMobile(p, k) { return p.map((x, i) => { const a = Math.max(0, i - k), b = Math.min(p.length - 1, i + k); let s = 0; for (let j = a; j <= b; j++) s += p[j].v; return { t: x.t, v: s / (b - a + 1) }; }); }
+function disegnaGV() {
+  const box = $("#gvc"); if (!box || !GV) return;
+  const all = serie(GV.pid, GV.nome), cmpAll = GV.cmp ? serie(GV.pid, GV.cmp) : [];
+  const fine = Math.max(all[all.length - 1].t, Date.parse(oggi())), ini = { "6m": fine - 183 * 864e5, "1a": fine - 366 * 864e5, "3a": fine - 3 * 366 * 864e5 }[GV.rg] ?? Math.min(all[0].t, cmpAll.length ? cmpAll[0].t : Infinity);
+  const p = all.filter((x) => x.t >= ini), q = cmpAll.filter((x) => x.t >= ini), u = all[all.length - 1].r, lo = num(u.min), hi = num(u.max);
+  const W = Math.max(300, box.clientWidth - 12), H = W > 700 ? 380 : 300, mL = 46, mR = q.length ? 46 : 14, mT = 14, mB = 28;
+  const t0 = ini - (fine - ini) * 0.02, t1 = fine + (fine - ini) * 0.02;
+  const X = (t) => mL + (t - t0) / (t1 - t0 || 1) * (W - mL - mR);
+  const dom = (arr, extra) => { const vs = arr.map((x) => x.v).concat(extra); let a = Math.min(...vs), b = Math.max(...vs); if (a === b) { a -= 1; b += 1; } const pd = (b - a) * 0.08; return [a - pd, b + pd]; };
+  const [a1, b1] = p.length ? dom(p, [lo, hi].filter((x) => x != null && x > Math.min(...p.map((z) => z.v)) * 0.6 && x < Math.max(...p.map((z) => z.v)) * 1.6)) : [0, 1];
+  const Y = (v) => mT + (1 - (v - a1) / (b1 - a1)) * (H - mT - mB);
+  let a2 = 0, b2 = 1; if (q.length) [a2, b2] = dom(q, []); const Y2 = (v) => mT + (1 - (v - a2) / (b2 - a2)) * (H - mT - mB);
+  let g = "";
+  ticksNice(a1, b1, 5).forEach((v) => { g += `<line x1="${mL}" x2="${W - mR}" y1="${Y(v)}" y2="${Y(v)}" stroke="#22304d" stroke-width="1"/><text x="${mL - 6}" y="${Y(v) + 4}" text-anchor="end">${fN(v)}</text>`; });
+  if (q.length) ticksNice(a2, b2, 5).forEach((v) => { g += `<text x="${W - mR + 6}" y="${Y2(v) + 4}" style="fill:#f6b93b">${fN(v)}</text>`; });
+  const spanY = (t1 - t0) / (365.25 * 864e5), d0 = new Date(t0), xt = [];
+  if (spanY > 2.5) { for (let y = d0.getFullYear() + 1; Date.UTC(y, 0, 1) <= t1; y++) xt.push([Date.UTC(y, 0, 1), String(y)]); }
+  else { const stepM = spanY > 1.2 ? 3 : spanY > 0.6 ? 2 : 1; for (let d = new Date(Date.UTC(d0.getFullYear(), d0.getMonth() + 1, 1)); d.getTime() <= t1; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + stepM, 1))) xt.push([d.getTime(), MESI3[d.getUTCMonth()] + (d.getUTCMonth() === 0 || xt.length === 0 ? " " + String(d.getUTCFullYear()).slice(2) : "")]); }
+  xt.forEach(([t, l]) => { g += `<line x1="${X(t)}" x2="${X(t)}" y1="${mT}" y2="${H - mB}" stroke="#1a2640"/><text x="${X(t)}" y="${H - 9}" text-anchor="middle">${l}</text>`; });
+  if (lo != null || hi != null) { const yt = Y(hi != null ? Math.min(hi, b1) : b1), yb = Y(lo != null ? Math.max(lo, a1) : a1); if (yb > yt) g += `<rect x="${mL}" y="${yt}" width="${W - mL - mR}" height="${yb - yt}" fill="#3ddc97" opacity=".08"/>`;
+    [[hi, "max"], [lo, "min"]].forEach(([v]) => { if (v != null && v >= a1 && v <= b1) g += `<line x1="${mL}" x2="${W - mR}" y1="${Y(v)}" y2="${Y(v)}" stroke="#3ddc97" stroke-dasharray="4 4" opacity=".6"/>`; }); }
+  const evs = DB.eventi.filter((e) => e.pid === GV.pid && isData(e.data) && Date.parse(e.data) >= t0 && Date.parse(e.data) <= t1);
+  evs.forEach((e) => { const x = X(Date.parse(e.data)); g += `<line x1="${x}" x2="${x}" y1="${mT}" y2="${H - mB}" stroke="#8ea3c0" stroke-dasharray="2 4" opacity=".35"/><path d="M${x - 4} ${H - mB} L${x + 4} ${H - mB} L${x} ${H - mB - 6}Z" fill="#8ea3c0" opacity=".7"/>`; });
+  const path = (arr, YY) => arr.map((x, i) => (i ? "L" : "M") + X(x.t).toFixed(1) + " " + YY(x.v).toFixed(1)).join("");
+  if (q.length) g += `<path d="${path(q, Y2)}" fill="none" stroke="#f6b93b" stroke-width="1.6" opacity=".9"/>` + (q.length <= 120 ? q.map((x) => `<circle cx="${X(x.t)}" cy="${Y2(x.v)}" r="2.2" fill="#f6b93b"/>`).join("") : "");
+  if (p.length) {
+    g += `<path d="${path(p, Y)}" fill="none" stroke="#4fd1e8" stroke-width="2"/>`;
+    if (GV.ma && p.length >= 8) g += `<path d="${path(mediaMobile(p, p.length >= 60 ? 3 : p.length >= 20 ? 2 : 1), Y)}" fill="none" stroke="#e8eef8" stroke-width="2" stroke-dasharray="6 5" opacity=".55"/>`;
+    g += p.map((x) => { const f = (hi != null && x.v > hi) || (lo != null && x.v < lo); return `<circle cx="${X(x.t)}" cy="${Y(x.v)}" r="${p.length > 150 ? 1.6 : 3}" fill="${f ? "#ff5d6c" : "#4fd1e8"}"/>`; }).join("");
+  } else g += `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Nessun valore in questo periodo</text>`;
+  g += `<g id="gvCur" style="display:none"><line id="gvCl" y1="${mT}" y2="${H - mB}" stroke="#e8eef8" stroke-width="1" opacity=".6"/><circle id="gvC1" r="5" fill="none" stroke="#fff" stroke-width="2"/><circle id="gvC2" r="5" fill="none" stroke="#f6b93b" stroke-width="2"/></g>`;
+  g += `<rect id="gvHit" x="${mL}" y="${mT}" width="${W - mL - mR}" height="${H - mT - mB}" fill="transparent"/>`;
+  const old = box.querySelector("svg"); if (old) old.remove();
+  box.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg>`);
+  $("#gvLeg").innerHTML = `<span><i style="background:#4fd1e8"></i>${esc(GV.nome)}${u.unita ? " (" + esc(u.unita) + ")" : ""}</span>${q.length ? `<span><i style="background:#f6b93b"></i>${esc(GV.cmp)}${q[0].r.unita ? " (" + esc(q[0].r.unita) + ")" : ""} · scala a destra</span>` : ""}${GV.ma && p.length >= 8 ? `<span><i style="background:#e8eef8;opacity:.6"></i>Tendenza (media mobile)</span>` : ""}${lo != null || hi != null ? `<span><i style="background:#3ddc97;opacity:.6"></i>Riferimento</span>` : ""}`;
+  // cursore
+  const svg = box.querySelector("svg"), tip = $("#gvTip"), cur = $("#gvCur");
+  const near = (arr, t) => { let b = null, bd = Infinity; arr.forEach((x) => { const d = Math.abs(x.t - t); if (d < bd) { bd = d; b = x; } }); return b; };
+  const muovi = (ev) => {
+    if (!p.length) return; const r = svg.getBoundingClientRect(), sx = Math.min(W - mR, Math.max(mL, (ev.clientX - r.left) * (W / r.width)));
+    const t = t0 + (sx - mL) / (W - mL - mR) * (t1 - t0), a = near(p, t); if (!a) return;
+    cur.style.display = ""; const cx = X(a.t); $("#gvCl").setAttribute("x1", cx); $("#gvCl").setAttribute("x2", cx); $("#gvC1").setAttribute("cx", cx); $("#gvC1").setAttribute("cy", Y(a.v));
+    const b = q.length ? near(q, a.t) : null, okB = b && Math.abs(b.t - a.t) < 46 * 864e5;
+    if (okB) { $("#gvC2").style.display = ""; $("#gvC2").setAttribute("cx", X(b.t)); $("#gvC2").setAttribute("cy", Y2(b.v)); } else $("#gvC2").style.display = "none";
+    const ev2 = evs.filter((e) => Math.abs(Date.parse(e.data) - a.t) < 20 * 864e5).slice(0, 2), [fc, ft] = flag(a.r);
+    tip.innerHTML = `<div class="sub">${fData(a.d)}</div><b class="${fc}">${fN(a.v)}</b> ${esc(a.r.unita || "")} ${ft ? `<span class="small ${fc}">${ft}</span>` : ""}${okB ? `<div style="color:#f6b93b">${esc(GV.cmp)}: <b>${fN(b.v)}</b> ${esc(b.r.unita || "")}${b.d !== a.d ? ` <span class="sub">(${fData(b.d)})</span>` : ""}</div>` : ""}${ev2.map((e) => `<div class="sub">▲ ${esc((e.titolo || "").length > 30 ? e.titolo.slice(0, 29) + "…" : e.titolo || "")}</div>`).join("")}`;
+    tip.style.display = "block"; const bw = box.clientWidth, tw = tip.offsetWidth, px = cx * (r.width / W) + 6;
+    tip.style.left = Math.min(Math.max(6, px + 12 + tw > bw ? px - tw - 12 : px + 12), bw - tw - 6) + "px"; tip.style.top = "10px";
+  };
+  svg.addEventListener("pointerdown", muovi); svg.addEventListener("pointermove", muovi);
+  svg.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse") { tip.style.display = "none"; cur.style.display = "none"; } });
+  // statistiche
+  const st = $("#gvStats");
+  if (p.length) {
+    const vs = p.map((x) => x.v), mn = p.reduce((a, b) => (b.v < a.v ? b : a)), mx = p.reduce((a, b) => (b.v > a.v ? b : a)), avg = vs.reduce((a, b) => a + b, 0) / vs.length, f = p[0], l = p[p.length - 1], dv = l.v - f.v;
+    const fuori = p.filter((x) => (hi != null && x.v > hi) || (lo != null && x.v < lo)).length, dir = DIREZ[GV.nome.toLowerCase()] || 0, cl = Math.abs(dv) < Math.abs(f.v) * 0.02 || !dir ? "flat" : (dv < 0) === (dir < 0) ? "good" : "bad";
+    const un = esc(u.unita || "");
+    st.innerHTML = `<div class="stat"><div class="l">Ultimo</div><div class="v">${fN(l.v)} <span class="u small sub">${un}</span></div><div class="s">${fData(l.d)}</div></div>
+      <div class="stat"><div class="l">Variazione nel periodo</div><div class="v t ${cl}">${dv > 0 ? "+" : ""}${fN(dv)}</div><div class="s">${f.v ? (dv > 0 ? "+" : "") + fN(dv / Math.abs(f.v) * 100) + "% · " : ""}dal ${fData(f.d)}</div></div>
+      <div class="stat"><div class="l">Media</div><div class="v">${fN(avg)}</div><div class="s">${p.length} valori</div></div>
+      <div class="stat"><div class="l">Minimo</div><div class="v">${fN(mn.v)}</div><div class="s">${fData(mn.d)}</div></div>
+      <div class="stat"><div class="l">Massimo</div><div class="v">${fN(mx.v)}</div><div class="s">${fData(mx.d)}</div></div>
+      ${lo != null || hi != null ? `<div class="stat"><div class="l">Fuori riferimento</div><div class="v ${fuori ? "hi" : "nm"}">${fuori}</div><div class="s">su ${p.length} (rif. ${lo != null ? fN(lo) : "…"}–${hi != null ? fN(hi) : "…"})</div></div>` : ""}`;
+    $("#gvTab").innerHTML = `<table style="margin-top:6px"><tr><th>Data</th><th>Valore</th><th>Fonte</th></tr>${p.slice().reverse().map((x) => { const [c2] = flag(x.r); return `<tr><td>${fData(x.d)}</td><td class="num ${c2}">${fN(x.v)} ${esc(x.r.unita || "")}</td><td class="small sub">${esc((fonteRif(x.r) || "").split(".")[0].slice(0, 60))}</td></tr>`; }).join("")}</table>`;
+  } else { st.innerHTML = ""; $("#gvTab").innerHTML = ""; }
+}
+window.addEventListener("resize", () => { if (GV) disegnaGV(); });
+
 /* ---------- calendario annuale ---------- */
 let CAL_Y = null;
 const MESI = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
@@ -1058,6 +1194,7 @@ function setStato(k, patch) { const [pid, ...rest] = k.split("|"), item = rest.j
 document.addEventListener("click", async (ev) => {
   const el = ev.target.closest("[data-a]"); if (!el) return;
   const a = el.dataset.a, k = el.dataset.k, id = el.dataset.id;
+  if (a === "apriGrafico" && ev.target.closest("details")) return;
   if (a === "ovclose") { if (ev.target === el) chiudiDlg(); return; }
   switch (a) {
     case "nuovo": return schermataCodice("crea");
@@ -1108,6 +1245,9 @@ document.addEventListener("click", async (ev) => {
     case "delControllo": { const s = trovaScad(k); if (!s || !confirm(`Eliminare "${s.nome}"?`)) return; elimina("controlli", s.key); const st = DB.stati.find((x) => x.id === k); if (st) elimina("stati", st.id); return salva("Eliminato"); }
     case "evFatto": { const e = DB.eventi.find((x) => "ev:" + x.id === k.split("|").slice(1).join("|")); if (e) { upsert("eventi", Object.assign({}, e, { prossimoFatto: true })); salva("Fatto"); } return; }
     case "evApri": { const e = DB.eventi.find((x) => "ev:" + x.id === k.split("|").slice(1).join("|")); if (e) formEvento(e); return; }
+    case "apriGrafico": return apriGrafico(el.dataset.p, el.dataset.n);
+    case "gvChiudi": return chiudiGV();
+    case "gvRg": GV.rg = el.dataset.v; $("#gv").querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.v === GV.rg)); return disegnaGV();
     case "calY": CAL_Y = +el.dataset.v; return render();
     case "salvaScheda": { upsert("schede", leggiScheda(id)); return salva("Scheda salvata"); }
     case "copiaScheda": { const sc = leggiScheda(id); upsert("schede", sc); const t = testoPerClaude(id); try { await navigator.clipboard.writeText(t); salva("Copiato: incollalo nella chat con Claude"); } catch (e) { salva(); apriDlg(`<h2>Copia per Claude</h2><p class="sub">Seleziona tutto e copia.</p><textarea style="min-height:260px;font-size:13px">${esc(t)}</textarea><div class="row"><span class="sp"></span><button class="btn" data-a="chiudi">Chiudi</button></div>`); } return; }
@@ -1154,7 +1294,7 @@ document.addEventListener("click", async (ev) => {
   }
 });
 document.addEventListener("change", (ev) => { if (ev.target.id === "lockSel") { const p = pref(); p.lockMin = Number(ev.target.value); salvaPref(p); resetLock(); toast("Salvato"); } });
-document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && $("#ov").innerHTML) chiudiDlg(); });
+document.addEventListener("keydown", (ev) => { if (ev.key !== "Escape") return; if ($("#ov").innerHTML) chiudiDlg(); else if (GV) chiudiGV(); });
 
 avvio();
 </script>

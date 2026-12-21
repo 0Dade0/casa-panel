@@ -15,7 +15,7 @@
  *   salute_scadenze: input_text.salute_scadenze                       (facoltativo: riceve SOLO le date delle prossime scadenze
  *                                                                     per l'avviso generico e la notifica, nessun dato sanitario)
  */
-const CP_VERSION = '1.8.1';
+const CP_VERSION = '1.8.5';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
