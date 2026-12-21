@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salute">
 <meta name="theme-color" content="#0b1220">
-<title>Salute · v2</title>
+<title>Salute · v3</title>
 <style>
 :root{--bg:#0b1220;--card:#131c2e;--card2:#18233a;--line:#22304d;--ink:#e8eef8;--sub:#8ea3c0;--acc:#4fd1e8;--ok:#3ddc97;--warn:#f6b93b;--bad:#ff5d6c;--blue:#5aa9ff;--r:16px}
 *{box-sizing:border-box}
@@ -69,6 +69,14 @@ input[type=text],input[type=password],input[type=date],input[type=number],select
 .dw input[type=date].dn{position:absolute;right:0;top:0;bottom:0;width:46px;height:100%;padding:0;margin:0;border:0;opacity:0.011;cursor:pointer;background:transparent}
 .dw .dc{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:17px;opacity:.85}
 .dw input.dt.err{border-color:#ef4444}
+.an p{margin:6px 0;line-height:1.5}.cons{border-left:3px solid var(--line);padding:6px 0 6px 10px;margin:8px 0}.cons.alta{border-color:var(--bad)}.cons.media{border-color:var(--warn)}.cons.bassa{border-color:var(--ok)}.cons b{display:block;margin-bottom:2px}
+.pr{font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:6px;vertical-align:1px}.pr.alta{background:#3a1520;color:var(--bad)}.pr.media{background:#3a2e12;color:var(--warn)}.pr.bassa{background:#123326;color:var(--ok)}
+textarea.sk{min-height:70px;font-family:inherit;font-size:14px}
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.cal .card{padding:12px}.cal .card.now{border-color:var(--acc)}
+.ce{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-top:1px solid var(--line);font-size:13px;cursor:default}.ce:first-of-type{border-top:0}.ce .g{min-width:22px;font-weight:700;color:var(--sub)}.dt2{display:inline-block}.ce .dt2{width:9px;height:9px;border-radius:50%;flex:none;transform:translateY(1px)}
+.ce[data-a]{cursor:pointer}.dt2.fatto{background:var(--blue)}.dt2.scaduto{background:var(--bad)}.dt2.presto,.dt2.ora{background:var(--warn)}.dt2.ok,.dt2.futuro{background:transparent;border:2px solid var(--ok)}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:6px 0 12px}.leg span{display:flex;gap:6px;align-items:center}.leg .dt2{width:9px;height:9px;border-radius:50%}
+a.fl{color:var(--acc,#4fd1e8);text-decoration:none;white-space:nowrap}a.fl:hover{text-decoration:underline}
 label.f span.dw{display:block;font-size:inherit;color:inherit;margin:0;font-weight:inherit}label.f span.dc{display:inline;font-size:17px;color:inherit;margin:0;font-weight:400}
 input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 textarea{min-height:180px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
@@ -348,18 +356,18 @@ var JSCRYPTO = (function(){
 
 
 /* ======================================================================
-   Salute di famiglia — v2
+   Salute di famiglia — v3
    Dati solo cifrati: PBKDF2-SHA256 (310.000 iterazioni) + AES-256-GCM.
    In locale resta solo la busta cifrata; la sincronizzazione invia a un
    repository GitHub privato il file salute.json, anch'esso cifrato.
    Verso Home Assistant / Casa Panel escono solo DATE di scadenza, senza
    nomi né contenuti sanitari.
    ====================================================================== */
-const VER = 2;
+const VER = 3;
 const SEC_KEY = "salute-sec-v1", SYNC_KEY = "salute-sync-v1", PREF_KEY = "salute-pref-v1";
 const ITER = 310000;
 const CSUB = (window.crypto && window.crypto.subtle) ? window.crypto.subtle : JSCRYPTO.subtle;
-const COLL = ["persone", "eventi", "risultati", "stati", "controlli"];
+const COLL = ["persone", "eventi", "risultati", "stati", "controlli", "schede", "analisi"];
 
 let CODE = null, KEYS = {}, LSALT = null, DB = null;
 let VIEW = "scadenze", WHO = "tutti", SYNC = { busy: false, poll: null, stato: "", last: 0, t: null };
@@ -373,6 +381,7 @@ const oggi = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.
 const isData = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
 
 /* Data veloce: campo gg/mm/aaaa da digitare + calendario a destra */
+const lnk = (u, t) => /^https:\/\//.test(u || "") ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" class="fl">${esc(t)} ↗</a>` : "";
 const fmtIt = (iso) => (isData(iso) ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "");
 function parseIt(t) {
   t = String(t || "").trim(); if (!t) return "";
@@ -452,7 +461,7 @@ async function salvaLocale() { localStorage.setItem(SEC_KEY, JSON.stringify(awai
 /* ---------- dati ---------- */
 function dbVuoto() {
   const t = Date.now();
-  return { v: 1, del: {}, eventi: [], risultati: [], stati: [], controlli: [],
+  return { v: 1, del: {}, eventi: [], risultati: [], stati: [], controlli: [], schede: [], analisi: [],
     persone: [{ id: "davide", u: t, nome: "Davide", sesso: "M", nascita: "" }, { id: "enrica", u: t, nome: "Enrica", sesso: "F", nascita: "" }, { id: "eva", u: t, nome: "Eva", sesso: "F", nascita: "" }] };
 }
 function norm(d) {
@@ -490,24 +499,23 @@ async function salva(msg) {
    ISS EpiCentro (dTpa adulti ogni 10 anni), indicazioni di prevenzione cardiovascolare.
    Sono promemoria indicativi: intervalli modificabili, decide il medico. */
 const CATALOGO = [
-  { id: "pressione", nome: "Misurazione della pressione arteriosa", eta: [18, null], mesi: 12, fonte: "Controllo cardiovascolare annuale consigliato agli adulti" },
-  { id: "sangue", nome: "Esami del sangue: glicemia e colesterolo", eta: [18, null], mesi: 60, fonte: "Controllo di base ogni 5 anni salvo diversa indicazione del medico" },
-  { id: "dtpa", nome: "Richiamo vaccino tetano-difterite-pertosse (dTpa)", eta: [18, null], mesi: 120, fonte: "ISS: una dose ogni 10 anni negli adulti" },
-  { id: "dentista", nome: "Dentista: visita e igiene", eta: [3, null], mesi: 12, fonte: "Controllo periodico (intervallo modificabile)" },
-  { id: "influenza", nome: "Vaccino antinfluenzale", eta: [0.5, null], mesi: 12, fonte: "Raccomandato ogni anno dai 6 mesi, campagna autunnale", spento: true },
-  { id: "cervice_pap", nome: "Screening collo dell'utero: Pap test", sesso: "F", eta: [25, 30], mesi: 36, fonte: "Screening Emilia-Romagna, 25-29 anni ogni 3 anni" },
-  { id: "cervice_hpv", nome: "Screening collo dell'utero: test HPV", sesso: "F", eta: [30, 65], mesi: 60, fonte: "Screening Emilia-Romagna, 30-64 anni ogni 5 anni" },
-  { id: "mammo_45", nome: "Mammografia (annuale)", sesso: "F", eta: [45, 50], mesi: 12, fonte: "Screening Emilia-Romagna, 45-49 anni ogni anno" },
-  { id: "mammo_50", nome: "Mammografia (ogni 2 anni)", sesso: "F", eta: [50, 75], mesi: 24, fonte: "Screening Emilia-Romagna, 50-74 anni ogni 2 anni" },
-  { id: "colon", nome: "Screening colon-retto: sangue occulto nelle feci", eta: [50, 75], mesi: 24, fonte: "Screening Emilia-Romagna, 50-74 anni ogni 2 anni" },
-  { id: "bds_3", nome: "Bilancio di salute dei 3 anni (pediatra)", tappa: [3, 4], fonte: "Bilanci di salute pediatrici" },
-  { id: "vista", nome: "Screening della vista (ortottista)", tappa: [4, 6], fonte: "Consigliato a 4-5 anni" },
-  { id: "bds_5", nome: "Bilancio di salute dei 5-6 anni (pediatra)", tappa: [5, 7], fonte: "Bilanci di salute pediatrici" },
-  { id: "vacc_5", nome: "Vaccini 5-6 anni: richiamo DTPa-IPV e 2ª dose MPRV", tappa: [5, 7], fonte: "Calendario vaccinale Emilia-Romagna 2023-2025" },
-  { id: "bds_8", nome: "Bilancio di salute degli 8-10 anni (pediatra)", tappa: [8, 11], fonte: "Bilanci di salute pediatrici" },
-  { id: "hpv_11", nome: "Vaccino HPV (11 anni)", tappa: [11, 12], fonte: "Calendario vaccinale Emilia-Romagna 2023-2025" },
-  { id: "bds_11", nome: "Bilancio di salute degli 11-12 anni (pediatra)", tappa: [11, 13], fonte: "Bilanci di salute pediatrici" },
-  { id: "vacc_13", nome: "Vaccini 13 anni: richiamo dTpa-IPV e meningococco ACWY", tappa: [13, 14], fonte: "Calendario vaccinale Emilia-Romagna 2023-2025" },
+  { id: "pressione", nome: "Misurazione della pressione arteriosa", eta: [18, null], mesi: 36, mesiDa: [40, 12], fonte: "Linee guida ESC 2024 sull'ipertensione: almeno ogni 3 anni sotto i 40 anni, ogni anno dai 40 anni (più spesso se la pressione è elevata o il rischio è alto)", url: "https://www.mdpi.com/1648-9144/61/2/193", src: "ESC 2024 (sintesi in Medicina, 2025)" },
+  { id: "sangue", nome: "Esami del sangue: glicemia e colesterolo", eta: [18, null], mesi: 60, fonte: "Intervallo indicativo: nessuna linea guida italiana fissa un intervallo unico. Le linee guida NICE (Regno Unito) indicano di rivalutare il rischio cardiovascolare, colesterolo compreso, ogni 5 anni dai 40 anni; ESC 2021 raccomanda la stima del rischio (SCORE2) dai 40 anni. Sotto i 40 anni decide il medico", url: "https://it.patient.info/doctor/cardiovascular-disease/cardiovascular-risk-assessment", src: "NICE / ESC 2021" },
+  { id: "dtpa", nome: "Richiamo vaccino tetano-difterite-pertosse (dTpa)", eta: [18, null], mesi: 120, fonte: "Piano Nazionale Prevenzione Vaccinale e calendario Emilia-Romagna: negli adulti 1 dose di dTpa ogni 10 anni", url: "https://www.aslroma1.it/uploads/files/59_07_15.05_Calendario_vaccinale_GU_18_febbraio_2017.pdf", src: "PNPV (calendario in Gazzetta Ufficiale)" },
+  { id: "dentista", nome: "Dentista: visita e igiene", eta: [3, null], mesi: 12, fonte: "Linee guida nazionali del Ministero della Salute per la salute orale (età evolutiva e adulta): controllo dal dentista almeno una volta l'anno", url: "https://www.istat.it/it/files//2015/07/salute_dei_denti_DEFINITIVA.pdf", src: "Ministero della Salute (citato da ISTAT)" },
+  { id: "influenza", nome: "Vaccino antinfluenzale", eta: [0.5, null], mesi: 12, fonte: "Circolare del Ministero della Salute per la stagione 2026-2027: vaccino indicato per tutti dai 6 mesi, raccomandato e gratuito per le categorie a rischio (tra cui bambini 6 mesi-6 anni e persone dai 60 anni)", url: "https://www.epicentro.iss.it/influenza/raccomandazioni-Ministero", src: "Ministero della Salute / ISS EpiCentro", spento: true },
+  { id: "cervice_pap", nome: "Screening collo dell'utero: Pap test", sesso: "F", eta: [25, 30], mesi: 36, fonte: "Programma di screening della Regione Emilia-Romagna: Pap test ogni 3 anni tra 25 e 29 anni (per le donne non vaccinate contro l'HPV)", url: "https://salute.regione.emilia-romagna.it/screening/cervice-uterina", src: "Regione Emilia-Romagna" },
+  { id: "cervice_hpv", nome: "Screening collo dell'utero: test HPV", sesso: "F", eta: [30, 65], mesi: 60, fonte: "Programma di screening della Regione Emilia-Romagna: test HPV ogni 5 anni tra 30 e 64 anni", url: "https://salute.regione.emilia-romagna.it/screening/cervice-uterina", src: "Regione Emilia-Romagna" },
+  { id: "mammo_45", nome: "Mammografia (annuale)", sesso: "F", eta: [45, 50], mesi: 12, fonte: "Programma di screening della Regione Emilia-Romagna: mammografia ogni anno tra 45 e 49 anni", url: "https://salute.regione.emilia-romagna.it/normativa-e-documentazione/materiale-informativo/screening-prevenzione-tumori-nuovi-materiali/screening-mammo_doppia.pdf", src: "Regione Emilia-Romagna" },
+  { id: "mammo_50", nome: "Mammografia (ogni 2 anni)", sesso: "F", eta: [50, 75], mesi: 24, fonte: "Programma di screening della Regione Emilia-Romagna: mammografia ogni 2 anni tra 50 e 74 anni", url: "https://salute.regione.emilia-romagna.it/normativa-e-documentazione/materiale-informativo/screening-prevenzione-tumori-nuovi-materiali/screening-mammo_doppia.pdf", src: "Regione Emilia-Romagna" },
+  { id: "colon", nome: "Screening colon-retto: sangue occulto nelle feci", eta: [50, 75], mesi: 24, fonte: "Programma di screening della Regione Emilia-Romagna: ricerca del sangue occulto nelle feci ogni 2 anni dai 50 anni (esteso fino a 74 anni da gennaio 2025)", url: "https://salute.regione.emilia-romagna.it/normativa-e-documentazione/materiale-informativo/screening-prevenzione-tumori-nuovi-materiali/screening-colon-retto/screening_colon-retto_flyer", src: "Regione Emilia-Romagna" },
+  { id: "bds_3", nome: "Bilancio di salute dei 3 anni (pediatra)", tappa: [2.75, 3.25], fonte: "Bilanci di salute dei pediatri di libera scelta in Emilia-Romagna: 5° bilancio tra 33 e 39 mesi", url: "https://acp.it/assets/media/Quaderni_acp_2022_291_PE_d1.pdf", src: "Regione Emilia-Romagna (Quaderni ACP)" },
+  { id: "vista", nome: "Screening della vista (ortottista)", tappa: [4, 6], fonte: "Prassi pediatrica: screening della vista raccomandato a 4 e 5 anni (possibile dai 3 se il bambino collabora). Chiedi al pediatra se lo fa al bilancio o se serve l'ortottista", url: "https://www.msdmanuals.com/it/casa/problemi-di-salute-dei-bambini/il-controllo-della-salute-nel-bambino-sano/visite-mediche-preventive-pediatriche", src: "Manuale MSD" },
+  { id: "bds_5", nome: "Bilancio di salute dei 5-6 anni (pediatra)", tappa: [5, 7], fonte: "Bilanci di salute dei pediatri di libera scelta in Emilia-Romagna: 6° bilancio a 5-6 anni", url: "https://acp.it/assets/media/Quaderni_acp_2022_291_PE_d1.pdf", src: "Regione Emilia-Romagna (Quaderni ACP)" },
+  { id: "vacc_5", nome: "Vaccini 5-6 anni: richiamo DTPa-IPV e 2ª dose MPRV", tappa: [5, 7], fonte: "Calendario vaccinale Emilia-Romagna 2023-2025: a 5-6 anni richiamo difterite-tetano-pertosse-polio e seconda dose morbillo-parotite-rosolia-varicella", url: "https://salute.regione.emilia-romagna.it/sanita-pubblica/vaccinazioni/vaccinazioni-per-target-diversi/vaccinazioni-per-bambini-e-adolescenti/calendario-vaccinale-pediatrico-2023-2025.pdf", src: "Regione Emilia-Romagna" },
+  { id: "hpv_11", nome: "Vaccino HPV (11 anni)", tappa: [11, 12], fonte: "Calendario vaccinale Emilia-Romagna 2023-2025: vaccino HPV a 11 anni compiuti (2 dosi)", url: "https://salute.regione.emilia-romagna.it/sanita-pubblica/vaccinazioni/vaccinazioni-per-target-diversi/vaccinazioni-per-bambini-e-adolescenti/calendario-vaccinale-pediatrico-2023-2025.pdf", src: "Regione Emilia-Romagna" },
+  { id: "bds_11", nome: "Bilancio di salute degli 11-12 anni (pediatra)", tappa: [11, 13], fonte: "Bilanci di salute dei pediatri di libera scelta in Emilia-Romagna: 7° bilancio a 11-12 anni", url: "https://acp.it/assets/media/Quaderni_acp_2022_291_PE_d1.pdf", src: "Regione Emilia-Romagna (Quaderni ACP)" },
+  { id: "vacc_13", nome: "Vaccini 13 anni: richiamo dTpa-IPV e meningococco ACWY", tappa: [13, 14], fonte: "Calendario vaccinale Emilia-Romagna 2023-2025: a 13 anni richiamo dTpa-IPV e meningococco ACWY (più meningococco B)", url: "https://salute.regione.emilia-romagna.it/sanita-pubblica/vaccinazioni/vaccinazioni-per-target-diversi/vaccinazioni-per-bambini-e-adolescenti/calendario-vaccinale-pediatrico-2023-2025.pdf", src: "Regione Emilia-Romagna" },
 ];
 const statoDi = (pid, iid) => DB.stati.find((s) => s.id === pid + "|" + iid);
 function classifica(due) { const g = giorni(oggi(), due); return g < 0 ? "scaduto" : g <= 30 ? "presto" : "ok"; }
@@ -518,7 +526,7 @@ function scadenze(pid) {
   if (a != null) CATALOGO.forEach((it) => {
     if (it.sesso && it.sesso !== p.sesso) return;
     const st = statoDi(pid, it.id) || {}, off = st.off === true || (st.off === undefined && it.spento);
-    const base = { pid, key: it.id, nome: it.nome, fonte: it.fonte, ultima: st.ultima || "", tipo: "catalogo" };
+    const base = { pid, key: it.id, nome: it.nome, fonte: it.fonte, url: it.url, src: it.src, nota: st.fonte || "", notaUrl: st.url || "", ultima: st.ultima || "", tipo: "catalogo" };
     if (it.tappa) {
       const [t0, t1] = it.tappa, ini = addAnni(p.nascita, t0), fin = addAnni(p.nascita, t1);
       const fatto = isData(st.ultima) && st.ultima >= addMesi(ini, -6);
@@ -530,21 +538,21 @@ function scadenze(pid) {
       return;
     }
     const [e0, e1] = it.eta; if (e1 != null && a >= e1) return;
-    const mesi = st.mesi || it.mesi; base.mesi = mesi;
+    const mesi = st.mesi || (it.mesiDa && a >= it.mesiDa[0] ? it.mesiDa[1] : it.mesi); base.mesi = mesi;
     if (a < e0) { const ini = addAnni(p.nascita, e0); if (giorni(t, ini) > 365) return; out.push({ ...base, stato: off ? "off" : giorni(t, ini) <= 30 ? "presto" : "futuro", due: ini, testo: "Dal " + fData(ini) }); return; }
     if (!isData(st.ultima)) { out.push({ ...base, stato: off ? "off" : "ignota", due: null, testo: "Quando l'hai fatto l'ultima volta?" }); return; }
     const due = addMesi(st.ultima, mesi), cl = classifica(due);
     out.push({ ...base, stato: off ? "off" : cl, due, testo: cl === "scaduto" ? "Scaduto da " + (-giorni(t, due)) + " giorni" : cl === "presto" ? "Tra " + giorni(t, due) + " giorni · " + fData(due) : "Prossimo: " + fData(due) });
   });
   DB.controlli.filter((c) => c.pid === pid).forEach((c) => {
-    const st = statoDi(pid, c.id) || {}, off = st.off === true, base = { pid, key: c.id, nome: c.nome, fonte: c.note || "Controllo personale", ultima: st.ultima || "", mesi: c.mesi, tipo: "personale" };
+    const st = statoDi(pid, c.id) || {}, off = st.off === true, base = { pid, key: c.id, nome: c.nome, fonte: c.note || "Controllo personale", url: c.url || "", nota: st.fonte || "", notaUrl: st.url || "", ultima: st.ultima || "", mesi: c.mesi, tipo: "personale" };
     if (!isData(st.ultima)) { out.push({ ...base, stato: off ? "off" : "ignota", due: null, testo: "Quando l'hai fatto l'ultima volta?" }); return; }
     const due = addMesi(st.ultima, c.mesi), cl = classifica(due);
     out.push({ ...base, stato: off ? "off" : cl, due, testo: cl === "scaduto" ? "Scaduto da " + (-giorni(t, due)) + " giorni" : cl === "presto" ? "Tra " + giorni(t, due) + " giorni · " + fData(due) : "Prossimo: " + fData(due) });
   });
   DB.eventi.filter((e) => e.pid === pid && isData(e.prossimo) && !e.prossimoFatto).forEach((e) => {
     const cl = classifica(e.prossimo);
-    out.push({ pid, key: "ev:" + e.id, nome: "Controllo: " + (e.titolo || "visita"), fonte: "Indicato nella visita del " + fData(e.data) + (e.struttura ? " · " + e.struttura : ""), due: e.prossimo, stato: cl, tipo: "evento",
+    out.push({ pid, key: "ev:" + e.id, nome: "Controllo: " + (e.titolo || "visita"), fonte: "Indicato nel referto del " + fData(e.data) + (e.struttura ? " · " + e.struttura : ""), nota: e.prossimoFonte || "", due: e.prossimo, stato: cl, tipo: "evento",
       testo: cl === "scaduto" ? "Scaduto da " + (-giorni(t, e.prossimo)) + " giorni" : cl === "presto" ? "Tra " + giorni(t, e.prossimo) + " giorni · " + fData(e.prossimo) : "Il " + fData(e.prossimo) });
   });
   const rk = { scaduto: 0, ora: 1, presto: 2, ignota: 3, ok: 4, futuro: 5, off: 6 };
@@ -732,9 +740,9 @@ function render() {
     <button class="chip ${WHO === "tutti" ? "on" : ""}" data-a="who" data-v="tutti">Tutti${urg.length ? `<span class="n">${urg.length}</span>` : ""}</button>
     ${persone().map((p) => `<button class="chip ${WHO === p.id ? "on" : ""}" data-a="who" data-v="${esc(p.id)}">${esc(p.nome)}${cnt(p.id) ? `<span class="n">${cnt(p.id)}</span>` : ""}</button>`).join("")}
   </div>
-  <nav class="tabs">${[["scadenze", "Scadenze"], ["visite", "Visite ed esami"], ["risultati", "Risultati"], ["importa", "Importa referto"], ["impostazioni", "Impostazioni"]]
+  <nav class="tabs">${[["scadenze", "Scadenze"], ["calendario", "Calendario"], ["visite", "Visite ed esami"], ["risultati", "Risultati"], ["consigli", "Consigli"], ["importa", "Importa referto"], ["impostazioni", "Impostazioni"]]
     .map(([k, l]) => `<button class="${VIEW === k ? "on" : ""}" data-a="view" data-v="${k}">${l}</button>`).join("")}</nav>
-  <main>${({ scadenze: vScadenze, visite: vVisite, risultati: vRisultati, importa: vImporta, impostazioni: vImpostazioni }[VIEW] || vScadenze)()}</main>`;
+  <main>${({ scadenze: vScadenze, visite: vVisite, risultati: vRisultati, consigli: vConsigli, calendario: vCalendario, importa: vImporta, impostazioni: vImpostazioni }[VIEW] || vScadenze)()}</main>`;
 }
 const chi = () => (WHO === "tutti" ? persone().map((p) => p.id) : [WHO]);
 
@@ -764,7 +772,8 @@ function itemHtml(s) {
     <div class="row"><span class="who">${esc(nomeP(s.pid))}</span><span class="sp"></span>${pill(s.stato, LBL[s.stato])}</div>
     <div class="t">${esc(s.nome)}</div>
     <div class="sub">${esc(s.testo || "")}${s.ultima && s.stato !== "ok" ? " · ultima " + fData(s.ultima) : s.ultima && s.stato === "ok" && !s.tappa ? " · ultima " + fData(s.ultima) : ""}</div>
-    <div class="small sub" style="opacity:.8">${esc(s.fonte || "")}</div>
+    ${s.nota ? `<div class="small" style="margin-top:4px">📌 ${esc(s.nota)}${s.notaUrl ? ` · ${lnk(s.notaUrl, "fonte")}` : ""}</div>` : ""}
+    <div class="small sub" style="opacity:.8;margin-top:2px">${s.nota && s.tipo === "catalogo" ? "Indicazione generale: " : ""}${esc(s.fonte || "")}${s.url ? ` · ${lnk(s.url, s.src || "fonte")}` : ""}</div>
     <div class="acts">${acts}</div></div></div>`;
 }
 
@@ -822,12 +831,16 @@ function vRisultati() {
 }
 const ultimo = (l) => l.slice().sort((a, b) => String(a.data).localeCompare(String(b.data))).pop();
 function flag(r) { const v = num(r.valore), lo = num(r.min), hi = num(r.max); if (v == null) return ["", ""]; if (hi != null && v > hi) return ["hi", "▲ alto"]; if (lo != null && v < lo) return ["lo", "▼ basso"]; if (hi != null || lo != null) return ["nm", "nella norma"]; return ["", ""]; }
+function fonteRif(r) {
+  const e = DB.eventi.find((x) => x.id === r.ev) || DB.eventi.find((x) => x.pid === r.pid && x.data === r.data);
+  return "valori di riferimento del laboratorio" + (e && e.struttura ? " (" + e.struttura.split(" · ")[0] + ", referto del " + fData(e.data) + ")" : r.data ? " (referto del " + fData(r.data) + ")" : "");
+}
 function risCard(l) {
   l = l.slice().sort((a, b) => String(a.data).localeCompare(String(b.data)));
   const u = l[l.length - 1], [fc, ft] = flag(u), rng = (num(u.min) != null || num(u.max) != null) ? `rif. ${num(u.min) != null ? fNum(num(u.min)) : "…"}–${num(u.max) != null ? fNum(num(u.max)) : "…"} ${esc(u.unita || "")}` : "";
   return `<div class="card"><div class="res-h"><h3 style="margin:0">${esc(u.nome)}</h3><span class="sp"></span><span class="small sub">${l.length} ${l.length === 1 ? "valore" : "valori"}</span></div>
     <div class="res-h"><span class="res-v num ${fc}">${esc(num(u.valore) != null ? fNum(num(u.valore)) : u.valore)}</span><span class="sub">${esc(u.unita || "")}</span><span class="small ${fc}">${ft}</span><span class="sp"></span><span class="small sub">${fData(u.data)}</span></div>
-    ${rng ? `<div class="small sub">${rng}</div>` : ""}${grafico(l)}
+    ${rng ? `<div class="small sub">${rng} · ${esc(fonteRif(u))}</div>` : ""}${grafico(l)}
     <details><summary class="small">Storico</summary><table style="margin-top:6px"><tr><th>Data</th><th>Valore</th><th></th></tr>${l.slice().reverse().map((r) => { const [c2] = flag(r); return `<tr><td>${fData(r.data)}</td><td class="num ${c2}">${esc(num(r.valore) != null ? fNum(num(r.valore)) : r.valore)} ${esc(r.unita || "")}</td><td style="text-align:right"><button class="btn sm" data-a="editRis" data-id="${esc(r.id)}">Modifica</button></td></tr>`; }).join("")}</table></details></div>`;
 }
 function grafico(l) {
@@ -867,12 +880,13 @@ function vImporta() {
     <div class="row" style="margin-top:10px"><button class="btn" data-a="impIncolla">📋 Incolla</button><span class="sp"></span><button class="btn" data-a="impPulisci">Svuota</button><button class="btn pri" data-a="impControlla">Controlla</button></div>
     <div class="err" id="impErr"></div></div>`;
   if (IMPORT && IMPORT.voci) {
-    h += `<div class="sec">Anteprima</div>` + (IMPORT.voci.persone || []).map((p) => `<div class="card" style="margin-bottom:10px"><b>${esc(nomeP(p.pid))}</b><span class="sub"> · ${p.nascita ? "nato/a il " + fData(p.nascita) : ""}${p.sesso ? " · " + (p.sesso === "M" ? "maschio" : "femmina") : ""}</span></div>`).join("") + IMPORT.voci.map((v) => `<div class="card" style="margin-bottom:10px">
+    h += `<div class="sec">Anteprima</div>` + (IMPORT.voci.analisi || []).map((a) => `<div class="card" style="margin-bottom:10px"><b>Analisi e consigli · ${esc(nomeP(a.pid))}</b><span class="sub"> · ${fData(a.data)} · ${a.consigli.length} consigli</span><div class="sub">${esc(a.titolo)}</div></div>`).join("")
+      + (IMPORT.voci.schede || []).map((x) => `<div class="card" style="margin-bottom:10px"><b>Scheda · ${esc(nomeP(x.id))}</b><span class="sub"> · ${SCHEDA.filter(([k]) => x[k]).map(([, l]) => l).join(", ")}</span></div>`).join("") + (IMPORT.voci.persone || []).map((p) => `<div class="card" style="margin-bottom:10px"><b>${esc(nomeP(p.pid))}</b><span class="sub"> · ${p.nascita ? "nato/a il " + fData(p.nascita) : ""}${p.sesso ? " · " + (p.sesso === "M" ? "maschio" : "femmina") : ""}</span></div>`).join("") + IMPORT.voci.map((v) => `<div class="card" style="margin-bottom:10px">
       <div class="row"><b>${esc(nomeP(v.pid))}</b><span class="sub">· ${fData(v.data)} · ${esc(TIPI[v.tipo] || "Esame")}</span></div>
       <h3 style="margin:4px 0">${esc(v.titolo || "—")}</h3>${v.struttura ? `<div class="sub">${esc(v.struttura)}</div>` : ""}${v.note ? `<div class="sub" style="white-space:pre-wrap">${esc(v.note)}</div>` : ""}
       ${v.risultati.length ? `<table style="margin-top:8px"><tr><th>Parametro</th><th>Valore</th><th>Rif.</th></tr>${v.risultati.map((r) => { const [fc, ft] = flag(r); return `<tr><td>${esc(r.nome)}</td><td class="num ${fc}">${esc(r.valore)} ${esc(r.unita || "")} <span class="small">${ft}</span></td><td class="small sub">${r.min != null ? fNum(r.min) : "…"}–${r.max != null ? fNum(r.max) : "…"}</td></tr>`; }).join("")}</table>` : ""}
       ${v.controlli.length ? `<div class="sub" style="margin-top:8px">Controlli: ${v.controlli.map((c) => esc((c.nome || (CATALOGO.find((x) => x.id === c.id) || {}).nome || c.id) + (c.mesi ? ` (ogni ${c.mesi} mesi)` : ""))).join(", ")}</div>` : ""}
-      ${isData(v.prossimo) ? `<div class="sub">Prossimo controllo: ${fData(v.prossimo)}</div>` : ""}</div>`).join("") +
+      ${isData(v.prossimo) ? `<div class="sub">Prossimo controllo: ${fData(v.prossimo)}${v.prossimoFonte ? " · " + esc(v.prossimoFonte) : ""}</div>` : ""}</div>`).join("") +
       `<div class="row"><span class="sp"></span><button class="btn pri" data-a="impConferma">Importa ${IMPORT.voci.length === 1 ? "il referto" : IMPORT.voci.length ? IMPORT.voci.length + " referti" : "i dati"}</button></div>`;
   }
   return h;
@@ -880,10 +894,17 @@ function vImporta() {
 function trovaPersona(x) { const s = String(x || "").trim().toLowerCase(); return (DB.persone.find((p) => p.id === s || p.nome.toLowerCase() === s) || {}).id || null; }
 function controllaImport(raw) {
   let j; try { j = JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch (e) { throw new Error("Testo non valido: copia tutto il blocco che ti ho preparato"); }
-  const arr = Array.isArray(j) ? j : Array.isArray(j.referti) ? j.referti : j.persone ? [] : [j];
+  const arr = Array.isArray(j) ? j : Array.isArray(j.referti) ? j.referti : j.persone || j.schede || j.analisi ? [] : [j];
   const pers = (!Array.isArray(j) && Array.isArray(j.persone) ? j.persone : []).map((p, i) => {
     const pid = trovaPersona(p.nome); if (!pid) throw new Error(`Persona "${p.nome}" non trovata`);
     return { pid, nascita: isData(p.nascita) ? p.nascita : "", sesso: p.sesso === "M" || p.sesso === "F" ? p.sesso : "" };
+  });
+  const tuttiP = (x) => { const pid = trovaPersona(x); if (!pid) throw new Error(`Persona "${x}" non trovata`); return pid; };
+  const sch = (!Array.isArray(j) && Array.isArray(j.schede) ? j.schede : []).map((x) => { const o = { id: tuttiP(x.persona) }; SCHEDA.forEach(([k]) => { if (x[k] != null) o[k] = String(x[k]).trim(); }); return o; });
+  const ana = (!Array.isArray(j) && Array.isArray(j.analisi) ? j.analisi : []).map((x) => {
+    const pid = tuttiP(x.persona); if (!isData(x.data)) throw new Error("Analisi: data mancante");
+    return { id: "a_" + pid + "_" + x.data + "_" + String(x.titolo || "").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 24), pid, data: x.data, titolo: String(x.titolo || "Analisi").trim(), sintesi: String(x.sintesi || "").trim(),
+      consigli: (x.consigli || []).map((c) => ({ titolo: String(c.titolo || "").trim(), testo: String(c.testo || "").trim(), priorita: PRI[c.priorita] ? c.priorita : "", fonte: String(c.fonte || "").trim(), url: /^https:\/\//.test(c.url || "") ? c.url : "" })).filter((c) => c.titolo || c.testo) };
   });
   const voci = arr.map((v, i) => {
     if (!v || !v.salute_import && !j.salute_import) throw new Error("Manca l'intestazione salute_import");
@@ -891,19 +912,21 @@ function controllaImport(raw) {
     if (!isData(v.data)) throw new Error(`Referto ${i + 1}: data mancante o nel formato sbagliato (AAAA-MM-GG)`);
     const ris = (v.risultati || []).map((r) => ({ nome: String(r.nome || "").trim(), valore: num(r.valore) ?? String(r.valore ?? "").trim(), unita: String(r.unita || "").trim(), min: num(r.min), max: num(r.max) })).filter((r) => r.nome);
     const ctr = (v.controlli || []).map((c) => typeof c === "string" ? { id: c } : c).filter((c) => c && (c.id || c.nome));
-    return { pid, data: v.data, tipo: TIPI[v.tipo] ? v.tipo : "esame", titolo: String(v.titolo || "").trim(), struttura: String(v.struttura || "").trim(), note: String(v.note || "").trim(), prossimo: isData(v.prossimo) ? v.prossimo : "", risultati: ris, controlli: ctr };
+    return { pid, data: v.data, tipo: TIPI[v.tipo] ? v.tipo : "esame", titolo: String(v.titolo || "").trim(), struttura: String(v.struttura || "").trim(), note: String(v.note || "").trim(), prossimo: isData(v.prossimo) ? v.prossimo : "", prossimoFonte: String(v.prossimo_fonte || "").trim(), risultati: ris, controlli: ctr };
   });
-  if (!voci.length && !pers.length) throw new Error("Niente da importare");
-  voci.persone = pers;
+  if (!voci.length && !pers.length && !sch.length && !ana.length) throw new Error("Niente da importare");
+  voci.persone = pers; voci.schede = sch; voci.analisi = ana;
   return voci;
 }
 function eseguiImport() {
   let nr = 0, dup = 0;
+  (IMPORT.voci.schede || []).forEach((x) => upsert("schede", Object.assign({}, DB.schede.find((o) => o.id === x.id) || {}, x)));
+  (IMPORT.voci.analisi || []).forEach((x) => upsert("analisi", x));
   (IMPORT.voci.persone || []).forEach((x) => { const p = persona(x.pid); if (!p) return; const n = Object.assign({}, p); if (x.nascita) n.nascita = x.nascita; if (x.sesso) n.sesso = x.sesso; upsert("persone", n); });
   IMPORT.voci.forEach((v) => {
     const gia = DB.eventi.find((e) => e.pid === v.pid && e.data === v.data && (e.titolo || "").toLowerCase() === v.titolo.toLowerCase());
     const ev = gia || { id: uid() };
-    upsert("eventi", Object.assign(ev, { pid: v.pid, data: v.data, tipo: v.tipo, titolo: v.titolo, struttura: v.struttura || ev.struttura || "", note: v.note || ev.note || "", prossimo: v.prossimo || ev.prossimo || "", prossimoFatto: false }));
+    upsert("eventi", Object.assign(ev, { pid: v.pid, data: v.data, tipo: v.tipo, titolo: v.titolo, struttura: v.struttura || ev.struttura || "", note: v.note || ev.note || "", prossimo: v.prossimo || ev.prossimo || "", prossimoFonte: v.prossimoFonte || ev.prossimoFonte || "", prossimoFatto: false }));
     v.risultati.forEach((r) => {
       if (DB.risultati.some((x) => x.pid === v.pid && x.data === v.data && x.nome.toLowerCase() === r.nome.toLowerCase())) { dup++; return; }
       upsert("risultati", Object.assign({ id: uid(), pid: v.pid, data: v.data, ev: ev.id }, r)); nr++;
@@ -914,16 +937,17 @@ function eseguiImport() {
       if (!key) {
         const nome = String(c.nome).trim(), gia = DB.controlli.find((x) => x.pid === v.pid && x.nome.toLowerCase() === nome.toLowerCase());
         key = gia ? gia.id : "c_" + uid();
-        upsert("controlli", Object.assign({}, gia || { id: key, pid: v.pid, nome }, { mesi: mesi || (gia && gia.mesi) || 12, note: String(c.note || (gia && gia.note) || "") }));
+        upsert("controlli", Object.assign({}, gia || { id: key, pid: v.pid, nome }, { mesi: mesi || (gia && gia.mesi) || 12, note: String(c.note || (gia && gia.note) || ""), url: /^https:\/\//.test(c.url || "") ? c.url : (gia && gia.url) || "" }));
       }
       const sid = v.pid + "|" + key, st = DB.stati.find((s) => s.id === sid), patch = {};
       if (isData(d) && (!st || !isData(st.ultima) || st.ultima < d)) patch.ultima = d;
       if (mesi && c.id) patch.mesi = mesi;
+      if (c.id && c.fonte) { patch.fonte = String(c.fonte); patch.url = /^https:\/\//.test(c.url || "") ? c.url : ""; }
       if (Object.keys(patch).length) upsert("stati", Object.assign({}, st || { id: sid, pid: v.pid, item: key }, patch));
     });
   });
-  const n = IMPORT.voci.length; IMPORT = null; VIEW = "visite";
-  salva(`Importato: ${n} ${n === 1 ? "referto" : "referti"}, ${nr} valori${dup ? ` (${dup} già presenti, saltati)` : ""}`);
+  const n = IMPORT.voci.length, nA = (IMPORT.voci.analisi || []).length; IMPORT = null; VIEW = n ? "visite" : nA ? "consigli" : "visite";
+  salva(n ? `Importato: ${n} ${n === 1 ? "referto" : "referti"}, ${nr} valori${dup ? ` (${dup} già presenti, saltati)` : ""}${nA ? ` e ${nA === 1 ? "un'analisi" : nA + " analisi"}` : ""}` : nA ? `Importat${nA === 1 ? "a l'analisi" : "e " + nA + " analisi"} con i consigli` : "Dati importati");
 }
 
 function vImpostazioni() {
@@ -946,7 +970,68 @@ function vImpostazioni() {
     <p class="small sub">Il backup è cifrato con il codice attuale. Senza codice i dati non si possono recuperare.</p>
     <details><summary class="small">Cancella i dati da questo dispositivo</summary><p class="small sub">Toglie l'archivio solo da qui (resta su GitHub se la sincronizzazione è attiva).</p><button class="btn bad sm" data-a="cancellaLocale">Cancella da questo dispositivo</button></details></div>
   <div class="card"><h3>Informazioni</h3><p class="sub" style="margin-top:0">Salute di famiglia v${VER}. Cifratura PBKDF2-SHA256 + AES-256-GCM${window.crypto && window.crypto.subtle ? "" : " (versione JavaScript: pagina dentro un sito http)"}.</p>
+    <details><summary class="small">Fonti dei promemoria</summary><ul class="small sub" style="padding-left:18px;margin:6px 0">${[...new Map(CATALOGO.map((c) => [c.url, c])).values()].map((c) => `<li>${esc(c.src)}: ${lnk(c.url, "apri")}</li>`).join("")}<li>Valori di riferimento degli esami: quelli stampati dal laboratorio sul singolo referto</li></ul></details>
     <p class="small sub">A Casa Panel / Home Assistant arrivano solo le date delle prossime scadenze, senza nomi né dettagli, per l'avviso generico e la notifica.</p></div></div>`;
+}
+
+
+/* ---------- consigli (scheda + analisi di Claude) ---------- */
+const SCHEDA = [["familiare", "Storia familiare", "Malattie di genitori, fratelli, nonni (cuore, ictus, tumori, diabete, colesterolo…) e a che età"],
+  ["patologie", "Malattie, interventi, diagnosi", ""], ["farmaci", "Farmaci e integratori", "Nome, dose, da quando"], ["allergie", "Allergie e intolleranze", ""],
+  ["stile", "Stile di vita", "Fumo, alcol, attività fisica, sonno, alimentazione, lavoro"], ["note", "Altro da sapere / domande", ""]];
+const PRI = { alta: "Priorità alta", media: "Priorità media", bassa: "Da tenere presente" };
+const testoPar = (t) => esc(String(t || "")).split(/\n{2,}/).map((x) => `<p>${x.replace(/\n/g, "<br>")}</p>`).join("");
+function vConsigli() {
+  const ids = chi();
+  let h = `<p class="note">Qui trovi l'analisi che ti preparo io (Claude) da referti, valori e scheda: incollala da <b>Importa referto</b>. È un supporto per capire e organizzarti, non una diagnosi: le decisioni su terapie ed esami restano del medico.</p>`;
+  ids.forEach((pid) => {
+    const p = persona(pid); if (!p) return;
+    const an = DB.analisi.filter((a) => a.pid === pid).sort((a, b) => String(b.data).localeCompare(String(a.data))), sc = DB.schede.find((x) => x.id === pid) || {};
+    h += `<div class="sec">${esc(p.nome)}</div><div class="grid g2">`;
+    if (an.length) {
+      const a = an[0];
+      h += `<div class="card an"><div class="row"><h3 style="margin:0">${esc(a.titolo || "Analisi")}</h3><span class="sp"></span><span class="small sub">${fData(a.data)}</span></div>
+        ${testoPar(a.sintesi)}
+        ${(a.consigli || []).map((c) => `<div class="cons ${esc(c.priorita || "")}"><b>${esc(c.titolo)}${PRI[c.priorita] ? `<span class="pr ${c.priorita}">${PRI[c.priorita]}</span>` : ""}</b><div class="small">${testoPar(c.testo)}</div>${c.fonte || c.url ? `<div class="small sub">Fonte: ${esc(c.fonte || "")}${c.url ? " " + lnk(c.url, "apri") : ""}</div>` : ""}</div>`).join("")}
+        ${an.length > 1 ? `<details><summary class="small">Analisi precedenti (${an.length - 1})</summary>${an.slice(1).map((o) => `<div class="small" style="margin-top:8px"><b>${fData(o.data)} · ${esc(o.titolo || "")}</b>${testoPar(o.sintesi)}</div>`).join("")}</details>` : ""}
+        <div class="row"><span class="sp"></span><button class="btn sm bad" data-a="delAnalisi" data-id="${esc(a.id)}">Elimina</button></div></div>`;
+    } else h += `<div class="card"><h3>Nessuna analisi</h3><p class="sub">Compila la scheda qui accanto (o raccontami tutto in chat), poi premi <b>Copia per Claude</b> e incollalo nella chat: ti restituisco il testo da importare con analisi e consigli.</p></div>`;
+    h += `<div class="card"><h3>Scheda di ${esc(p.nome)}</h3>${SCHEDA.map(([k, l, ph]) => `<label class="f"><span>${l}</span><textarea class="sk" data-sk="${esc(pid)}" data-k="${k}" placeholder="${esc(ph)}">${esc(sc[k] || "")}</textarea></label>`).join("")}
+      <div class="row">${sc.u ? `<span class="small sub">Aggiornata il ${new Date(sc.u).toLocaleDateString("it-IT")}</span>` : ""}<span class="sp"></span><button class="btn" data-a="copiaScheda" data-id="${esc(pid)}">📋 Copia per Claude</button><button class="btn pri" data-a="salvaScheda" data-id="${esc(pid)}">Salva</button></div></div></div>`;
+  });
+  return h;
+}
+function leggiScheda(pid) { const o = Object.assign({}, DB.schede.find((x) => x.id === pid) || { id: pid }); document.querySelectorAll(`[data-sk="${pid}"]`).forEach((x) => { o[x.dataset.k] = x.value.trim(); }); return o; }
+function testoPerClaude(pid) {
+  const p = persona(pid), sc = leggiScheda(pid), a = etaAnni(p.nascita);
+  const ult = new Map(); DB.risultati.filter((r) => r.pid === pid).sort((x, y) => String(x.data).localeCompare(String(y.data))).forEach((r) => ult.set(r.nome.toLowerCase(), r));
+  const fuori = [...ult.values()].filter((r) => flag(r)[0] === "hi" || flag(r)[0] === "lo");
+  const prossimi = scadenze(pid).filter((s) => s.stato !== "off" && s.stato !== "ok" && s.stato !== "futuro").map((s) => `- ${s.nome}: ${s.testo}`);
+  return [`Scheda salute per l'analisi (tab Salute) — ${p.nome}, ${p.sesso === "M" ? "maschio" : "femmina"}${a != null ? ", " + Math.floor(a) + " anni (nato/a il " + fData(p.nascita) + ")" : ""}`,
+    ...SCHEDA.map(([k, l]) => `${l}: ${sc[k] || "—"}`),
+    `Referti registrati: ${DB.eventi.filter((e) => e.pid === pid).length}, ultimo ${fData((DB.eventi.filter((e) => e.pid === pid).map((e) => e.data).sort().pop()) || "")}`,
+    `Ultimi valori fuori riferimento:${fuori.length ? "\n" + fuori.map((r) => `- ${r.nome}: ${r.valore} ${r.unita || ""} (rif. ${r.min ?? "…"}–${r.max ?? "…"}) del ${fData(r.data)}`).join("\n") : " nessuno"}`,
+    `Controlli da fare o da registrare:${prossimi.length ? "\n" + prossimi.join("\n") : " nessuno"}`].join("\n");
+}
+
+
+/* ---------- calendario annuale ---------- */
+let CAL_Y = null;
+const MESI = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+function vCalendario() {
+  const Y = CAL_Y || +oggi().slice(0, 4), ids = chi(), tante = ids.length > 1, t = oggi();
+  const voci = [];
+  DB.eventi.filter((e) => ids.includes(e.pid) && String(e.data).startsWith(Y + "-")).forEach((e) => voci.push({ d: e.data, pid: e.pid, nome: e.titolo || TIPI[e.tipo] || "Visita", cl: "fatto", id: e.id }));
+  tutteScadenze().filter((s) => ids.includes(s.pid) && s.stato !== "off" && isData(s.due) && s.due.startsWith(Y + "-")).forEach((s) => voci.push({ d: s.due, pid: s.pid, nome: s.nome.replace(/^Controllo: /, ""), cl: s.stato === "ignota" ? "ok" : s.stato, scad: true }));
+  const nFatti = voci.filter((v) => v.cl === "fatto").length, nProg = voci.length - nFatti;
+  let h = `<div class="row"><button class="btn sm" data-a="calY" data-v="${Y - 1}">‹ ${Y - 1}</button><span class="sp"></span><h3 style="margin:0;font-size:20px">${Y}</h3><span class="sp"></span><button class="btn sm" data-a="calY" data-v="${Y + 1}">${Y + 1} ›</button></div>
+    <div class="leg"><span><i class="dt2 fatto"></i>Fatto (${nFatti})</span><span><i class="dt2 ok"></i>In programma</span><span><i class="dt2 presto"></i>In arrivo</span><span><i class="dt2 scaduto"></i>Scaduto</span><span>${nProg} scadenze nell'anno</span></div><div class="cal">`;
+  MESI.forEach((m, i) => {
+    const pre = Y + "-" + pad(i + 1), lst = voci.filter((v) => v.d.startsWith(pre)).sort((a, b) => a.d.localeCompare(b.d) || (a.cl === "fatto" ? -1 : 1));
+    h += `<div class="card ${t.startsWith(pre) ? "now" : ""}"><div class="row"><b>${m}</b><span class="sp"></span><span class="small sub">${lst.length || ""}</span></div>
+      ${lst.length ? lst.map((v) => `<div class="ce" ${v.id ? `data-a="editEvento" data-id="${esc(v.id)}"` : ""}><span class="g">${+v.d.slice(8)}</span><i class="dt2 ${v.cl}"></i><span>${tante ? `<span class="sub">${esc(nomeP(v.pid))} · </span>` : ""}${esc(v.nome)}${v.scad && v.cl === "scaduto" ? ' <span class="small" style="color:var(--bad)">scaduto</span>' : ""}</span></div>`).join("") : `<div class="small sub">—</div>`}</div>`;
+  });
+  return h + `</div><p class="note">Pallino pieno: visite ed esami registrati. Cerchio: prossime scadenze calcolate (controlli consigliati e date indicate nei referti). Tocca una visita per aprirla.</p>`;
 }
 
 /* ---------- azioni ---------- */
@@ -985,7 +1070,7 @@ document.addEventListener("click", async (ev) => {
       apriDlg(`<h2>Ogni quanto?</h2><p class="sub">${esc(s ? s.nome : "")}</p><label class="f"><span>Intervallo in mesi</span><input type="number" id="iM" min="1" max="240" value="${esc(s ? s.mesi : 12)}"></label>
         <div class="row"><span class="sp"></span><button class="btn" data-a="chiudi">Annulla</button><button class="btn pri" id="iOk">Salva</button></div>`);
       $("#iOk").onclick = () => { const m = Math.round(num($("#iM").value) || 0); if (m < 1) return toast("Almeno 1 mese");
-        if (s && s.tipo === "personale") { const c = DB.controlli.find((x) => x.id === s.key); upsert("controlli", Object.assign({}, c, { mesi: m })); } else setStato(k, { mesi: m });
+        if (s && s.tipo === "personale") { const c = DB.controlli.find((x) => x.id === s.key); upsert("controlli", Object.assign({}, c, { mesi: m })); } else setStato(k, { mesi: m, fonte: "Intervallo impostato a mano", url: "" });
         chiudiDlg(); salva("Intervallo aggiornato"); };
       return;
     }
@@ -1005,6 +1090,10 @@ document.addEventListener("click", async (ev) => {
     case "delControllo": { const s = trovaScad(k); if (!s || !confirm(`Eliminare "${s.nome}"?`)) return; elimina("controlli", s.key); const st = DB.stati.find((x) => x.id === k); if (st) elimina("stati", st.id); return salva("Eliminato"); }
     case "evFatto": { const e = DB.eventi.find((x) => "ev:" + x.id === k.split("|").slice(1).join("|")); if (e) { upsert("eventi", Object.assign({}, e, { prossimoFatto: true })); salva("Fatto"); } return; }
     case "evApri": { const e = DB.eventi.find((x) => "ev:" + x.id === k.split("|").slice(1).join("|")); if (e) formEvento(e); return; }
+    case "calY": CAL_Y = +el.dataset.v; return render();
+    case "salvaScheda": { upsert("schede", leggiScheda(id)); return salva("Scheda salvata"); }
+    case "copiaScheda": { const sc = leggiScheda(id); upsert("schede", sc); const t = testoPerClaude(id); try { await navigator.clipboard.writeText(t); salva("Copiato: incollalo nella chat con Claude"); } catch (e) { salva(); apriDlg(`<h2>Copia per Claude</h2><p class="sub">Seleziona tutto e copia.</p><textarea style="min-height:260px;font-size:13px">${esc(t)}</textarea><div class="row"><span class="sp"></span><button class="btn" data-a="chiudi">Chiudi</button></div>`); } return; }
+    case "delAnalisi": { if (!confirm("Eliminare questa analisi?")) return; elimina("analisi", id); return salva("Eliminata"); }
     case "nuovoEvento": return formEvento();
     case "editEvento": return formEvento(DB.eventi.find((e) => e.id === id));
     case "delEvento": { if (!confirm("Eliminare questa registrazione e i suoi risultati?")) return; DB.risultati.filter((r) => r.ev === id).forEach((r) => elimina("risultati", r.id)); elimina("eventi", id); chiudiDlg(); return salva("Eliminato"); }
