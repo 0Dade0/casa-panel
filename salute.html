@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salute">
 <meta name="theme-color" content="#0b1220">
-<title>Salute · v7</title>
+<title>Salute · v8</title>
 <style>
 :root{--bg:#0b1220;--card:#131c2e;--card2:#18233a;--line:#22304d;--ink:#e8eef8;--sub:#8ea3c0;--acc:#4fd1e8;--ok:#3ddc97;--warn:#f6b93b;--bad:#ff5d6c;--blue:#5aa9ff;--r:16px}
 *{box-sizing:border-box}
@@ -88,6 +88,7 @@ textarea.sk{min-height:70px;font-family:inherit;font-size:14px}
 .kpi .n{font-size:12px;color:var(--sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi .v{font-size:21px;font-weight:700;margin:2px 0}.kpi .u{font-size:12px;color:var(--sub);font-weight:500}.kpi .t{font-size:12px;font-weight:700}.kpi svg{display:block;width:100%;height:30px;margin-top:4px}
 .t.good{color:var(--ok)}.t.bad{color:var(--bad)}.t.flat{color:var(--sub)}.card.click{cursor:pointer}.card.click:hover{border-color:#2d4166}
 .leg2{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:4px 2px}.leg2 i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:3px;margin-right:5px}
+.spieg{margin-top:8px;font-size:13px}.spieg summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:13px}.spieg p{margin:6px 0;line-height:1.45}.spieg p.evid{background:rgba(255,93,108,.1);border-left:3px solid var(--bad);padding:4px 8px;border-radius:6px}
 a.fl{color:var(--acc,#4fd1e8);text-decoration:none;white-space:nowrap}a.fl:hover{text-decoration:underline}
 label.f span.dw{display:block;font-size:inherit;color:inherit;margin:0;font-weight:inherit}label.f span.dc{display:inline;font-size:17px;color:inherit;margin:0;font-weight:400}
 input:focus,select:focus,textarea:focus{border-color:var(--acc)}
@@ -368,18 +369,18 @@ var JSCRYPTO = (function(){
 
 
 /* ======================================================================
-   Salute di famiglia — v7
+   Salute di famiglia — v8
    Dati solo cifrati: PBKDF2-SHA256 (310.000 iterazioni) + AES-256-GCM.
    In locale resta solo la busta cifrata; la sincronizzazione invia a un
    repository GitHub privato il file salute.json, anch'esso cifrato.
    Verso Home Assistant / Casa Panel escono solo DATE di scadenza, senza
    nomi né contenuti sanitari.
    ====================================================================== */
-const VER = 7;
+const VER = 8;
 const SEC_KEY = "salute-sec-v1", SYNC_KEY = "salute-sync-v1", PREF_KEY = "salute-pref-v1";
 const ITER = 310000;
 const CSUB = (window.crypto && window.crypto.subtle) ? window.crypto.subtle : JSCRYPTO.subtle;
-const COLL = ["persone", "eventi", "risultati", "stati", "controlli", "schede", "analisi"];
+const COLL = ["persone", "eventi", "risultati", "stati", "controlli", "schede", "analisi", "spiegazioni"];
 
 let CODE = null, KEYS = {}, LSALT = null, DB = null;
 let VIEW = "scadenze", WHO = "tutti", SYNC = { busy: false, poll: null, stato: "", last: 0, t: null };
@@ -473,7 +474,7 @@ async function salvaLocale() { localStorage.setItem(SEC_KEY, JSON.stringify(awai
 /* ---------- dati ---------- */
 function dbVuoto() {
   const t = Date.now();
-  return { v: 1, del: {}, eventi: [], risultati: [], stati: [], controlli: [], schede: [], analisi: [],
+  return { v: 1, del: {}, eventi: [], risultati: [], stati: [], controlli: [], schede: [], analisi: [], spiegazioni: [],
     persone: [{ id: "davide", u: t, nome: "Davide", sesso: "M", nascita: "" }, { id: "enrica", u: t, nome: "Enrica", sesso: "F", nascita: "" }, { id: "eva", u: t, nome: "Eva", sesso: "F", nascita: "" }] };
 }
 function norm(d) {
@@ -855,6 +856,7 @@ function risCard(l) {
   return `<div class="card click" data-a="apriGrafico" data-p="${esc(u.pid)}" data-n="${esc(u.nome)}"><div class="res-h"><h3 style="margin:0">${esc(u.nome)}</h3><span class="sp"></span><span class="small sub">${l.length} ${l.length === 1 ? "valore" : "valori"}</span></div>
     <div class="res-h"><span class="res-v num ${fc}">${esc(num(u.valore) != null ? fNum(num(u.valore)) : u.valore)}</span><span class="sub">${esc(u.unita || "")}</span><span class="small ${fc}">${ft}</span><span class="sp"></span><span class="small sub">${fData(u.data)}</span></div>
     ${rng ? `<div class="small sub">${rng} · ${esc(fonteRif(u))}</div>` : u.fonte ? `<div class="small sub">${esc(u.fonte)}</div>` : ""}${grafico(l)}
+    ${spiegHtml(u.nome, u)}
     <details><summary class="small">Storico</summary><table style="margin-top:6px"><tr><th>Data</th><th>Valore</th><th></th></tr>${l.slice().reverse().map((r) => { const [c2] = flag(r); return `<tr><td>${fData(r.data)}</td><td class="num ${c2}">${esc(num(r.valore) != null ? fNum(num(r.valore)) : r.valore)} ${esc(r.unita || "")}</td><td style="text-align:right"><button class="btn sm" data-a="editRis" data-id="${esc(r.id)}">Modifica</button></td></tr>`; }).join("")}</table></details></div>`;
 }
 function grafico(l) {
@@ -908,7 +910,7 @@ function vImporta() {
 function trovaPersona(x) { const s = String(x || "").trim().toLowerCase(); return (DB.persone.find((p) => p.id === s || p.nome.toLowerCase() === s) || {}).id || null; }
 function controllaImport(raw) {
   let j; try { j = JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch (e) { throw new Error("Testo non valido: copia tutto il blocco che ti ho preparato"); }
-  const arr = Array.isArray(j) ? j : Array.isArray(j.referti) ? j.referti : j.persone || j.schede || j.analisi || j.valori ? [] : [j];
+  const arr = Array.isArray(j) ? j : Array.isArray(j.referti) ? j.referti : j.persone || j.schede || j.analisi || j.valori || j.spiegazioni ? [] : [j];
   const pers = (!Array.isArray(j) && Array.isArray(j.persone) ? j.persone : []).map((p, i) => {
     const pid = trovaPersona(p.nome); if (!pid) throw new Error(`Persona "${p.nome}" non trovata`);
     return { pid, nascita: isData(p.nascita) ? p.nascita : "", sesso: p.sesso === "M" || p.sesso === "F" ? p.sesso : "" };
@@ -924,6 +926,7 @@ function controllaImport(raw) {
     const pid = tuttiP(x.persona); if (!isData(x.data) || !x.nome) throw new Error(`Valore ${i + 1}: servono data e nome`);
     return { pid, data: x.data, nome: String(x.nome).trim(), valore: num(x.valore) ?? String(x.valore ?? "").trim(), unita: String(x.unita || "").trim(), min: num(x.min), max: num(x.max), fonte: String(x.fonte || "").trim() };
   });
+  const spg = (!Array.isArray(j) && Array.isArray(j.spiegazioni) ? j.spiegazioni : []).filter((x) => x && x.nome && x.cosa).map((x) => ({ id: String(x.nome).trim().toLowerCase(), nome: String(x.nome).trim(), cosa: String(x.cosa).trim(), alto: String(x.alto || "").trim(), basso: String(x.basso || "").trim(), nota: String(x.nota || "").trim() }));
   const voci = arr.map((v, i) => {
     if (!v || !v.salute_import && !j.salute_import) throw new Error("Manca l'intestazione salute_import");
     const pid = trovaPersona(v.persona); if (!pid) throw new Error(`Referto ${i + 1}: persona "${v.persona}" non trovata (usa ${DB.persone.map((p) => p.nome).join(", ")})`);
@@ -932,14 +935,15 @@ function controllaImport(raw) {
     const ctr = (v.controlli || []).map((c) => typeof c === "string" ? { id: c } : c).filter((c) => c && (c.id || c.nome));
     return { pid, data: v.data, tipo: TIPI[v.tipo] ? v.tipo : "esame", titolo: String(v.titolo || "").trim(), struttura: String(v.struttura || "").trim(), note: String(v.note || "").trim(), prossimo: isData(v.prossimo) ? v.prossimo : "", prossimoFonte: String(v.prossimo_fonte || "").trim(), onco: v.onco === true, risultati: ris, controlli: ctr };
   });
-  if (!voci.length && !pers.length && !sch.length && !ana.length && !val.length) throw new Error("Niente da importare");
-  voci.persone = pers; voci.schede = sch; voci.analisi = ana; voci.valori = val;
+  if (!voci.length && !pers.length && !sch.length && !ana.length && !val.length && !spg.length) throw new Error("Niente da importare");
+  voci.persone = pers; voci.schede = sch; voci.analisi = ana; voci.valori = val; voci.spiegazioni = spg;
   return voci;
 }
 function eseguiImport() {
   let nr = 0, dup = 0;
   (IMPORT.voci.schede || []).forEach((x) => upsert("schede", Object.assign({}, DB.schede.find((o) => o.id === x.id) || {}, x)));
   (IMPORT.voci.analisi || []).forEach((x) => upsert("analisi", x));
+  (IMPORT.voci.spiegazioni || []).forEach((x) => upsert("spiegazioni", x));
   (IMPORT.voci.valori || []).forEach((x) => { const g = DB.risultati.find((r) => r.pid === x.pid && r.data === x.data && r.nome.toLowerCase() === x.nome.toLowerCase());
     if (g) { if (g.fonte) upsert("risultati", Object.assign({}, g, x)); else dup++; return; } upsert("risultati", Object.assign({ id: uid() }, x)); nr++; });
   (IMPORT.voci.persone || []).forEach((x) => { const p = persona(x.pid); if (!p) return; const n = Object.assign({}, p); if (x.nascita) n.nascita = x.nascita; if (x.sesso) n.sesso = x.sesso; upsert("persone", n); });
@@ -1045,6 +1049,96 @@ function oncoBox(ids) {
     ${l.map((s) => `<div class="ce"><i class="dt2 ${s.stato === "ignota" ? "presto" : s.stato}"></i><span>${tante ? `<span class="sub">${esc(nomeP(s.pid))} · </span>` : ""}<b>${esc(s.nome.replace(/^Controllo: /, ""))}</b> · <span class="sub">${esc(s.testo || "")}</span></span></div>`).join("")}</div>`;
 }
 
+/* ---------- spiegazioni dei parametri ---------- */
+const SPIEG = {
+  "globuli bianchi": { c: "Le cellule del sistema immunitario (leucociti) che difendono da infezioni e infiammazioni.", a: "Spesso indica un'infezione o un'infiammazione in corso; anche stress, fumo o cortisone possono alzarli. Valori molto alti e persistenti vanno approfonditi.", b: "Può dipendere da infezioni virali recenti, farmaci o carenze (B12, folati); se resta basso nel tempo va valutato." },
+  "globuli rossi": { c: "Le cellule che trasportano l'ossigeno nel sangue grazie all'emoglobina.", a: "Può dipendere da disidratazione, fumo, permanenza in altitudine o, più raramente, da malattie del midollo.", b: "Indica anemia: stanchezza, fiato corto. Le cause più comuni sono carenza di ferro, B12 o folati, o perdite di sangue." },
+  "emoglobina": { c: "La proteina dei globuli rossi che lega e trasporta l'ossigeno. È il valore principale per capire se c'è anemia.", a: "Spesso da disidratazione o fumo; più raramente da malattie del sangue.", b: "Anemia: va capita la causa (ferro, B12, folati, perdite di sangue, malattie croniche)." },
+  "ematocrito": { c: "La percentuale del volume del sangue occupata dai globuli rossi.", a: "Di solito per disidratazione o fumo; si legge insieme a emoglobina e globuli rossi.", b: "Si accompagna all'anemia; si legge insieme all'emoglobina." },
+  "mcv": { c: "Il volume medio dei globuli rossi. Aiuta a capire il tipo di anemia.", a: "Globuli rossi grandi: possibile carenza di B12 o folati, alcol, problemi di fegato o tiroide.", b: "Globuli rossi piccoli: spesso carenza di ferro o tratti talassemici (comuni in Italia)." },
+  "mch": { c: "La quantità media di emoglobina in ogni globulo rosso.", a: "Segue di solito l'MCV alto (B12, folati).", b: "Segue di solito l'MCV basso (carenza di ferro, talassemia)." },
+  "mchc": { c: "La concentrazione media di emoglobina nei globuli rossi.", a: "Raro; può essere un artefatto del campione o legato a forme particolari di anemia.", b: "Tipico della carenza di ferro." },
+  "rdw": { c: "Misura quanto sono diversi tra loro per dimensione i globuli rossi.", a: "Globuli rossi di dimensioni molto diverse: spesso carenze iniziali di ferro, B12 o folati.", b: "Non ha significato clinico." },
+  "piastrine": { c: "Le cellule che servono alla coagulazione del sangue.", a: "Spesso reattive a infiammazione, infezione o carenza di ferro; se molto alte e persistenti vanno approfondite.", b: "Possono favorire lividi e sanguinamenti; cause frequenti sono virus, farmaci, problemi di fegato." },
+  "ves": { c: "Velocità di eritrosedimentazione: un indice generico e poco specifico di infiammazione.", a: "Indica uno stato infiammatorio, ma sale anche con l'età, l'anemia o dopo un'infezione banale. Da sola dice poco: va letta con PCR e sintomi.", b: "Non ha significato clinico." },
+  "proteina c reattiva (pcr)": { c: "Proteina prodotta dal fegato quando c'è un'infiammazione. Sale e scende in fretta.", a: "Infiammazione o infezione in corso. Valori lievemente alti e stabili (sopra 2-3 mg/L) si associano anche a un rischio cardiovascolare maggiore.", b: "Valore basso = assenza di infiammazione rilevante: è un buon segno." },
+  "glucosio": { c: "La glicemia a digiuno: la quantità di zucchero nel sangue al momento del prelievo.", a: "100-125 mg/dL a digiuno indica 'alterata glicemia a digiuno' (prediabete); da 126 in su, confermato, indica diabete. Peso, attività fisica e dieta la influenzano molto.", b: "Sotto 70 mg/dL è ipoglicemia: sudore, tremori, debolezza. Raro senza farmaci per il diabete." },
+  "emoglobina glicata hba1c": { c: "Indica la media della glicemia negli ultimi 2-3 mesi. È più affidabile della singola glicemia.", a: "39-47 mmol/mol (5,7-6,4%) indica prediabete; da 48 mmol/mol (6,5%) diabete.", b: "Non ha significato clinico se non in caso di anemie o terapie particolari." },
+  "colesterolo totale": { c: "La somma del colesterolo trasportato da tutte le lipoproteine (LDL, HDL e altre).", a: "Da solo conta meno dell'LDL: va letto insieme a LDL, HDL e trigliceridi.", b: "Non è un problema di per sé." },
+  "colesterolo ldl": { c: "Il colesterolo 'cattivo': è quello che si deposita nelle arterie e forma le placche. È il bersaglio principale della prevenzione cardiovascolare.", a: "Aumenta il rischio di infarto e ictus nel tempo. L'obiettivo dipende dal rischio personale: più il rischio è alto, più basso deve essere.", b: "Valori bassi riducono il rischio cardiovascolare." },
+  "colesterolo hdl": { c: "Il colesterolo 'buono': porta via il colesterolo in eccesso dalle arterie.", a: "In genere protettivo.", b: "Sotto 40 mg/dL negli uomini e 50 nelle donne aumenta il rischio cardiovascolare. Attività fisica, calo di peso e niente fumo lo alzano." },
+  "trigliceridi": { c: "I grassi del sangue che derivano soprattutto da zuccheri, alcol e grassi della dieta.", a: "Sopra 150 mg/dL aumentano il rischio cardiovascolare; dipendono molto da alcol, zuccheri, sovrappeso. Valori molto alti (sopra 500) rischiano la pancreatite.", b: "Non è un problema." },
+  "apolipoproteina b": { c: "La proteina presente su ogni particella 'aterogena' (LDL e simili). Conta le particelle che possono danneggiare le arterie.", a: "Più particelle aterogene = rischio cardiovascolare più alto, anche quando l'LDL sembra accettabile.", b: "Favorevole." },
+  "lipoproteina (a)": { c: "Lp(a): una particella simile all'LDL, determinata quasi solo dalla genetica. Basta misurarla una volta nella vita.", a: "Sopra 50 mg/dL aumenta il rischio cardiovascolare in modo indipendente dagli altri fattori. Dieta e sport la cambiano poco: per questo diventa più importante tenere bassi LDL, pressione e peso. È ereditaria: può valere la pena misurarla ai familiari.", b: "Favorevole." },
+  "omocisteina": { c: "Un aminoacido prodotto dal metabolismo delle proteine; dipende da vitamine B12, B6 e folati.", a: "Si associa a un rischio cardiovascolare maggiore; spesso per carenza di B12 o folati, fumo o ridotta funzione renale.", b: "Non è un problema." },
+  "ast (got)": { c: "Un enzima del fegato, ma presente anche nei muscoli e nel cuore.", a: "Può indicare sofferenza del fegato (grasso nel fegato, alcol, farmaci, virus) o anche solo sforzo muscolare intenso. Si legge con ALT.", b: "Non ha significato clinico." },
+  "alt (gpt)": { c: "L'enzima più specifico del fegato. Sale quando le cellule epatiche si danneggiano.", a: "Le cause più comuni: fegato grasso (sovrappeso), alcol, farmaci (statine comprese), virus. Aumenti lievi, sotto 3 volte il limite, sono frequenti e spesso transitori; vanno ricontrollati.", b: "Non ha significato clinico." },
+  "gamma gt": { c: "Enzima del fegato e delle vie biliari.", a: "Molto sensibile all'alcol; sale anche con fegato grasso, alcuni farmaci e problemi delle vie biliari.", b: "Non ha significato clinico." },
+  "fosfatasi alcalina": { c: "Enzima presente soprattutto in fegato, vie biliari e ossa.", a: "Può indicare problemi delle vie biliari o delle ossa; è normalmente alta nei bambini che crescono.", b: "Raramente significativo (carenze di zinco o magnesio, ipotiroidismo)." },
+  "ldh": { c: "Lattato deidrogenasi: un enzima presente in quasi tutte le cellule.", a: "Poco specifico: sale per danni a muscoli, globuli rossi, fegato, cuore o per un prelievo emolizzato.", b: "Non ha significato clinico." },
+  "cpk": { c: "Creatinchinasi: enzima dei muscoli. Si controlla anche in chi prende statine.", a: "Sale dopo attività fisica intensa o traumi muscolari; con le statine valori molto alti con dolori muscolari vanno segnalati subito al medico.", b: "Non ha significato clinico." },
+  "creatinina": { c: "Scarto del metabolismo muscolare eliminato dai reni: indica quanto bene filtrano.", a: "Può indicare una ridotta funzione renale, ma anche disidratazione, molta massa muscolare o una dieta molto proteica.", b: "Di solito per poca massa muscolare; non è un problema." },
+  "egfr": { c: "Stima della filtrazione dei reni calcolata dalla creatinina, dall'età e dal sesso. Sopra 90 è normale.", a: "Valori alti sono normali nei giovani.", b: "Sotto 60 mL/min per più di 3 mesi indica malattia renale cronica; tra 60 e 90 va valutato con gli altri esami." },
+  "urea": { c: "Scarto del metabolismo delle proteine, eliminato dai reni.", a: "Disidratazione, dieta molto proteica o ridotta funzione renale.", b: "Dieta povera di proteine o, raramente, problemi di fegato." },
+  "acido urico": { c: "Prodotto della degradazione delle purine (carne, pesce, alcol, bevande zuccherate).", a: "Può causare gotta e calcoli renali e si associa a rischio cardiovascolare e metabolico.", b: "Raramente significativo." },
+  "sodio": { c: "Il principale sale del sangue: regola i liquidi del corpo.", a: "Di solito disidratazione.", b: "Può dipendere da farmaci (diuretici), troppa acqua o problemi ormonali." },
+  "potassio": { c: "Minerale fondamentale per muscoli e ritmo del cuore.", a: "Può dare problemi al ritmo cardiaco; cause: reni, farmaci, campione emolizzato.", b: "Crampi, debolezza, aritmie; cause: diuretici, vomito, diarrea." },
+  "magnesio": { c: "Minerale che serve a muscoli, nervi e ritmo cardiaco.", a: "Raro, di solito per ridotta funzione renale o integratori.", b: "Crampi, stanchezza; cause: alcol, diuretici, inibitori di pompa protonica (PPI) presi a lungo." },
+  "fosfato": { c: "Minerale importante per ossa ed energia delle cellule.", a: "Ridotta funzione renale o problemi delle paratiroidi.", b: "Malnutrizione, alcol, problemi delle paratiroidi o carenza di vitamina D." },
+  "ferro": { c: "Il ferro circolante nel sangue. Varia molto durante la giornata: per le scorte conta la ferritina.", a: "Integratori o, più raramente, accumulo di ferro (emocromatosi).", b: "Possibile carenza: va confermata con la ferritina." },
+  "ferritina": { c: "Indica le scorte di ferro dell'organismo.", a: "Infiammazione, fegato grasso, alcol o accumulo di ferro.", b: "Carenza di ferro, anche prima che compaia l'anemia." },
+  "proteine totali": { c: "La quantità totale di proteine nel sangue (albumina e globuline).", a: "Disidratazione o aumento delle globuline (infiammazioni croniche); da approfondire con l'elettroforesi.", b: "Malnutrizione, problemi di fegato o perdite dai reni." },
+  "vitamina d 25-oh": { c: "La forma di vitamina D che indica le scorte. Serve a ossa, muscoli e sistema immunitario.", a: "Solo con integrazioni elevate; sopra 100-150 µg/L rischio di tossicità.", b: "Sotto 20 µg/L carenza, 20-30 insufficienza: rischio per le ossa. Si corregge con sole e integratori su indicazione medica." },
+  "vitamina b12": { c: "Vitamina indispensabile per i globuli rossi e i nervi. Si trova solo negli alimenti di origine animale.", a: "Di solito per integratori; raramente legato a malattie del fegato o del sangue.", b: "Anemia, formicolii, stanchezza; cause: dieta vegana, gastriti atrofiche, farmaci (metformina, PPI presi a lungo)." },
+  "tsh": { c: "L'ormone dell'ipofisi che regola la tiroide. È il primo esame per capire come funziona.", a: "La tiroide lavora poco (ipotiroidismo): stanchezza, freddo, aumento di peso. Si completa con FT4.", b: "La tiroide lavora troppo (ipertiroidismo): palpitazioni, dimagrimento, nervosismo." },
+  "pt ratio": { c: "Rapporto del tempo di protrombina: misura la velocità di coagulazione (via 'estrinseca'). Si fa spesso prima di procedure come la gastroscopia.", a: "Il sangue coagula più lentamente: anticoagulanti, problemi di fegato, carenza di vitamina K.", b: "Di solito senza significato clinico." },
+  "aptt ratio": { c: "Rapporto del tempo di tromboplastina parziale: altra misura della coagulazione (via 'intrinseca').", a: "Coagulazione più lenta: farmaci (eparina), carenze di fattori della coagulazione.", b: "Di solito senza significato clinico." },
+  "calprotectina fecale": { c: "Proteina dei globuli bianchi misurata nelle feci: indica infiammazione dell'intestino.", a: "Infiammazione intestinale (malattie infiammatorie croniche, infezioni, FANS). Valori normali rendono molto improbabili colite o Crohn.", b: "Normale." },
+  "lattoferrina fecale": { c: "Altra proteina dei globuli bianchi nelle feci: marcatore di infiammazione intestinale.", a: "Infiammazione intestinale.", b: "Normale." },
+  "sangue occulto nelle feci": { c: "Ricerca di sangue non visibile nelle feci. È l'esame dello screening del tumore del colon-retto.", a: "Positivo: va fatta una colonscopia per capirne la causa (spesso polipi o emorroidi, a volte tumori).", b: "Negativo: il risultato atteso." },
+  "elastasi pancreatica fecale": { c: "Enzima del pancreas misurato nelle feci: indica se il pancreas produce abbastanza enzimi digestivi.", a: "Valori alti sono normali.", b: "Sotto 200 µg/g il pancreas produce pochi enzimi (insufficienza pancreatica): digestione dei grassi difficile, feci grasse." },
+  "zonulina fecale": { c: "Proteina proposta come marcatore della permeabilità intestinale.", a: "Il significato clinico non è stabilito: i test in commercio hanno affidabilità discussa e non sono usati nelle linee guida. Da interpretare con il gastroenterologo.", b: "Nessun significato clinico." },
+  "indicano (disbiosi)": { c: "Sostanza prodotta dalla fermentazione delle proteine da parte dei batteri intestinali ('test della disbiosi').", a: "Suggerisce fermentazione proteica intestinale; è un test poco standardizzato e non usato nelle linee guida.", b: "Nessun significato clinico." },
+  "scatolo (disbiosi)": { c: "Sostanza prodotta dalla putrefazione intestinale delle proteine ('test della disbiosi').", a: "Test poco standardizzato, valore clinico limitato.", b: "Nessun significato clinico." },
+  "peso": { c: "Il peso corporeo. Con l'altezza dà il BMI.", a: "Il sovrappeso aumenta rischio cardiovascolare, diabete, reflusso, apnee notturne e alcuni tumori. Anche un calo del 5-10% porta benefici misurabili.", b: "Un calo non voluto e rapido va sempre segnalato al medico." },
+  "bmi": { c: "Indice di massa corporea: peso diviso altezza al quadrato. 18,5-24,9 normale, 25-29,9 sovrappeso, da 30 obesità.", a: "Più è alto, più aumentano i rischi metabolici e cardiovascolari. Non distingue muscoli e grasso.", b: "Sottopeso: possibile malnutrizione." },
+  "pressione sistolica": { c: "La pressione 'massima': quella nelle arterie quando il cuore si contrae.", a: "Da 140 in poi (in ambulatorio) è ipertensione; 120-139 è pressione 'elevata'. Danneggia arterie, cuore, reni e cervello nel tempo.", b: "Sotto 90 con sintomi (capogiri, svenimenti) va valutata." },
+  "pressione diastolica": { c: "La pressione 'minima': quella nelle arterie quando il cuore si rilassa.", a: "Da 90 in poi (in ambulatorio) è ipertensione.", b: "Valori bassi senza sintomi non sono un problema." },
+  "pressione sistolica (casa)": { c: "La pressione massima misurata a casa, a riposo. Le soglie domiciliari sono più basse di quelle in ambulatorio.", a: "A casa da 135 in su (media di più misure) indica ipertensione.", b: "Sotto 90 con sintomi va valutata." },
+  "pressione diastolica (casa)": { c: "La pressione minima misurata a casa.", a: "A casa da 85 in su (media di più misure) indica ipertensione.", b: "Valori bassi senza sintomi non sono un problema." },
+  "frequenza cardiaca": { c: "Battiti del cuore al minuto, misurati durante la visita.", a: "Sopra 100 a riposo è tachicardia: ansia, caffè, febbre, tiroide, anemia.", b: "Sotto 50-60 è bradicardia: normale negli sportivi, altrimenti da valutare." },
+  "frequenza cardiaca a riposo": { c: "I battiti al minuto a riposo, misurati dall'Apple Watch. Più è bassa (entro la norma), più il cuore è allenato.", a: "Una frequenza a riposo alta e in aumento si associa a minore forma fisica e maggiore rischio cardiovascolare; sale anche con stress, alcol, malattie, poco sonno.", b: "Normale negli sportivi; con capogiri o svenimenti va valutata." },
+  "variabilità cardiaca (hrv)": { c: "Quanto varia l'intervallo tra un battito e l'altro. Riflette l'equilibrio del sistema nervoso autonomo.", a: "In genere migliore: buon recupero e forma fisica.", b: "Più bassa con stress, poco sonno, alcol, malattie o allenamenti eccessivi. Conta l'andamento personale, non il confronto con altri." },
+  "capacità cardiovascolare (vo2max)": { c: "Stima del massimo ossigeno che il corpo riesce a usare durante lo sforzo. È uno dei migliori indicatori di salute e longevità.", a: "Più è alto, migliore è la forma cardiovascolare e più basso il rischio di malattie.", b: "Valori bassi per l'età si associano a più rischio cardiovascolare; si alza con esercizio aerobico più intenso e regolare." },
+  "passi al giorno": { c: "La media dei passi giornalieri registrati dall'iPhone o dall'Apple Watch.", a: "Più passi si associano a minore mortalità, con benefici che crescono fino a circa 8.000-10.000 al giorno.", b: "Sotto i 5.000 al giorno lo stile di vita è considerato sedentario." },
+  "esercizio settimanale": { c: "I minuti di attività almeno moderata in una settimana (minuti di esercizio Apple).", a: "Oltre 150-300 minuti a settimana si ottengono i benefici raccomandati dall'OMS.", b: "Sotto i 150 minuti si è sotto la soglia raccomandata." },
+  "sonno per notte": { c: "Le ore di sonno effettivo per notte, stimate dall'Apple Watch.", a: "Dormire stabilmente oltre 9-10 ore può segnalare problemi di salute o di qualità del sonno.", b: "Sotto le 7 ore abituali si associa a più rischio cardiovascolare, metabolico e di aumento di peso." },
+  "disturbi respiratori nel sonno": { c: "Brevi interruzioni del respiro regolare durante il sonno, rilevate dall'Apple Watch. Non è una diagnosi.", a: "Valori elevati per molte notti possono indicare apnee notturne: russamento forte, pause del respiro, sonnolenza di giorno. Da valutare col medico.", b: "Normale." },
+  "saturazione ossigeno": { c: "La percentuale di emoglobina che trasporta ossigeno nel sangue.", a: "Normale.", b: "Sotto 95% a riposo va valutata; cali notturni ripetuti possono indicare apnee." },
+  "pressione oculare occhio destro": { c: "La pressione interna dell'occhio. Normale circa 10-21 mmHg.", a: "La pressione alta è il principale fattore di rischio per il glaucoma: va controllata dall'oculista.", b: "Di solito senza significato." },
+  "pressione oculare occhio sinistro": { c: "La pressione interna dell'occhio. Normale circa 10-21 mmHg.", a: "La pressione alta è il principale fattore di rischio per il glaucoma: va controllata dall'oculista.", b: "Di solito senza significato." },
+  "neutrofili": { c: "I globuli bianchi che combattono soprattutto i batteri.", a: "Infezioni batteriche, infiammazione, stress, cortisone.", b: "Virus, farmaci, carenze vitaminiche; valori molto bassi aumentano il rischio di infezioni." },
+  "linfociti": { c: "I globuli bianchi che combattono soprattutto i virus.", a: "Infezioni virali in corso o recenti.", b: "Stress, cortisone, alcune infezioni." },
+  "bilirubina totale": { c: "Pigmento giallo prodotto dalla distruzione dei globuli rossi, eliminato dal fegato.", a: "Problemi di fegato o vie biliari, o la sindrome di Gilbert (comune e innocua).", b: "Non ha significato clinico." },
+  "calcio": { c: "Minerale delle ossa, importante anche per muscoli e nervi.", a: "Da approfondire: paratiroidi, eccesso di vitamina D.", b: "Carenza di vitamina D, problemi delle paratiroidi o dei reni." },
+  "ft4": { c: "L'ormone tiroideo libero: si legge insieme al TSH.", a: "Tiroide iperattiva.", b: "Tiroide poco attiva." },
+  "psa": { c: "Antigene prostatico specifico: proteina prodotta dalla prostata.", a: "Può salire per ingrossamento benigno, infiammazione o tumore della prostata. Va interpretato dall'urologo, non è uno screening automatico.", b: "Normale." },
+  "colesterolo non-hdl": { c: "Il colesterolo totale meno l'HDL: comprende tutte le particelle 'cattive'.", a: "Aumenta il rischio cardiovascolare; utile soprattutto quando i trigliceridi sono alti.", b: "Favorevole." },
+};
+const SPIEG_ALIAS = { "vitamina b12 (pg/ml)": "vitamina b12", "vitamina b12 (pmol/l)": "vitamina b12", "glicemia": "glucosio", "ldl": "colesterolo ldl", "hdl": "colesterolo hdl", "hba1c": "emoglobina glicata hba1c", "pcr": "proteina c reattiva (pcr)", "gpt": "alt (gpt)", "got": "ast (got)", "ggt": "gamma gt", "lp(a)": "lipoproteina (a)", "inr": "pt ratio", "psa totale": "psa" };
+function spiegazione(nome) {
+  const k = String(nome || "").trim().toLowerCase(), k2 = k.replace(/\s*\([^)]*\)\s*$/, "");
+  const db = (DB && DB.spiegazioni || []).find((x) => x.id === k || x.id === k2);
+  if (db) return { c: db.cosa, a: db.alto, b: db.basso, n: db.nota, mia: true };
+  return SPIEG[k] || SPIEG[SPIEG_ALIAS[k]] || SPIEG[k2] || SPIEG[SPIEG_ALIAS[k2]] || null;
+}
+function spiegHtml(nome, r, aperta) {
+  const s = spiegazione(nome); if (!s) return "";
+  const [fc] = r ? flag(r) : [""];
+  const riga = (cl, tit, t) => t ? `<p class="${fc === cl ? "evid" : ""}"><b>${tit}</b> ${esc(t)}</p>` : "";
+  return `<details class="spieg" ${aperta ? "open" : ""}><summary>ℹ️ Cosa significa</summary><p>${esc(s.c)}</p>${riga("hi", "Se è alto:", s.a)}${riga("lo", "Se è basso:", s.b)}${s.n ? `<p class="sub">${esc(s.n)}</p>` : ""}<p class="small sub">Spiegazione generale scritta da Claude${s.mia ? " per questo referto" : ""}: non sostituisce il parere del medico, che legge il valore insieme a storia, sintomi e altri esami.</p></details>`;
+}
+
 /* ---------- dashboard grafici ---------- */
 const DIREZ = { "colesterolo ldl": -1, "colesterolo totale": -1, "peso": -1, "capacità cardiovascolare (vo2max)": 1, "pressione sistolica (casa)": -1, "pressione diastolica (casa)": -1, "frequenza cardiaca a riposo": -1, "esercizio settimanale": 1, "passi al giorno": 1, "variabilità cardiaca (hrv)": 1, "trigliceridi": -1, "glucosio": -1, "alt (gpt)": -1, "colesterolo hdl": 1, "bmi": -1 };
 const KPI = ["Colesterolo LDL", "Peso", "Capacità cardiovascolare (VO2max)", "Pressione sistolica (casa)", "Frequenza cardiaca a riposo", "Esercizio settimanale", "Sonno per notte", "Passi al giorno", "Colesterolo totale", "Glucosio"];
@@ -1089,7 +1183,7 @@ function renderGV() {
       <select id="gvCmp" style="width:auto;max-width:100%;flex:1;min-width:170px"><option value="">Confronta con…</option>${altri.map((p) => `<option value="${esc(p.nome)}" ${GV.cmp.toLowerCase() === p.nome.toLowerCase() ? "selected" : ""}>${esc(p.nome)} (${p.n})</option>`).join("")}</select>
       <label class="small sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="gvMa" ${GV.ma ? "checked" : ""} style="width:auto"> Tendenza</label></div>
     <div class="gvc" id="gvc"><div class="tip" id="gvTip"></div></div><div class="leg2" id="gvLeg"></div>
-    <div class="stats" id="gvStats"></div>
+    <div class="stats" id="gvStats"></div>${spiegHtml(u.nome, u, true).replace('class="spieg"', 'class="spieg card" style="margin-top:12px"')}
     <details style="margin-top:12px"><summary class="small">Valori del periodo</summary><div id="gvTab"></div></details>
     <p class="small sub">${esc(fonteRif(u))}. Trascina sul grafico per leggere i valori. Le righe verticali tratteggiate sono visite ed esami.</p></div>`;
   $("#gvCmp").onchange = (e) => { GV.cmp = e.target.value; disegnaGV(); };
