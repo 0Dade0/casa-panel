@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salute">
 <meta name="theme-color" content="#0b1220">
-<title>Salute · v8</title>
+<title>Salute · v9</title>
 <style>
 :root{--bg:#0b1220;--card:#131c2e;--card2:#18233a;--line:#22304d;--ink:#e8eef8;--sub:#8ea3c0;--acc:#4fd1e8;--ok:#3ddc97;--warn:#f6b93b;--bad:#ff5d6c;--blue:#5aa9ff;--r:16px}
 *{box-sizing:border-box}
@@ -55,6 +55,7 @@ nav.tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
 .item .who{font-size:12px;color:var(--sub);font-weight:600}
 .pill{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;display:inline-block}
 .p-scaduto{background:#4a1c25;color:#ffb3bc} .p-presto,.p-ora{background:#4a3a12;color:#ffd98a} .p-ok{background:#123a2b;color:#9cf0cb}
+.p-prenotato{background:#2d2550;color:#cbbcff} .st-prenotato .bar{background:#a78bfa} .dt2.prenotato{background:#a78bfa}
 .p-ignota{background:#273350;color:#c4d2ea} .p-futuro{background:#16304f;color:#a9cdff} .p-off{background:#202a40;color:#8ea3c0}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .sec{margin:18px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--sub);font-weight:700}
@@ -369,14 +370,14 @@ var JSCRYPTO = (function(){
 
 
 /* ======================================================================
-   Salute di famiglia — v8
+   Salute di famiglia — v9
    Dati solo cifrati: PBKDF2-SHA256 (310.000 iterazioni) + AES-256-GCM.
    In locale resta solo la busta cifrata; la sincronizzazione invia a un
    repository GitHub privato il file salute.json, anch'esso cifrato.
    Verso Home Assistant / Casa Panel escono solo DATE di scadenza, senza
    nomi né contenuti sanitari.
    ====================================================================== */
-const VER = 8;
+const VER = 9;
 const SEC_KEY = "salute-sec-v1", SYNC_KEY = "salute-sync-v1", PREF_KEY = "salute-pref-v1";
 const ITER = 310000;
 const CSUB = (window.crypto && window.crypto.subtle) ? window.crypto.subtle : JSCRYPTO.subtle;
@@ -568,7 +569,15 @@ function scadenze(pid) {
     out.push({ pid, key: "ev:" + e.id, nome: "Controllo: " + (e.titolo || "visita"), fonte: "Indicato nel referto del " + fData(e.data) + (e.struttura ? " · " + e.struttura : ""), nota: e.prossimoFonte || "", onco: !!e.onco, due: e.prossimo, stato: cl, tipo: "evento",
       testo: cl === "scaduto" ? "Scaduto da " + (-giorni(t, e.prossimo)) + " giorni" : cl === "presto" ? "Tra " + giorni(t, e.prossimo) + " giorni · " + fData(e.prossimo) : "Il " + fData(e.prossimo) });
   });
-  const rk = { scaduto: 0, ora: 1, presto: 2, ignota: 3, ok: 4, futuro: 5, off: 6 };
+  out.forEach((x) => {
+    if (x.stato === "off") return;
+    const pren = x.tipo === "evento" ? (DB.eventi.find((e) => "ev:" + e.id === x.key) || {}).prenotato : (statoDi(pid, x.key) || {}).prenotato;
+    if (!isData(pren)) return;
+    const g = giorni(t, pren); x.pren = pren; x.due = pren;
+    if (g >= 0) { x.stato = "prenotato"; x.testo = "Prenotato per il " + fData(pren) + (g === 0 ? " · oggi" : g === 1 ? " · domani" : " · tra " + g + " giorni"); }
+    else { x.stato = "ora"; x.testo = "Era prenotato il " + fData(pren) + ": segnalo come fatto o cambia la data"; }
+  });
+  const rk = { scaduto: 0, ora: 1, presto: 2, prenotato: 2.5, ignota: 3, ok: 4, futuro: 5, off: 6 };
   return out.sort((x, y) => rk[x.stato] - rk[y.stato] || String(x.due || "9").localeCompare(String(y.due || "9")) || x.nome.localeCompare(y.nome));
 }
 const tutteScadenze = () => persone().flatMap((p) => scadenze(p.id));
@@ -577,7 +586,7 @@ const urgenti = (l) => l.filter((s) => ["scaduto", "ora", "presto"].includes(s.s
 /* verso Casa Panel: solo date, nessun nome né contenuto sanitario */
 function postaStato() {
   if (!DB || window.parent === window) return;
-  const date = [...new Set(tutteScadenze().filter((s) => s.stato !== "off" && isData(s.due)).map((s) => s.due))].sort().slice(0, 20);
+  const date = [...new Set(tutteScadenze().filter((s) => s.stato !== "off" && isData(s.due)).map((s) => (s.stato === "prenotato" ? "p" : "") + s.due))].sort((a, b) => a.replace("p", "").localeCompare(b.replace("p", ""))).slice(0, 20);
   try { window.parent.postMessage({ tipo: "salute-stato", date: date.join(",") }, "*"); } catch (e) {}
 }
 
@@ -738,7 +747,7 @@ function apriDlg(html) { $("#ov").innerHTML = `<div class="ov" data-a="ovclose">
 function chiudiDlg() { $("#ov").innerHTML = ""; }
 const nomeP = (id) => (persona(id) || {}).nome || id;
 const pill = (s, t) => `<span class="pill p-${s}">${esc(t)}</span>`;
-const LBL = { scaduto: "Scaduto", ora: "Da fare", presto: "In arrivo", ok: "In regola", ignota: "Da registrare", futuro: "Più avanti", off: "Nascosto" };
+const LBL = { scaduto: "Scaduto", ora: "Da fare", presto: "In arrivo", prenotato: "📅 Prenotato", ok: "In regola", ignota: "Da registrare", futuro: "Più avanti", off: "Nascosto" };
 
 function render() {
   if (!DB) return;
@@ -763,7 +772,7 @@ function vScadenze() {
   const ids = chi(), mancaNascita = ids.map(persona).filter((p) => p && !isData(p.nascita));
   let h = mancaNascita.length ? `<div class="card" style="border-color:#4a3a12;margin-bottom:12px">⚠️ Manca la data di nascita di <b>${mancaNascita.map((p) => esc(p.nome)).join(", ")}</b>: senza, non posso calcolare i controlli consigliati. <button class="btn sm" data-a="view" data-v="impostazioni">Inserisci</button></div>` : "";
   const list = ids.flatMap((id) => scadenze(id)), vis = list.filter((s) => s.stato !== "off"), off = list.filter((s) => s.stato === "off");
-  const gruppi = [["Da fare", vis.filter((s) => ["scaduto", "ora", "presto"].includes(s.stato))], ["Da registrare", vis.filter((s) => s.stato === "ignota")], ["In regola", vis.filter((s) => s.stato === "ok")], ["Più avanti", vis.filter((s) => s.stato === "futuro")]];
+  const gruppi = [["Da fare", vis.filter((s) => ["scaduto", "ora", "presto"].includes(s.stato))], ["Prenotati", vis.filter((s) => s.stato === "prenotato")], ["Da registrare", vis.filter((s) => s.stato === "ignota")], ["In regola", vis.filter((s) => s.stato === "ok")], ["Più avanti", vis.filter((s) => s.stato === "futuro")]];
   h += `<div class="row" style="margin-bottom:6px"><span class="sub">${vis.length} controlli seguiti</span><span class="sp"></span><button class="btn sm" data-a="nuovoControllo">+ Controllo personale</button></div>`;
   gruppi.forEach(([t, l]) => { if (!l.length) return; h += `<div class="sec">${t} · ${l.length}</div><div class="grid g2">${l.map(itemHtml).join("")}</div>`; });
   if (!vis.length && !mancaNascita.length) h += `<div class="empty">Nessun controllo da seguire per ora.</div>`;
@@ -775,9 +784,10 @@ function vScadenze() {
 function itemHtml(s) {
   const k = esc(s.pid + "|" + s.key);
   let acts = "";
-  if (s.tipo === "evento") acts = `<button class="btn sm ok" data-a="evFatto" data-k="${k}">✓ Fatto</button><button class="btn sm" data-a="evApri" data-k="${k}">Apri visita</button>`;
+  const pb = s.stato === "off" ? "" : s.pren ? `<button class="btn sm" data-a="prenota" data-k="${k}">📅 Cambia data</button><button class="btn sm" data-a="annullaPren" data-k="${k}">Annulla prenotazione</button>` : `<button class="btn sm" data-a="prenota" data-k="${k}">📅 Prenotato</button>`;
+  if (s.tipo === "evento") acts = `<button class="btn sm ok" data-a="evFatto" data-k="${k}">✓ Fatto</button>${pb}<button class="btn sm" data-a="evApri" data-k="${k}">Apri visita</button>`;
   else {
-    acts = `<button class="btn sm ok" data-a="fatto" data-k="${k}">✓ Fatto oggi</button><button class="btn sm" data-a="dataFatto" data-k="${k}">${s.ultima ? "Cambia data" : "Inserisci data"}</button>`;
+    acts = `<button class="btn sm ok" data-a="fatto" data-k="${k}">✓ Fatto oggi</button><button class="btn sm" data-a="dataFatto" data-k="${k}">${s.ultima ? "Cambia data" : "Inserisci data"}</button>${pb}`;
     if (!s.tappa) acts += `<button class="btn sm" data-a="intervallo" data-k="${k}">Ogni ${s.mesi >= 12 && s.mesi % 12 === 0 ? s.mesi / 12 + (s.mesi === 12 ? " anno" : " anni") : s.mesi + " mesi"}</button>`;
     acts += s.stato === "off" ? `<button class="btn sm" data-a="mostra" data-k="${k}">Segui di nuovo</button>` : `<button class="btn sm" data-a="nascondi" data-k="${k}">Nascondi</button>`;
     if (s.tipo === "personale") acts += `<button class="btn sm bad" data-a="delControllo" data-k="${k}">Elimina</button>`;
@@ -902,7 +912,7 @@ function vImporta() {
       <h3 style="margin:4px 0">${esc(v.titolo || "—")}</h3>${v.struttura ? `<div class="sub">${esc(v.struttura)}</div>` : ""}${v.note ? `<div class="sub" style="white-space:pre-wrap">${esc(v.note)}</div>` : ""}
       ${v.risultati.length ? `<table style="margin-top:8px"><tr><th>Parametro</th><th>Valore</th><th>Rif.</th></tr>${v.risultati.map((r) => { const [fc, ft] = flag(r); return `<tr><td>${esc(r.nome)}</td><td class="num ${fc}">${esc(r.valore)} ${esc(r.unita || "")} <span class="small">${ft}</span></td><td class="small sub">${r.min != null ? fNum(r.min) : "…"}–${r.max != null ? fNum(r.max) : "…"}</td></tr>`; }).join("")}</table>` : ""}
       ${v.controlli.length ? `<div class="sub" style="margin-top:8px">Controlli: ${v.controlli.map((c) => esc((c.nome || (CATALOGO.find((x) => x.id === c.id) || {}).nome || c.id) + (c.mesi ? ` (ogni ${c.mesi} mesi)` : ""))).join(", ")}</div>` : ""}
-      ${isData(v.prossimo) ? `<div class="sub">Prossimo controllo: ${fData(v.prossimo)}${v.prossimoFonte ? " · " + esc(v.prossimoFonte) : ""}</div>` : ""}</div>`).join("") +
+      ${isData(v.prossimo) ? `<div class="sub">Prossimo controllo: ${fData(v.prossimo)}${v.prossimoFonte ? " · " + esc(v.prossimoFonte) : ""}</div>` : ""}${isData(v.prenotato) ? `<div class="sub">📅 Prenotato per il ${fData(v.prenotato)}</div>` : ""}</div>`).join("") +
       `<div class="row"><span class="sp"></span><button class="btn pri" data-a="impConferma">Importa ${IMPORT.voci.length === 1 ? "il referto" : IMPORT.voci.length ? IMPORT.voci.length + " referti" : "i dati"}${(IMPORT.voci.valori || []).length ? " e " + IMPORT.voci.valori.length + " valori" : ""}</button></div>`;
   }
   return h;
@@ -933,7 +943,7 @@ function controllaImport(raw) {
     if (!isData(v.data)) throw new Error(`Referto ${i + 1}: data mancante o nel formato sbagliato (AAAA-MM-GG)`);
     const ris = (v.risultati || []).map((r) => ({ nome: String(r.nome || "").trim(), valore: num(r.valore) ?? String(r.valore ?? "").trim(), unita: String(r.unita || "").trim(), min: num(r.min), max: num(r.max) })).filter((r) => r.nome);
     const ctr = (v.controlli || []).map((c) => typeof c === "string" ? { id: c } : c).filter((c) => c && (c.id || c.nome));
-    return { pid, data: v.data, tipo: TIPI[v.tipo] ? v.tipo : "esame", titolo: String(v.titolo || "").trim(), struttura: String(v.struttura || "").trim(), note: String(v.note || "").trim(), prossimo: isData(v.prossimo) ? v.prossimo : "", prossimoFonte: String(v.prossimo_fonte || "").trim(), onco: v.onco === true, risultati: ris, controlli: ctr };
+    return { pid, data: v.data, tipo: TIPI[v.tipo] ? v.tipo : "esame", titolo: String(v.titolo || "").trim(), struttura: String(v.struttura || "").trim(), note: String(v.note || "").trim(), prossimo: isData(v.prossimo) ? v.prossimo : "", prossimoFonte: String(v.prossimo_fonte || "").trim(), prenotato: isData(v.prenotato) ? v.prenotato : "", onco: v.onco === true, risultati: ris, controlli: ctr };
   });
   if (!voci.length && !pers.length && !sch.length && !ana.length && !val.length && !spg.length) throw new Error("Niente da importare");
   voci.persone = pers; voci.schede = sch; voci.analisi = ana; voci.valori = val; voci.spiegazioni = spg;
@@ -950,7 +960,7 @@ function eseguiImport() {
   IMPORT.voci.forEach((v) => {
     const gia = DB.eventi.find((e) => e.pid === v.pid && e.data === v.data && (e.titolo || "").toLowerCase() === v.titolo.toLowerCase());
     const ev = gia || { id: uid() };
-    upsert("eventi", Object.assign(ev, { pid: v.pid, data: v.data, tipo: v.tipo, titolo: v.titolo, struttura: v.struttura || ev.struttura || "", note: v.note || ev.note || "", prossimo: v.prossimo || ev.prossimo || "", prossimoFonte: v.prossimoFonte || ev.prossimoFonte || "", onco: v.onco || !!ev.onco, prossimoFatto: false }));
+    upsert("eventi", Object.assign(ev, { pid: v.pid, data: v.data, tipo: v.tipo, titolo: v.titolo, struttura: v.struttura || ev.struttura || "", note: v.note || ev.note || "", prossimo: v.prossimo || ev.prossimo || "", prossimoFonte: v.prossimoFonte || ev.prossimoFonte || "", prenotato: v.prenotato || ev.prenotato || "", onco: v.onco || !!ev.onco, prossimoFatto: false }));
     v.risultati.forEach((r) => {
       if (DB.risultati.some((x) => x.pid === v.pid && x.data === v.data && x.nome.toLowerCase() === r.nome.toLowerCase())) { dup++; return; }
       upsert("risultati", Object.assign({ id: uid(), pid: v.pid, data: v.data, ev: ev.id }, r)); nr++;
@@ -966,6 +976,7 @@ function eseguiImport() {
       const sid = v.pid + "|" + key, st = DB.stati.find((s) => s.id === sid), patch = {};
       if (isData(d) && (!st || !isData(st.ultima) || st.ultima < d)) patch.ultima = d;
       if (mesi && c.id) patch.mesi = mesi;
+      if (isData(c.prenotato)) patch.prenotato = c.prenotato;
       if (c.id && c.fonte) { patch.fonte = String(c.fonte); patch.url = /^https:\/\//.test(c.url || "") ? c.url : ""; }
       if (Object.keys(patch).length) upsert("stati", Object.assign({}, st || { id: sid, pid: v.pid, item: key }, patch));
     });
@@ -1043,7 +1054,7 @@ function testoPerClaude(pid) {
 function oncoBox(ids) {
   const l = ids.flatMap((pid) => scadenze(pid)).filter((s) => s.onco && s.stato !== "off");
   if (!l.length) return "";
-  const ord = { scaduto: 0, ora: 1, presto: 2, ignota: 3, ok: 4, futuro: 5 }, tante = ids.length > 1;
+  const ord = { scaduto: 0, ora: 1, presto: 2, prenotato: 2.5, ignota: 3, ok: 4, futuro: 5 }, tante = ids.length > 1;
   l.sort((a, b) => (ord[a.stato] ?? 9) - (ord[b.stato] ?? 9) || String(a.due || "9").localeCompare(String(b.due || "9")));
   return `<div class="card oncobox" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">🎗️ Prevenzione oncologica</h3><span class="sp"></span><span class="small sub">${l.length} controlli</span></div>
     ${l.map((s) => `<div class="ce"><i class="dt2 ${s.stato === "ignota" ? "presto" : s.stato}"></i><span>${tante ? `<span class="sub">${esc(nomeP(s.pid))} · </span>` : ""}<b>${esc(s.nome.replace(/^Controllo: /, ""))}</b> · <span class="sub">${esc(s.testo || "")}</span></span></div>`).join("")}</div>`;
@@ -1273,7 +1284,7 @@ function vCalendario() {
   tutteScadenze().filter((s) => ids.includes(s.pid) && s.stato !== "off" && isData(s.due) && s.due.startsWith(Y + "-")).forEach((s) => voci.push({ d: s.due, pid: s.pid, nome: s.nome.replace(/^Controllo: /, ""), cl: s.stato === "ignota" ? "ok" : s.stato, scad: true }));
   const nFatti = voci.filter((v) => v.cl === "fatto").length, nProg = voci.length - nFatti;
   let h = `<div class="row"><button class="btn sm" data-a="calY" data-v="${Y - 1}">‹ ${Y - 1}</button><span class="sp"></span><h3 style="margin:0;font-size:20px">${Y}</h3><span class="sp"></span><button class="btn sm" data-a="calY" data-v="${Y + 1}">${Y + 1} ›</button></div>
-    <div class="leg"><span><i class="dt2 fatto"></i>Fatto (${nFatti})</span><span><i class="dt2 ok"></i>In programma</span><span><i class="dt2 presto"></i>In arrivo</span><span><i class="dt2 scaduto"></i>Scaduto</span><span>${nProg} scadenze nell'anno</span></div><div class="cal">`;
+    <div class="leg"><span><i class="dt2 fatto"></i>Fatto (${nFatti})</span><span><i class="dt2 ok"></i>In programma</span><span><i class="dt2 presto"></i>In arrivo</span><span><i class="dt2 prenotato"></i>Prenotato</span><span><i class="dt2 scaduto"></i>Scaduto</span><span>${nProg} scadenze nell'anno</span></div><div class="cal">`;
   MESI.forEach((m, i) => {
     const pre = Y + "-" + pad(i + 1), lst = voci.filter((v) => v.d.startsWith(pre)).sort((a, b) => a.d.localeCompare(b.d) || (a.cl === "fatto" ? -1 : 1));
     h += `<div class="card ${t.startsWith(pre) ? "now" : ""}"><div class="row"><b>${m}</b><span class="sp"></span><span class="small sub">${lst.length || ""}</span></div>
@@ -1284,6 +1295,11 @@ function vCalendario() {
 
 /* ---------- azioni ---------- */
 function trovaScad(k) { const [pid] = k.split("|"); return scadenze(pid).find((s) => s.pid + "|" + s.key === k); }
+function prenota(k, d) {
+  const key = k.split("|").slice(1).join("|");
+  if (key.startsWith("ev:")) { const e = DB.eventi.find((x) => "ev:" + x.id === key); if (e) upsert("eventi", Object.assign({}, e, { prenotato: d })); }
+  else setStato(k, { prenotato: d });
+}
 function setStato(k, patch) { const [pid, ...rest] = k.split("|"), item = rest.join("|"), st = DB.stati.find((s) => s.id === k); upsert("stati", Object.assign({}, st || { id: k, pid, item }, patch)); }
 document.addEventListener("click", async (ev) => {
   const el = ev.target.closest("[data-a]"); if (!el) return;
@@ -1305,12 +1321,20 @@ document.addEventListener("click", async (ev) => {
     case "who": WHO = el.dataset.v; return render();
     case "view": VIEW = el.dataset.v; render(); return window.scrollTo(0, 0);
     case "chiudi": return chiudiDlg();
-    case "fatto": setStato(k, { ultima: oggi(), off: false }); return salva("Segnato come fatto oggi");
+    case "fatto": setStato(k, { ultima: oggi(), off: false, prenotato: "" }); return salva("Segnato come fatto oggi");
+    case "prenota": {
+      const s = trovaScad(k);
+      apriDlg(`<h2>📅 ${esc(s ? s.nome.replace(/^Controllo: /, "") : "Controllo")}</h2><p class="sub">Data dell'appuntamento. Finché è prenotato non compare tra gli avvisi di Casa Panel; il giorno prima arriva la notifica sull'iPhone.</p><label class="f"><span>Prenotato per il</span><input type="date" id="pD" value="${esc((s && s.pren) || "")}" min="${oggi()}"></label>
+        <div class="row"><span class="sp"></span><button class="btn" data-a="chiudi">Annulla</button><button class="btn pri" id="pOk">Salva</button></div>`);
+      $("#pOk").onclick = () => { const d = $("#pD").value; if (!isData(d) || d < oggi()) return toast("Scegli una data da oggi in poi"); prenota(k, d); chiudiDlg(); salva("Prenotazione salvata"); };
+      return;
+    }
+    case "annullaPren": prenota(k, ""); return salva("Prenotazione annullata");
     case "dataFatto": {
       const s = trovaScad(k);
       apriDlg(`<h2>${esc(s ? s.nome : "Controllo")}</h2><label class="f"><span>Data dell'ultima volta</span><input type="date" id="dF" value="${esc((s && s.ultima) || "")}" max="${oggi()}"></label>
         <div class="row">${s && s.ultima ? `<button class="btn bad" id="dDel">Togli data</button>` : ""}<span class="sp"></span><button class="btn" data-a="chiudi">Annulla</button><button class="btn pri" id="dOk">Salva</button></div>`);
-      $("#dOk").onclick = () => { const d = $("#dF").value; if (!isData(d)) return toast("Scegli una data"); setStato(k, { ultima: d, off: false }); chiudiDlg(); salva("Salvato"); };
+      $("#dOk").onclick = () => { const d = $("#dF").value; if (!isData(d)) return toast("Scegli una data"); setStato(k, { ultima: d, off: false, prenotato: "" }); chiudiDlg(); salva("Salvato"); };
       if ($("#dDel")) $("#dDel").onclick = () => { setStato(k, { ultima: "" }); chiudiDlg(); salva(); };
       return;
     }
@@ -1337,7 +1361,7 @@ document.addEventListener("click", async (ev) => {
       return;
     }
     case "delControllo": { const s = trovaScad(k); if (!s || !confirm(`Eliminare "${s.nome}"?`)) return; elimina("controlli", s.key); const st = DB.stati.find((x) => x.id === k); if (st) elimina("stati", st.id); return salva("Eliminato"); }
-    case "evFatto": { const e = DB.eventi.find((x) => "ev:" + x.id === k.split("|").slice(1).join("|")); if (e) { upsert("eventi", Object.assign({}, e, { prossimoFatto: true })); salva("Fatto"); } return; }
+    case "evFatto": { const e = DB.eventi.find((x) => "ev:" + x.id === k.split("|").slice(1).join("|")); if (e) { upsert("eventi", Object.assign({}, e, { prossimoFatto: true, prenotato: "" })); salva("Fatto"); } return; }
     case "evApri": { const e = DB.eventi.find((x) => "ev:" + x.id === k.split("|").slice(1).join("|")); if (e) formEvento(e); return; }
     case "apriGrafico": return apriGrafico(el.dataset.p, el.dataset.n);
     case "gvChiudi": return chiudiGV();
