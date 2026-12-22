@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salute">
 <meta name="theme-color" content="#0b1220">
-<title>Salute · v9</title>
+<title>Salute · v10</title>
 <style>
 :root{--bg:#0b1220;--card:#131c2e;--card2:#18233a;--line:#22304d;--ink:#e8eef8;--sub:#8ea3c0;--acc:#4fd1e8;--ok:#3ddc97;--warn:#f6b93b;--bad:#ff5d6c;--blue:#5aa9ff;--r:16px}
 *{box-sizing:border-box}
@@ -370,14 +370,14 @@ var JSCRYPTO = (function(){
 
 
 /* ======================================================================
-   Salute di famiglia — v9
+   Salute di famiglia — v10
    Dati solo cifrati: PBKDF2-SHA256 (310.000 iterazioni) + AES-256-GCM.
    In locale resta solo la busta cifrata; la sincronizzazione invia a un
    repository GitHub privato il file salute.json, anch'esso cifrato.
    Verso Home Assistant / Casa Panel escono solo DATE di scadenza, senza
    nomi né contenuti sanitari.
    ====================================================================== */
-const VER = 9;
+const VER = 10;
 const SEC_KEY = "salute-sec-v1", SYNC_KEY = "salute-sync-v1", PREF_KEY = "salute-pref-v1";
 const ITER = 310000;
 const CSUB = (window.crypto && window.crypto.subtle) ? window.crypto.subtle : JSCRYPTO.subtle;
@@ -586,7 +586,7 @@ const urgenti = (l) => l.filter((s) => ["scaduto", "ora", "presto"].includes(s.s
 /* verso Casa Panel: solo date, nessun nome né contenuto sanitario */
 function postaStato() {
   if (!DB || window.parent === window) return;
-  const date = [...new Set(tutteScadenze().filter((s) => s.stato !== "off" && isData(s.due)).map((s) => (s.stato === "prenotato" ? "p" : "") + s.due))].sort((a, b) => a.replace("p", "").localeCompare(b.replace("p", ""))).slice(0, 20);
+  const date = [...new Set(tutteScadenze().filter((s) => s.stato !== "off" && isData(s.due)).map((s) => (s.stato === "prenotato" ? "p" : "") + (s.tappa && s.stato === "ora" && isData(s.fin) ? s.fin : s.due)))].sort((a, b) => a.replace("p", "").localeCompare(b.replace("p", ""))).slice(0, 20);
   try { window.parent.postMessage({ tipo: "salute-stato", date: date.join(",") }, "*"); } catch (e) {}
 }
 

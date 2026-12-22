@@ -15,7 +15,7 @@
  *   salute_scadenze: input_text.salute_scadenze                       (facoltativo: riceve SOLO le date delle prossime scadenze
  *                                                                     per l'avviso generico e la notifica, nessun dato sanitario)
  */
-const CP_VERSION = '1.8.7';
+const CP_VERSION = '1.8.8';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -546,7 +546,7 @@ class CasaPanel extends HTMLElement {
       if (f && f.dataset.src !== xUrl) { f.remove(); f = null; }
       if (!f) {
         f = document.createElement('iframe');
-        f.dataset.t = this._tab; f.dataset.src = xUrl; f.src = xUrl;
+        f.dataset.t = this._tab; f.dataset.src = xUrl; f.src = (this._tab === 'salute' || this._tab === 'finanze') ? xUrl + (xUrl.includes('?') ? '&' : '?') + 'cp=' + CP_VERSION : xUrl;
         f.referrerPolicy = 'no-referrer'; f.setAttribute('allow', 'clipboard-write; fullscreen; autoplay'); f.allowFullscreen = true;
         if (this._tab === 'finanze') f.addEventListener('load', () => this._finanzeSync(f));
         if (this._tab === 'salute') f.addEventListener('load', () => this._saluteSync(f));
@@ -592,7 +592,7 @@ class CasaPanel extends HTMLElement {
     if (!f || ev.source !== f.contentWindow) return;
     try { if (ev.origin !== new URL(c.salute_url, location.href).origin) return; } catch (e) { return; }
     const v = String(d.date || '');
-    if (v.length > 255 || !/^(\d{4}-\d{2}-\d{2}(,\d{4}-\d{2}-\d{2})*)?$/.test(v)) return;
+    if (v.length > 255 || !/^(p?\d{4}-\d{2}-\d{2}(,p?\d{4}-\d{2}-\d{2})*)?$/.test(v)) return;
     const ent = this._saluteEnt();
     if (!this._st(ent) || this._v(ent) === v || (v === '' && this._v(ent) === 'unknown')) return;
     this._hass.callService('input_text', 'set_value', { entity_id: ent, value: v }).catch(() => {});
