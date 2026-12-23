@@ -15,7 +15,7 @@
  *   salute_scadenze: input_text.salute_scadenze                       (facoltativo: riceve SOLO le date delle prossime scadenze
  *                                                                     per l'avviso generico e la notifica, nessun dato sanitario)
  */
-const CP_VERSION = '1.8.8';
+const CP_VERSION = '1.8.9';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -182,7 +182,7 @@ class CasaPanel extends HTMLElement {
     c.telecamere.forEach((t) => add(t.entita));
     Object.values(c.sicurezza).flat().forEach(add);
     if (c.esterno) { add(c.esterno.temperatura); add(c.esterno.umidita); }
-    add(c.blocco); add(this._weatherId()); add(this._saluteEnt());
+    add(c.blocco); add(this._weatherId()); add(this._saluteEnt()); add(this._acquaEnt());
     Object.keys(this._hass.states).forEach((k) => { if (/^(person|switch|light|fan|cover|vacuum|lock|camera|media_player)\./.test(k)) ids.add(k); });
     this._watch = [...ids]; this._watchAt = Date.now();
     return this._watch;
@@ -327,6 +327,10 @@ class CasaPanel extends HTMLElement {
       case 'sel': this._guard(() => h.callService('select', 'select_option', { entity_id: d.id, option: d.o })); break;
       case 'ack': { const st = this._st(d.id); if (!st) break; const opts = st.attributes.options || []; const off = opts.find((o) => /ferm|spent|vuot|off/i.test(o)) || opts[0];
         h.callService('input_select', 'select_option', { entity_id: d.id, option: off }); break; }
+      // serbatoi del robot cambiati: azzera il contatore delle pulizie (chiede solo conferma, senza codice)
+      case 'acqua': this._pending = () => h.callService('counter', 'reset', { entity_id: d.id })
+          .then(() => this._note('Serbatoi cambiati: contatore azzerato')).catch((e) => this._note(`Serbatoi: ${(e && e.message) || 'errore'}`));
+        this._modal = { type: 'confirm', label: 'Hai cambiato i serbatoi di Ambrogio? Azzero il contatore.' }; this._renderModal(); break;
       case 'confirm-yes': { const p = this._pending; this._pending = null; this._modal = null; this._renderModal(); if (p) p(); break; }
     }
   }
@@ -859,12 +863,21 @@ class CasaPanel extends HTMLElement {
       parts,
     };
   }
+  // contatore "pulizie dal cambio acqua": da robot.contatore_acqua, altrimenti lo trova da solo
+  _acquaEnt() {
+    const c = this._cfg.robot; if (!c || !this._hass) return null;
+    if (c.contatore_acqua) return this._st(c.contatore_acqua) ? c.contatore_acqua : null;
+    return Object.keys(this._hass.states).find((k) => /^counter\..*(acqua|serbato)/.test(k)) || null;
+  }
   _robotMini() {
     const R = this._robot(); if (!R || R.missing) return '';
     const s = R.st.state, run = ['cleaning', 'returning'].includes(s), b = this._n(R.bat);
     const err = s === 'error';
+    const wq = this._acquaEnt(), wn = wq ? this._n(wq) : null;
+    const acqua = wq ? `<button class="ackb acqb" data-a="acqua" data-id="${wq}" aria-label="Serbatoi cambiati, azzera contatore">${ic('mdi:water-sync')}<span><em>Serbatoi${wn != null ? ' · ' : ''}</em>${wn != null ? fmt(wn) : ''}</span></button>` : '';
+    const bt = b != null ? `${ic(b > 20 ? 'mdi:battery-high' : 'mdi:battery-low', 'xs')} ${fmt(b)}%` : '';
     return `<div class="card app ${run ? 'run' : ''} ${err ? 'err' : ''}" data-a="tab" data-t="robot"><div class="drum">${ic('mdi:robot-vacuum')}</div>
-      <div><div class="an">${esc(R.nome)}</div><div class="as">${esc(VAC_ST[s] || s)}</div></div><span class="sp"></span>${b != null ? `<b class="aw">${ic(b > 20 ? 'mdi:battery-high' : 'mdi:battery-low', 'xs')} ${fmt(b)}%</b>` : ''}</div>`;
+      <div class="${acqua ? 'rmtx' : ''}"><div class="an">${esc(R.nome)}</div><div class="as">${esc(VAC_ST[s] || s)}</div>${acqua && bt ? `<div class="asub rbt">${bt}</div>` : ''}</div><span class="sp"></span>${acqua || (bt ? `<b class="aw">${bt}</b>` : '')}</div>`;
   }
   _vRobot() {
     const R = this._robot();
@@ -1109,6 +1122,9 @@ ha-icon.wsm{--mdc-icon-size:22px;color:#ffd166} ha-icon.wmd{--mdc-icon-size:30px
 .app.done .as{color:var(--ok)} .asub{font-size:12px;color:#bfe9d6;margin-top:2px;white-space:nowrap}
 .ackb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 12px;border-radius:14px;background:rgba(61,220,151,.18);border:1px solid rgba(61,220,151,.6);font-size:12px;font-weight:600;flex-shrink:0}
 .ackb ha-icon{--mdc-icon-size:22px;color:var(--ok)}
+.acqb{background:rgba(79,209,232,.14);border-color:rgba(79,209,232,.5);white-space:nowrap} .acqb ha-icon{color:var(--acc)}
+.rmtx{overflow:hidden} .rmtx .as,.rmtx .an{overflow:hidden;text-overflow:ellipsis} .asub.rbt{color:var(--sub,#9fb3cf)} .acqb em{font-style:normal}
+@media (min-width:701px) and (max-width:1000px){.acqb em{display:none} .acqb{padding:8px 10px} .app:has(.acqb){gap:10px;padding-left:12px;padding-right:12px} .app:has(.acqb) .drum{width:46px;height:46px;flex-shrink:0}}
 .strip.done{background:linear-gradient(90deg,rgba(61,220,151,.22),rgba(61,220,151,.05));border-color:rgba(61,220,151,.5);border-left:4px solid var(--ok)} .strip.done>ha-icon{color:var(--ok)}
 .alert.done{border-left-color:var(--ok);background:rgba(61,220,151,.1)} .alert.done ha-icon{color:var(--ok)}
 .badge.done{background:var(--ok)}
