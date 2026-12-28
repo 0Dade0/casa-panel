@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.coingecko.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
-<title>Cruscotto Finanze · v55</title>
+<title>Cruscotto Finanze · v56</title>
 
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
@@ -376,7 +376,7 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 <div class="topbar">
 <div class="topbar-in">
 <div class="brand">
-<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v55</small></h1>
+<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v56</small></h1>
 <span class="sub" id="srcLabel">archivio locale</span>
 </div>
 <span class="filemeta" id="fileMeta"></span><span class="syncbadge hidden" id="syncBadge"></span>
@@ -566,7 +566,7 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 <p>Uso le entrate registrate nel cruscotto come entrate nette: non sottraggo altre tasse. Con la spunta disattivata includo tutte le entrate, anche eventuali rimborsi, trasferimenti e incassi straordinari. Con la spunta attivata includo solo i movimenti con categoria o sottocategoria identificata come stipendio (anche “salario” o “retribuzione”). Il filtro non cambia i mesi confrontati: un mese senza stipendio registrato conta come zero, senza aumentare artificialmente la media. La scelta resta salvata nel browser e nel backup JSON.</p>
 <p>Per confrontare periodi omogenei, considero gli stessi mesi presenti in tutti gli anni selezionati e ne calcolo la media mensile. Un mese è presente se contiene almeno un movimento; controlla che la registrazione sia completa. I periodi del cruscotto vanno dal 27 al 26; il periodo aperto e quelli futuri sono esclusi.</p>
 <p>Gli importi sono espressi in euro del primo anno selezionato. Divido le entrate per l’aumento composto dei prezzi NIC ISTAT tra quell’anno e l’anno osservato. L’uso delle medie annue è un’approssimazione per i periodi parziali. Gli anni senza tasso ufficiale disponibile non hanno un valore reale calcolato.</p>
-<p>Il pulsante scarica le serie NIC mensili 167_744 e 167_745 e le medie annue 167_742 e 167_747 dal servizio ufficiale ISTAT. I dati scaricati restano nel browser e nel backup JSON. Se il servizio non risponde, mantengo gli ultimi dati validi; senza aggiornamenti uso gli indici mensili incorporati fino ad agosto 2026 e le medie annue fino al 2025. Le ipotesi manuali della versione precedente non vengono usate. Avvia questa versione con “Apri_Cruscotto_v55.command” per usare il collegamento locale a ISTAT.</p>
+<p>Il pulsante scarica le serie NIC mensili 167_744 e 167_745 e le medie annue 167_742 e 167_747 dal servizio ufficiale ISTAT. I dati scaricati restano nel browser e nel backup JSON. Se il servizio non risponde, mantengo gli ultimi dati validi; senza aggiornamenti uso gli indici mensili incorporati fino ad agosto 2026 e le medie annue fino al 2025. Le ipotesi manuali della versione precedente non vengono usate. Avvia questa versione con “Apri_Cruscotto_v56.command” per usare il collegamento locale a ISTAT.</p>
 <p class="hint">Fonti: <a href="https://www.istat.it/comunicato-stampa/prezzi-al-consumo-dicembre-2021/" rel="noopener" target="_blank">ISTAT 2020–2021</a> · <a href="https://www.istat.it/comunicato-stampa/prezzi-al-consumo-dicembre-2023-2/" rel="noopener" target="_blank">2022–2023</a> · <a href="https://www.istat.it/comunicato-stampa/prezzi-al-consumo-dicembre-2025/" rel="noopener" target="_blank">2024–2025</a>.</p>
 </div></div></div>
 </section>
@@ -770,7 +770,7 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 </div>
 <div class="card">
 <div class="card-head"><div><h2>Salva e ripristina</h2><div class="hint">I dati vivono nel browser: salva ogni tanto</div></div></div>
-<p class="note"><b>Per riaprire il cruscotto:</b> conserva tutta la cartella e avvia sempre <b>Apri_Cruscotto_v55.command</b>, anche dopo aver riacceso il computer. <b>Scarica HTML</b> salva soltanto la pagina; il <b>backup JSON</b> salva i tuoi dati e le impostazioni. ETF e ISTAT richiedono il servizio di avvio.</p>
+<p class="note"><b>Per riaprire il cruscotto:</b> conserva tutta la cartella e avvia sempre <b>Apri_Cruscotto_v56.command</b>, anche dopo aver riacceso il computer. <b>Scarica HTML</b> salva soltanto la pagina; il <b>backup JSON</b> salva i tuoi dati e le impostazioni. ETF e ISTAT richiedono il servizio di avvio.</p>
 <p class="hintline" style="margin:0 0 14px">Il salvataggio scarica una <b>copia aggiornata del file Excel</b>: appende le righe in SPESE e GUADAGNI e le colonne mese in ASSET PATRIMONIO. Fogli, grafici e formattazione restano intatti. In Excel poi fai <b>Dati → Aggiorna tutto</b> per allineare le pivot.</p>
 <div class="rowbtns" style="margin-top:0">
 <button class="filebtn" id="dlExcel">Salva il file Excel</button>
@@ -1758,7 +1758,7 @@ function backupCartella(forza){
     .finally(function(){ bkCartBusy = false; });
 }
 function cartellaHtml(){
-  if(!servizioLocale()) return '<div class="note" style="margin-top:14px"><b>Backup automatico nella cartella</b> disponibile aprendo il cruscotto con Apri_Cruscotto_v55.command.</div>';
+  if(!servizioLocale()) return '<div class="note" style="margin-top:14px"><b>Backup automatico nella cartella</b> disponibile aprendo il cruscotto con Apri_Cruscotto_v56.command.</div>';
   return '<div class="note" style="margin-top:14px" id="bkCartBox"></div>';
 }
 function aggiornaCartella(){
@@ -1852,12 +1852,12 @@ function cambiMancanti(){
 }
 async function aggiornaCambi(manuale){
   if(fxBusy) return;
-  if(location.protocol === "file:"){ if(manuale) toast("Apri il cruscotto con Apri_Cruscotto_v55.command per scaricare i cambi"); return; }
+  if(location.protocol === "file:"){ if(manuale) toast("Apri il cruscotto con Apri_Cruscotto_v56.command per scaricare i cambi"); return; }
   fxBusy = true; fxTried = Date.now(); var owner = DB;
   try{
     var r = await fetch("/fx-history", { signal:AbortSignal.timeout(45000) });
     var j = await r.json().catch(function(){ return {}; });
-    if(r.status === 404) throw new Error("servizio della versione precedente: chiudi la finestra di avvio e riapri Apri_Cruscotto_v55.command");
+    if(r.status === 404) throw new Error("servizio della versione precedente: chiudi la finestra di avvio e riapri Apri_Cruscotto_v56.command");
     if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
     var n = Object.keys(j.rates || {}).length;
     if(n < 50) throw new Error("risposta incompleta");
@@ -2267,13 +2267,13 @@ async function refreshPrices(automatic){
   currentPricesBusy=true;currentPricesAttempt=Date.now();var btn=el('refreshPrices');btn.disabled=true;btn.textContent='Aggiorno…';var errors=[],hit=0,marketHit=0,cryptoHit=0;currentPriceErrors={};
   async function quote(symbol){
     var response=await v54Prezzi('/quote?symbol='+encodeURIComponent(symbol),{signal:AbortSignal.timeout(25000)});
-    if(response.status===404)throw new Error('Servizio precedente: chiudi la finestra di avvio con Ctrl+C e riapri Apri_Cruscotto_v55.command della nuova cartella.');
-    var data;try{data=await response.json();}catch(e){throw new Error('Il servizio prezzi non risponde correttamente. Riavvia Apri_Cruscotto_v55.command della nuova cartella.');}
+    if(response.status===404)throw new Error('Servizio precedente: chiudi la finestra di avvio con Ctrl+C e riapri Apri_Cruscotto_v56.command della nuova cartella.');
+    var data;try{data=await response.json();}catch(e){throw new Error('Il servizio prezzi non risponde correttamente. Riavvia Apri_Cruscotto_v56.command della nuova cartella.');}
     if(!response.ok)throw new Error(data.error||'Quotazione non disponibile');
     if(data.symbol!==symbol||!isNum(data.price)||data.price<=0||!isNum(data.ts)||!['EUR','USD'].includes(data.currency))throw new Error('Quotazione non valida');return data;
   }
   try{
-    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v55.command per aggiornare ETF e azioni.');
+    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v56.command per aggiornare ETF e azioni.');
     try{var fx=await quote('EURUSD=X');DB.fx={eurusd:fx.price,ts:fx.ts,src:'Yahoo Finance'};}catch(e){errors.push('Cambio non aggiornato');}
     var assets=DB.assets.filter(function(a){return a.attivo!==false&&a.tipo!=='CONTO'&&!/^(LIQUIDITA|CASH)$/.test(String(a.nome).trim().toUpperCase());});
     var others=[];
@@ -3078,7 +3078,7 @@ function paParseIstat(xml,type){
 async function paUpdateIstat(){
   if(paUpdating)return;
   if(location.origin!=='http://127.0.0.1:18743'){
-    paUpdateMessage='Per aggiornare, apri il cruscotto con “Apri_Cruscotto_v55.command”, nella stessa cartella. Il browser non consente il collegamento diretto del file HTML a ISTAT. I dati attuali sono conservati.';paUpdateStatus();return;
+    paUpdateMessage='Per aggiornare, apri il cruscotto con “Apri_Cruscotto_v56.command”, nella stessa cartella. Il browser non consente il collegamento diretto del file HTML a ISTAT. I dati attuali sono conservati.';paUpdateStatus();return;
   }
   var owner=DB;paUpdating=true;paUpdateMessage='Sto scaricando i dati ufficiali ISTAT. Può richiedere fino a quattro minuti…';paUpdateStatus();
   var controller=new AbortController(),timer=setTimeout(function(){controller.abort();},240000);
@@ -3459,7 +3459,7 @@ async function paUpdateMarkets(){
   if(paMarketBusy)return;paMarketBusy=true;paMarketMessage='Aggiornamento delle quotazioni in corso…';renderPaReturns();
   var cfg=paSettings(),o=paInvestedModel(),symbols=Array.from(new Set(Object.values(o.needed).filter(Boolean))),errors=[],count=0;cfg.marketPrices=cfg.marketPrices||{};
   try{
-    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v55.command per scaricare le quotazioni.');
+    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v56.command per scaricare le quotazioni.');
     for(var symbol of symbols){
       try{var response=await fetch('/market?symbol='+encodeURIComponent(symbol),{signal:AbortSignal.timeout(45000)}),data=await response.json();
         if(!response.ok)throw new Error(data.error||'Download non riuscito');
@@ -8104,7 +8104,7 @@ function renderPiano(){
  box.querySelectorAll('[data-pn]').forEach(function(b){b.onclick=function(){metti({nome:b.dataset.pn,imp:0,quando:pianoYM(12),tipo:b.dataset.pt,on:true});rifai();
   var l=[].slice.call(box.querySelectorAll('.pi-v')).filter(function(d){return !d.querySelector('[data-f=imp]').value;}).pop();if(l)l.querySelector(b.dataset.pn?'[data-f=imp]':'[data-f=nome]').focus();};});
 }
-/* ============ v55: prezzi sempre aggiornati ============
+/* ============ v56: prezzi sempre aggiornati ============
    Sul Mac arrivano dal servizio locale; su iPad, iPhone e Casa Panel dal file prezzi.json,
    che GitHub aggiorna da solo due volte al giorno nel repository casa-panel. */
 var v54File=null,v54Quando=0,v54Provato=0;
@@ -8341,7 +8341,7 @@ function renderAltro(){
  el('alXls').onclick=function(){el('backupBtn').click();};el('alHtml').onclick=function(){el('downloadDashboard').click();};
  el('alVista').onclick=function(){opt().vistaCompleta=true;save();setTab('home');toast('Vista completa: per tornare a quella semplice vai in Home');};
 }
-/* ============ v55: grafici e calcoli in chiaro nella vista semplice ============ */
+/* ============ v56: grafici e calcoli in chiaro nella vista semplice ============ */
 function wData(m){ /* giorno vero del movimento: le voci fisse portate avanti hanno il mese vecchio, comanda la mensilità */
  var x=m.per.split('_'),mm=+x[0]-1,y=+x[1],g=+m.giorno||28;if(g<27)mm++;
  return new Date(y,mm,Math.min(g,new Date(y,mm+1,0).getDate()),12).getTime();
@@ -8397,7 +8397,7 @@ function wSegnoS(d){return '<b class="'+(d>0?'neg':'pos')+'">'+(d>=0?'+':'−')+
 /* ---- costi fissi: prima quelli veri, poi quello che decide lui ---- */
 function wFissi(){
  var att=analizzaRicorrenti().voci.filter(function(v){return v.stato==='ATT';}),A=[],B=[],R=[];
- att.forEach(function(v){(isAccumulo(v.cat)?R:(v.haBudget||v.cat==='TRADING LUNGO TERMINE')?B:A).push(v);});
+ att.forEach(function(v){if(v.cat==='TRADING LUNGO TERMINE')return;(isAccumulo(v.cat)?R:v.haBudget?B:A).push(v);});
  function som(l){return l.reduce(function(a,v){return a+v.pesoMese;},0);}
  function righe(l){return l.sort(function(a,b){return b.pesoMese-a.pesoMese;}).map(function(v){
   var raro=v.intervallo>1,note=[raro?v.cadLab+', '+eur2(v.tipico,'EURO')+' ogni volta':'',v.mesiFa>=2&&v.cat!=='TRADING LUNGO TERMINE'?'ultima volta '+perLabel(v.ultimo)+': se l’hai disdetto, toglilo sotto':''].filter(Boolean).join(' · ');
@@ -8785,12 +8785,12 @@ function backupAutomatico(){
 async function downloadDashboardHTML(){
   var button=el('downloadDashboard');button.disabled=true;
   try{
-    if(location.protocol==='file:')throw new Error('Apri il cruscotto con Apri_Cruscotto_v55.command per scaricare la copia HTML.');
+    if(location.protocol==='file:')throw new Error('Apri il cruscotto con Apri_Cruscotto_v56.command per scaricare la copia HTML.');
     var response=await fetch('./',{cache:'no-store',signal:AbortSignal.timeout(15000)});
     if(!response.ok)throw new Error('Download non riuscito. Riprova.');
     var source=await response.text();
-    if(!/<!doctype html/i.test(source)||!source.includes('id="downloadDashboard"'))throw new Error('La pagina ricevuta non è la dashboard aggiornata. Riavvia Apri_Cruscotto_v55.command.');
-    download('Cruscotto_Finanze_v55_'+tradeToday()+'.html',new Blob([source],{type:'text/html;charset=utf-8'}));
+    if(!/<!doctype html/i.test(source)||!source.includes('id="downloadDashboard"'))throw new Error('La pagina ricevuta non è la dashboard aggiornata. Riavvia Apri_Cruscotto_v56.command.');
+    download('Cruscotto_Finanze_v56_'+tradeToday()+'.html',new Blob([source],{type:'text/html;charset=utf-8'}));
     toast('HTML scaricato. I tuoi dati si salvano separatamente: Dati → backup JSON. Per gli aggiornamenti online conserva anche la cartella di avvio.');
   }catch(e){toast(e.message);}finally{button.disabled=false;}
 }
@@ -9366,7 +9366,7 @@ compattaTesti();
 el("btnBlocca").addEventListener("click", blocca);
 ["click","keydown"].forEach(function(ev){ document.addEventListener(ev, armaAutoLock, true); });
 
-/* ============ v55: Fiscale crypto (perimetro Crypto.com App + Exchange) ============
+/* ============ v56: Fiscale crypto (perimetro Crypto.com App + Exchange) ============
    Motore: FiscaleMotore (funzioni pure). File grezzi in IndexedDB "cruscotto-fiscale"; impostazioni e correzioni in DB.fiscale
    (quindi anche nel backup normale e nella cifratura). Nessun dato esce dal browser: al servizio locale vanno solo
    richieste di prezzi pubblici e, se lo chiedi, il backup fiscale nella cartella dei backup. */
@@ -9654,7 +9654,7 @@ function fzInfoFile(kind, text){
 
 /* ---------- prezzi giornalieri dal servizio locale ---------- */
 async function fzAggiornaPrezzi(assets, silenzioso){
-  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v55.command per scaricare i prezzi"); return; }
+  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v56.command per scaricare i prezzi"); return; }
   var c = fzCfg(), ok = [], ko = [];
   FZ.serie = FZ.serie || {};
   for(var i = 0; i < assets.length; i++){
@@ -9662,7 +9662,7 @@ async function fzAggiornaPrezzi(assets, silenzioso){
     var sym = c.simboli[a] || (a + "-EUR");
     try{
       var r = await fetch("/daily?symbol=" + encodeURIComponent(sym), { signal:AbortSignal.timeout(45000) }), j = await r.json().catch(function(){ return {}; });
-      if(r.status === 404) throw new Error("servizio della versione precedente: riavvia Apri_Cruscotto_v55.command");
+      if(r.status === 404) throw new Error("servizio della versione precedente: riavvia Apri_Cruscotto_v56.command");
       if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
       FZ.serie[a] = { symbol:sym, source:j.source, checkedAt:j.checkedAt, prices:j.prices }; ok.push(a);
     }catch(e){ ko.push(a + " (" + sym + "): " + e.message); }
@@ -10744,7 +10744,7 @@ async function fzRipristinaArchivio(o){
 }
 async function fzBackupJson(){ fzCfg(); return JSON.stringify({ v:"fiscale-2", creato:new Date().toISOString(), profili:fzProfili(), serie:FZ.serie || {}, files:(FZ.allFiles || []).map(function(f){ return { nome:f.nome, kind:f.kind, text:f.text, hash:f.hash, aggiunto:f.aggiunto, info:f.info, profilo:f.profilo || "p1" }; }) }); }
 async function fzBackupCartella(){
-  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v55.command per salvare nella cartella"); return; }
+  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v56.command per salvare nella cartella"); return; }
   try{ var r = await fetch("/backup-fiscale", { method:"POST", headers:{ "Content-Type":"application/json" }, body:await fzBackupJson() }), j = await r.json().catch(function(){ return {}; });
     if(!r.ok) throw new Error(j.error || ("HTTP " + r.status)); fzCfg().ultimoBackup = new Date().toISOString(); save(); toast("Backup fiscale salvato in " + j.dir); renderFiscale(); }
   catch(e){ toast("Backup fiscale non salvato: " + e.message); }
