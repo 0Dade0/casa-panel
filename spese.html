@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.coingecko.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
-<title>Cruscotto Finanze · v54</title>
+<title>Cruscotto Finanze · v55</title>
 
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
@@ -365,12 +365,18 @@ body.v51s #tblReg .pill,body.v51s #regConta{display:none!important}
 @media(max-width:700px){body.v51s #tblReg thead{display:none}body.v51s #tblReg,body.v51s #tblReg tbody{display:block}body.v51s #tblReg tr[data-mid]{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);background:none!important}body.v51s #tblReg tr[data-mid] td{border:0;padding:0;background:none}
 body.v51s #tblReg tr[data-mid] td:nth-child(2){grid-area:1/1;font-size:14.5px}body.v51s #tblReg tr[data-mid] td:nth-child(6){grid-area:1/2}body.v51s #tblReg tr[data-mid] td:nth-child(7){grid-area:1/3}body.v51s #tblReg tr[data-mid] td:nth-child(3){grid-area:2/1;font-size:12.5px}body.v51s #tblReg tr[data-mid] td:nth-child(1){grid-area:2/2;font-size:12px;text-align:right}body.v51s #tblReg tr[data-mid] td:nth-child(4){display:none}
 body.v51s #tblAsset td:first-child{white-space:normal;font-size:13px}body.v51s #tblAsset th:nth-child(4),body.v51s #tblAsset td:nth-child(4):not([colspan]){display:none}}
+body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),body.v51s #tab-fissi>*:not(#fissiBox):not(#fxAvviso):not(.w-voci),body.v51s .w-legacy,body:not(.v51s) #mesiBox,body:not(.v51s) #fissiBox,body:not(.v51s) #prezziBox,body:not(.v51s) #patBox{display:none!important}
+#catSemplice h2,.w-box h2{font-size:16px}.w-box{display:grid;gap:14px;margin-bottom:14px}.w-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}.w-c{margin-top:12px}.w-c>div{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;margin-top:8px}.w-c .hs-tr{height:14px;margin:0;border-radius:4px}.w-c b{font-variant-numeric:tabular-nums}.w-dice{font-size:15px;margin:12px 0 0}.w-num{display:flex;flex-wrap:wrap;gap:12px 34px;margin-top:12px}.w-num div{font-size:13px;color:var(--ink-2)}.w-num b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.25}.w-num b.pos{color:var(--good)}
+.w-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 16px;padding:10px 0;border-top:1px solid var(--line);font-size:14px;align-items:baseline}.w-r:first-of-type{border-top:0}.w-r>*:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums;min-width:74px}.w-r small{grid-column:1/-1;text-align:left!important;color:var(--ink-2);font-size:12.5px}button.w-r{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;font-size:14px;color:inherit;text-align:left;cursor:pointer}button.w-r:hover{background:var(--accent-soft)}.w-r.h{font-size:12px;color:var(--ink-2);padding:4px 0}
+.w-conf{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px;font-size:13px;color:var(--ink-2)}.w-conf select,.sc-top select{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}.sc-mesi>div{cursor:pointer}
+@media(max-width:700px){.w-m4{grid-template-columns:minmax(0,1fr) auto auto auto!important;gap:2px 9px;font-size:13px!important}.w-m4>*:nth-child(n+2){min-width:52px!important}body.v51s #tblTarget th:nth-child(2),body.v51s #tblTarget td:nth-child(2),body.v51s #tblTarget th:nth-child(5),body.v51s #tblTarget td:nth-child(5),body.v51s #tblTarget th:nth-child(7),body.v51s #tblTarget td:nth-child(7){display:none}body.v51s #tblTarget td:first-child{white-space:normal;font-size:12.5px}body.v51s #navS{overflow-x:auto;flex-wrap:nowrap}body.v51s #navS .tab{white-space:nowrap;padding-left:9px;padding-right:9px;font-size:13px}}
+.w-cta{background:var(--accent);color:var(--surface);font-weight:600;font-size:14px;padding:9px 14px;border-radius:8px;text-decoration:none;display:inline-block}.w-m4{grid-template-columns:minmax(0,1fr) repeat(3,minmax(90px,auto))}
 @media(max-width:760px){.hs{grid-template-columns:minmax(0,1fr)}.hs-big{font-size:34px}}
 </style>
 <div class="topbar">
 <div class="topbar-in">
 <div class="brand">
-<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v54</small></h1>
+<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v55</small></h1>
 <span class="sub" id="srcLabel">archivio locale</span>
 </div>
 <span class="filemeta" id="fileMeta"></span><span class="syncbadge hidden" id="syncBadge"></span>
@@ -495,7 +501,7 @@ body.v51s #tblAsset td:first-child{white-space:normal;font-size:13px}body.v51s #
   Se sfori, conta lo speso vero. A fine mese, se hai speso meno, il pulsante <b>Chiudi a</b> abbassa il previsto alla somma effettiva.</div></details>
 </section>
 <!-- ===== FLUSSI ===== -->
-<section class="hidden" id="tab-flussi"><header class="v32-intro"><h2>Entrate e uscite · i numeri del periodo</h2><p>Scegli il periodo e leggi in sequenza: quanto entra ed esce, cosa rimane ogni mese, come cambia nel tempo.</p></header>
+<section class="hidden" id="tab-flussi"><div id="mesiBox"></div><header class="v32-intro"><h2>Entrate e uscite · i numeri del periodo</h2><p>Scegli il periodo e leggi in sequenza: quanto entra ed esce, cosa rimane ogni mese, come cambia nel tempo.</p></header>
 <div class="toolbar">
 <div class="field"><label for="fAnno">Periodo</label><select id="fAnno"></select></div>
 <div class="seg" id="fScope">
@@ -547,7 +553,7 @@ body.v51s #tblAsset td:first-child{white-space:normal;font-size:13px}body.v51s #
 </div>
 </section>
 <!-- ===== ANALISI ===== -->
-<section class="hidden" id="tab-acquisto"><header class="v32-intro"><h2>Potere d’acquisto · cosa cambia con i prezzi</h2><p>Entrate, stipendio, inflazione e patrimonio rispondono a domande diverse. Ogni blocco mostra il proprio risultato e il periodo coperto.</p></header>
+<section class="hidden" id="tab-acquisto"><div id="prezziBox"></div><header class="v32-intro"><h2>Potere d’acquisto · cosa cambia con i prezzi</h2><p>Entrate, stipendio, inflazione e patrimonio rispondono a domande diverse. Ogni blocco mostra il proprio risultato e il periodo coperto.</p></header>
 <div class="card"><div class="card-head"><div><h2 style="font-size:21px">Il tuo potere d’acquisto, oggi</h2><p style="margin:6px 0">Confronta le tue entrate recenti con lo stesso periodo dell’anno precedente, al netto dell’inflazione.</p></div></div>
 <div class="toolbar" style="margin-bottom:4px"><button class="ghostbtn" id="paUpdate" type="button">Aggiorna dati ISTAT</button></div><p class="hint" style="margin:4px 0">Scarica gli indici mensili e le medie annue ISTAT. Il confronto recente usa anche i mesi già disponibili dell’anno in corso.</p><p aria-live="polite" class="hint" id="paUpdateStatus" role="status"></p><div style="margin:18px 0"><label style="display:inline-flex;align-items:center;gap:9px;font-weight:600"><input aria-describedby="paSalaryHint" id="paSalaryOnly" type="checkbox"/> Considera solo lo stipendio</label><p aria-live="polite" class="hint" id="paSalaryHint" style="margin:5px 0"></p></div><div id="paRecent"><div style="margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:10px"><label style="display:block;margin-bottom:12px">Periodo da vedere<br/><select id="paSimplePeriod"><option value="3">Ultimi 3 mesi disponibili</option><option value="12">Ultimi 12 mesi disponibili</option><option value="custom">Scelgo io i mesi</option></select></label><div id="paSimpleDates" style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap"><label>Dal mese<br/><select id="paRangeStart"></select></label><label>Al mese<br/><select id="paRangeEnd"></select></label></div><label style="display:block">Cosa vuoi confrontare?<br/><select id="paSimpleView"><option value="inflation">Le mie entrate con e senza inflazione</option><option value="previous">Le mie entrate con l’anno precedente</option><option value="custom">Le mie entrate con un altro periodo</option></select></label><div id="paSimpleReference" style="margin-top:12px"><label>Periodo di confronto: inizia da<br/><select id="paCompareStart"></select></label><p class="hint" id="paSimpleReferenceEnd"></p></div><p aria-live="polite" class="hint" id="paSimpleRangeStatus"></p></div><h3 id="paRecentTitle" style="font-size:18px"></h3><div aria-live="polite" id="paRecentHeadline" style="font-size:26px;font-weight:600;margin-top:12px"></div><p id="paRecentSummary"></p><details class="v31-details"><summary>Come leggere questi dati</summary><p class="hint">Quando il confronto è attivo, le due percentuali confrontano i periodi selezionati: “Entrate” usa gli importi incassati, “Potere d’acquisto” li corregge per l’inflazione. Il filtro stipendio vale per entrambi. Non vengono sottratte le spese.</p></details><div id="paRecentChart" style="overflow-x:auto"></div><div class="legend" id="paRecentLegend"></div><p class="hint" id="paIncomeChartHelp"></p><p class="hint" id="paRecentCoverage"></p><div class="v32-open"><h3>Numeri e metodo del confronto recente</h3><div class="tablewrap"><table id="paRecentTable"></table></div><p class="hint">Per ogni mese, entrate reali = entrate registrate × 100 / indice dei prezzi (base 2025). Confronto le medie delle entrate reali sulle coppie di mesi complete, nella finestra di 3 o 12 mesi scelta. I buchi nei dati interrompono le linee del grafico. Se uno dei due mesi manca, la coppia non entra nella percentuale. Gli indici precedenti al 2026 sono raccordati alla base 2025 usando l’indice medio ufficiale 2025, pari a 122,6 in base 2015: possono esserci piccoli scarti di arrotondamento.</p><p class="hint">I periodi contabili del cruscotto vanno dal 27 al 26, mentre ISTAT misura mesi solari: associo a ciascun periodo l’indice del mese indicato, quindi il confronto è una stima. Sono esclusi periodi contabili aperti o futuri e osservazioni ISTAT provvisorie, stimate o previste. La presenza di movimenti non garantisce che le registrazioni siano complete.</p></div></div><div style="margin-top:28px;border-top:1px solid var(--line);padding-top:22px"><h3 style="font-size:18px">Il mio stipendio sta migliorando?</h3><p class="hint" id="paSalaryPeriod"></p><p aria-live="polite" id="paSalaryResult" style="font-size:22px;font-weight:600"></p><p id="paSalaryNumbers"></p><div class="v32-open"><h3>Grafico, dati e approfondimenti</h3><p class="hint">Confronto gli stessi mesi usati sopra; con il confronto disattivato uso gli stessi mesi dell’anno precedente. Il calcolo include premi e tredicesima se registrati come stipendio: una variazione degli incassi non implica necessariamente un aumento della paga base. Cambi di orario e imposte possono influire. I periodi contabili sono quelli del cruscotto (27–26).</p><div id="paSalaryChart" style="overflow-x:auto"></div><p class="hint">Grigio: variazione percentuale dello stipendio netto incassato. Blu: variazione dopo l’inflazione. Ogni punto confronta un mese con il corrispondente mese del periodo di confronto. Sopra zero hai un aumento; sotto zero una diminuzione. Passa sui punti o toccali per i valori precisi.</p><div class="v32-open"><h3>Un riferimento nazionale: come crescono le retribuzioni in Italia</h3><p id="paSalaryNational"></p><p class="hint">È un confronto orientativo delle variazioni: ISTAT misura retribuzioni contrattuali orarie lorde, mentre qui registri incassi netti mensili. Non indica se il tuo stipendio è sopra o sotto lo stipendio medio nazionale, né una graduatoria. Il riferimento ha un periodo fisso, indicato qui, e non cambia con il filtro dei grafici.</p><p class="hint">Fonte: <a href="https://www.istat.it/comunicato-stampa/retribuzioni-contrattuali-luglio-settembre-2026/" rel="noopener" target="_blank">ISTAT, retribuzioni luglio–settembre 2026</a>, pubblicato il 30 ottobre 2026 e verificato il 24 novembre 2026. Dato incorporato in questa versione; il pulsante di aggiornamento inflazione non aggiorna le retribuzioni nazionali.</p></div></div></div><div style="margin-top:28px;border-top:1px solid var(--line);padding-top:22px"><h3 style="font-size:18px">Come si muove l’inflazione</h3><p aria-live="polite" id="paInflationSummary" style="font-size:20px;font-weight:600"></p><div class="v32-open"><h3>Grafico, dati e approfondimenti</h3><p class="hint">Il valore percentuale è scritto sopra ogni punto; passa sul punto o toccalo per leggere mese e valore preciso. Per periodi lunghi puoi scorrere il grafico orizzontalmente. Ogni punto mostra quanto sono aumentati i prezzi rispetto allo stesso mese di un anno prima. +3% significa che il paniere medio costa il 3% in più; se la linea scende ma resta sopra zero, i prezzi continuano a salire, più lentamente.</p><div id="paInflationChart" style="overflow-x:auto"></div><p class="hint" id="paInflationPeriod"></p><div class="v32-open"><h3>Valori dell’inflazione</h3><div class="tablewrap"><table id="paInflationTable"></table></div><p class="hint">Variazione su 12 mesi = (indice del mese / indice dello stesso mese dell’anno precedente − 1) × 100. Uso gli indici NIC nazionali disponibili: i raccordi tra basi e gli arrotondamenti possono produrre piccoli scarti dal tasso pubblicato nel comunicato ISTAT. Non è l’inflazione del tuo paniere personale.</p></div></div></div>
 <div style="margin-top:28px;border-top:1px solid var(--line);padding-top:22px"><h3 style="font-size:18px">Il potere d’acquisto del patrimonio complessivo</h3><p aria-live="polite" id="paWealthSummary" style="font-size:18px;font-weight:600"></p><div class="v32-open"><h3>Grafico, dati e approfondimenti</h3><p class="hint">Uso lo stesso totale in euro della scheda Patrimonio: comprende liquidità, investimenti e crypto. La linea grigia mostra il valore nominale; la blu quanto vale ai prezzi medi del 2025. La spunta “solo stipendio” non cambia questo grafico.</p><div id="paWealthChart" style="overflow-x:auto"></div><div class="legend"><span><i class="swatch" style="background:var(--muted)"></i>Patrimonio nominale</span><span><i class="swatch" style="background:var(--accent)"></i>Patrimonio reale · euro 2025</span></div><p class="hint" id="paWealthPeriod"></p><p class="hint">La variazione include nuovi risparmi, versamenti, prelievi e oscillazioni degli investimenti: non è il rendimento del portafoglio. I mesi senza rilevazioni restano vuoti. Il totale dipende dalla completezza degli asset registrati.</p><div class="v32-open"><h3>Valori e composizione del patrimonio</h3><div class="tablewrap"><table id="paWealthTable"></table></div><p class="hint">Patrimonio reale = patrimonio nominale × 100 / indice mensile dei prezzi in base 2025. Il grafico usa la finestra di 3 o 12 mesi scelta sopra e termina all’ultima rilevazione coperta dall’inflazione. Può quindi avere un periodo diverso dal grafico delle entrate.</p></div></div></div><div style="margin-top:28px;border-top:1px solid var(--line);padding-top:22px"><h3 style="font-size:18px">Investimenti + BBVA contro inflazione</h3><p aria-live="polite" class="hint" id="paMarketStatus"></p><p aria-live="polite" id="paReturnsHeadline" style="font-size:24px;font-weight:600"></p><p id="paReturnsSummary"></p><p class="hint" id="paInvestmentCoverage"></p><p class="hint" id="paBBVAWarning"></p><div class="v32-open"><h3>Grafico, dati e approfondimenti</h3><button class="ghostbtn" id="paMarketUpdate" type="button">Aggiorna rendimenti</button><div id="paReturnsChart" style="overflow-x:auto"></div><div class="legend"><span><i class="swatch" style="background:var(--accent)"></i>Investimenti + BBVA · rendimento cumulato</span><span><i class="swatch" style="background:var(--s2)"></i>Inflazione</span></div><p class="hint">Blu: rendimento di investimenti e BBVA, pesato secondo la tua asset allocation. Arancione: inflazione. Ogni punto è cumulato dall’inizio del grafico: se la blu è sopra, il rendimento stimato batte l’inflazione.</p><div class="v32-open"><h3>Pesi, rendimenti e fonti</h3><p class="hint" id="paInvestedWeights"></p><div class="tablewrap"><table id="paReturnsTable"></table></div><div id="paMarketDetails"></div><p class="hint">I pesi sono gli importi in euro della composizione storica a inizio mese. Gli altri conti e la liquidità non investita sono esclusi. I nuovi apporti cambiano i pesi nei mesi successivi, senza essere scambiati per guadagni. Directa e crypto: variazione dei prezzi rettificati scaricati da Yahoo Finance, in euro (incluso il cambio per strumenti in dollari). BBVA: tasso annuo lordo registrato per il mese × giorni del mese / giorni dell’anno. Non uso differenze dei saldi, versamenti o prelievi per ricavare gli interessi. Le maggiorazioni per nuova liquidità sono escluse.</p><p class="hint">Rendimento mensile totale = somma di peso × rendimento di ogni asset. Esempio: un asset con peso 10% che rende +5% contribuisce per +0,5 punti percentuali. A parità di pesi, la cifra investita non cambia la percentuale di rendimento. I rendimenti mensili vengono composti. È una stima basata su pesi di inizio mese: acquisti e vendite durante il mese non sono ricostruiti giorno per giorno; un asset venduto resta nei mesi in cui era presente, poi esce dai pesi. Non comprende tasse personali, commissioni esterne o ricompense crypto non presenti nei prezzi. BBVA è simulato al lordo delle imposte, usando il tasso applicato al mese. Il tasso si modifica in Inserisci → Rilevazione patrimonio; il mese nuovo riprende l’ultimo disponibile.</p><div class="v32-open"><h3>Associazione degli strumenti alle quotazioni</h3><p class="hint">I tuoi strumenti attuali sono già associati. Per un nuovo strumento non riconosciuto, inserisci una volta il suo simbolo Yahoo Finance e premi Aggiorna rendimenti. Verifica nome, mercato e valuta della quotazione. La scelta resta nel backup.</p><div id="paSymbolMappings"></div></div></div></div></div><div class="v32-open" style="margin-top:24px;border-top:1px solid var(--line);padding-top:16px"><div aria-live="polite" id="paHeadline" style="font-size:26px;font-weight:600;margin:20px 0 4px"></div><p id="paSummary" style="margin:0 0 24px"></p>
@@ -560,7 +566,7 @@ body.v51s #tblAsset td:first-child{white-space:normal;font-size:13px}body.v51s #
 <p>Uso le entrate registrate nel cruscotto come entrate nette: non sottraggo altre tasse. Con la spunta disattivata includo tutte le entrate, anche eventuali rimborsi, trasferimenti e incassi straordinari. Con la spunta attivata includo solo i movimenti con categoria o sottocategoria identificata come stipendio (anche “salario” o “retribuzione”). Il filtro non cambia i mesi confrontati: un mese senza stipendio registrato conta come zero, senza aumentare artificialmente la media. La scelta resta salvata nel browser e nel backup JSON.</p>
 <p>Per confrontare periodi omogenei, considero gli stessi mesi presenti in tutti gli anni selezionati e ne calcolo la media mensile. Un mese è presente se contiene almeno un movimento; controlla che la registrazione sia completa. I periodi del cruscotto vanno dal 27 al 26; il periodo aperto e quelli futuri sono esclusi.</p>
 <p>Gli importi sono espressi in euro del primo anno selezionato. Divido le entrate per l’aumento composto dei prezzi NIC ISTAT tra quell’anno e l’anno osservato. L’uso delle medie annue è un’approssimazione per i periodi parziali. Gli anni senza tasso ufficiale disponibile non hanno un valore reale calcolato.</p>
-<p>Il pulsante scarica le serie NIC mensili 167_744 e 167_745 e le medie annue 167_742 e 167_747 dal servizio ufficiale ISTAT. I dati scaricati restano nel browser e nel backup JSON. Se il servizio non risponde, mantengo gli ultimi dati validi; senza aggiornamenti uso gli indici mensili incorporati fino ad agosto 2026 e le medie annue fino al 2025. Le ipotesi manuali della versione precedente non vengono usate. Avvia questa versione con “Apri_Cruscotto_v54.command” per usare il collegamento locale a ISTAT.</p>
+<p>Il pulsante scarica le serie NIC mensili 167_744 e 167_745 e le medie annue 167_742 e 167_747 dal servizio ufficiale ISTAT. I dati scaricati restano nel browser e nel backup JSON. Se il servizio non risponde, mantengo gli ultimi dati validi; senza aggiornamenti uso gli indici mensili incorporati fino ad agosto 2026 e le medie annue fino al 2025. Le ipotesi manuali della versione precedente non vengono usate. Avvia questa versione con “Apri_Cruscotto_v55.command” per usare il collegamento locale a ISTAT.</p>
 <p class="hint">Fonti: <a href="https://www.istat.it/comunicato-stampa/prezzi-al-consumo-dicembre-2021/" rel="noopener" target="_blank">ISTAT 2020–2021</a> · <a href="https://www.istat.it/comunicato-stampa/prezzi-al-consumo-dicembre-2023-2/" rel="noopener" target="_blank">2022–2023</a> · <a href="https://www.istat.it/comunicato-stampa/prezzi-al-consumo-dicembre-2025/" rel="noopener" target="_blank">2024–2025</a>.</p>
 </div></div></div>
 </section>
@@ -646,18 +652,18 @@ body.v51s #tblAsset td:first-child{white-space:normal;font-size:13px}body.v51s #
 
 
 <div class="v32-block" id="v32-wealth-value"><header class="v32-block-head"><h2>1. Quanto vale il patrimonio</h2><p>Totale e variazioni delle rilevazioni nella valuta selezionata. Una crescita del totale non coincide con un rendimento.</p></header><div class="grid g4" id="kpiPat" style="margin-bottom:14px"></div><div class="card span2"><div class="card-head"><div><h2>Andamento patrimonio</h2><div class="hint" id="patHint"></div></div></div>
-<div class="chartbox"><canvas id="chPat"></canvas></div></div></div><div class="v32-block" id="v32-wealth-composition"><header class="v32-block-head"><h2>2. Dove sono i soldi</h2><p>Composizione, liquidità e dettaglio degli asset. L’autonomia usa l’ultima rilevazione disponibile, come nel calcolo originale.</p></header><div class="grid g3" id="v32Composition"></div><div class="card"><div class="card-head"><div><h2>Asset allocation</h2><div class="hint" id="allocHint"></div></div></div>
+<div class="chartbox"><canvas id="chPat"></canvas></div></div></div><div id="patBox"></div><div class="v32-block" id="v32-wealth-composition"><header class="v32-block-head"><h2>2. Dove sono i soldi</h2><p>Composizione, liquidità e dettaglio degli asset. L’autonomia usa l’ultima rilevazione disponibile, come nel calcolo originale.</p></header><div class="grid g3" id="v32Composition"></div><div class="card"><div class="card-head"><div><h2>Asset allocation</h2><div class="hint" id="allocHint"></div></div></div>
 <div class="chartbox"><canvas id="chAlloc"></canvas></div></div><details class="v51d card"><summary>Composizione nel tempo, autonomia e obiettivi</summary><div class="card"><div class="card-head"><div><h2>Composizione nel tempo</h2><div class="hint">Liquidità / Investimenti / Crypto</div></div></div>
 <div class="chartbox"><canvas id="chMix"></canvas></div></div><div class="card" id="cardRunway" style="margin-bottom:14px"><div class="card-head">
 <div><h2>Quanti mesi coprirebbe la liquidità</h2><div class="hint">Se le entrate si fermassero domani, con la spesa media degli ultimi 12 mesi chiusi</div></div></div>
 <div id="runway"></div></div><div class="card" id="cardTarget" style="margin-top:14px"><div class="card-head"><div><h2>Allocazione obiettivo e prossimo versamento</h2><div class="hint" id="tgHint"></div></div><div class="field"><label for="tgVers">Prossimo versamento</label><input class="num" id="tgVers" step="50" min="0" style="width:120px" type="number"/></div></div><div class="tablewrap"><table id="tblTarget"></table></div><div class="hintline" id="tgNota" style="margin-top:10px"></div></div></details><div class="card"><div class="card-head"><div><h2>Dettaglio asset</h2><div class="hint">Valore, peso e variazione sul mese precedente</div></div></div>
-<div class="tablewrap"><table id="tblAsset"></table></div></div></div><details class="v51d card"><summary>Rendimenti, operazioni e stima imposte</summary><div class="v32-block" id="v32-wealth-results"><header class="v32-block-head"><h2>3. Accumulo e risultati degli investimenti</h2><p>La variazione residua e i rendimenti stimati vanno letti separatamente. Per le operazioni controlla mese, valuta e copertura delle quotazioni.</p></header><div class="card" style="margin-bottom:14px"><div class="card-head"><div><h2>Crescita: risparmio e variazione residua</h2><div class="hint" id="vrHint"></div></div></div>
+<div class="tablewrap"><table id="tblAsset"></table></div></div></div><details class="v51d card"><summary>Rendimenti, operazioni e stima imposte</summary><div class="v32-block" id="v32-wealth-results"><header class="v32-block-head"><h2>3. Accumulo e risultati degli investimenti</h2><p>La variazione residua e i rendimenti stimati vanno letti separatamente. Per le operazioni controlla mese, valuta e copertura delle quotazioni.</p></header><div class="card" style="margin-bottom:14px"><div class="card-head"><div><h2>Perché il patrimonio cambia</h2><div class="hint" id="vrHint"></div></div></div>
 <div class="chartbox"><canvas id="chVR"></canvas></div></div><div class="card" style="margin:14px 0"><div class="card-head"><div><h2>Rendimenti da acquisti e vendite</h2><div class="hint" id="tradePerformanceHint"></div></div><div class="field"><label for="tradeReportMonth">Valuta al mese</label><input id="tradeReportMonth" type="month"/></div></div><p class="hint" id="tradePerformanceStatus"></p><div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:12px 0"><div class="field"><label for="invCurrency">Vista</label><select id="invCurrency"><option value="TUTTO">Tutto in euro (dollari al cambio di ogni operazione)</option><option value="DOLLARI">Solo asset in dollari, in USD</option></select></div><button class="ghostbtn" id="invUpdateHistory" type="button">Aggiorna storico per i grafici</button></div><p class="hint" id="invHistoryStatus" role="status"></p><p class="hint" id="invScope"></p><div class="grid g3" id="invKpis" style="margin-bottom:14px"></div>
 <div class="grid g2"><div><h3>Guadagno o perdita per asset</h3><p class="hint">Verde: risultato delle vendite. Blu: guadagno o perdita ancora nella posizione aperta. Gli acquisti aumentano il costo, non il guadagno.</p><div class="chartbox tall"><canvas id="chInvPnl"></canvas></div></div><div><h3>Guadagno o perdita in percentuale</h3><p class="hint">Percentuali separate per posizione aperta e vendite, rispetto al relativo costo. Dall’acquisto al mese scelto, non annualizzate. Gli asset venduti restano visibili.</p><div class="chartbox tall"><canvas id="chInvAssetReturns"></canvas></div></div></div>
 <h3>Risultato cumulato delle operazioni</h3><p class="hint">P&amp;L cumulato dalle operazioni registrate. Blu: realizzato più posizione aperta. Verde: solo realizzato. I mesi sono ricostruiti usando quantità del registro e prezzi di chiusura; ove coerenti, uso le rilevazioni salvate.</p><div class="chartbox"><canvas id="chInvHistory"></canvas></div>
 <h3>Risultato per anno</h3><p class="hint">Guadagno o perdita di ogni anno: valore a fine anno − valore a inizio anno − acquisti + ricavi delle vendite. L’anno in corso arriva alla data selezionata. La percentuale nella tabella sotto (metodo Modified Dietz) è indicata solo quando il capitale investito nell’anno è abbastanza stabile da renderla sensata.</p><div class="chartbox"><canvas id="chInvAnnual"></canvas></div><p class="hint" id="invCoverage"></p><div class="v32-open"><h3>Numeri del confronto annuale e limiti</h3><div class="tablewrap"><table id="invAnnualTable"></table></div><p class="hint">P&amp;L annuo = valore finale − valore iniziale − acquisti + ricavi delle vendite. I flussi sono considerati a inizio giornata. Cashback/interessi in token contribuiscono al risultato. Il dato è calcolato solo con valutazioni iniziali/finali disponibili e capitale ponderato positivo. Le serie online coprono fino a cinque anni. Split, fusioni e altri eventi che modificano le quantità richiedono un registro coerente; dividendi non registrati non sono inclusi.</p></div><div class="tablewrap"><table id="tradePerformanceTable"></table></div><div class="card" id="cardOps" style="margin:18px 0;box-shadow:none"><div class="card-head"><div><h2>Operazioni in dettaglio · dollari ed euro</h2><div class="hint">Ogni vendita con il cambio del giorno. Il risultato in euro usa il costo medio in euro (ogni acquisto al suo cambio) e il ricavo al cambio della vendita: è il numero che conta per te e per le imposte. L’effetto cambio è la parte del risultato dovuta al dollaro salito o sceso tra acquisti e vendita.</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><div class="field"><label for="opAsset">Asset</label><select id="opAsset"></select></div><div class="field"><label for="opAnno">Anno</label><select id="opAnno"></select></div><div class="field"><label for="opTipo">Mostra</label><select id="opTipo"><option value="SELL">Solo vendite</option><option value="ALL">Tutte le operazioni</option></select></div><button class="ghostbtn" id="opFx" type="button">Aggiorna cambi BCE</button><button class="ghostbtn" id="opXlsx" type="button">Esporta Excel</button></div></div><p class="hint" id="opStato"></p><div class="grid g3" id="opKpi" style="margin-bottom:12px"></div><div class="tablewrap" style="max-height:460px;overflow:auto"><table id="tblOps"></table></div></div><div class="card" id="cardTasse" style="margin:18px 0;box-shadow:none"><div class="card-head"><div><h2>Stima imposte sulle vendite dell’anno</h2><div class="hint" id="txHint"></div></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><div class="field"><label for="txAnno">Anno</label><select id="txAnno"></select></div><div class="field"><label for="txEtf">ETF, ETC, azioni %</label><input class="num" id="txEtf" step="0.5" style="width:80px" type="number"/></div><div class="field"><label for="txCry">Crypto %</label><input class="num" id="txCry" step="0.5" style="width:80px" type="number"/></div></div></div><div class="grid g3" id="txKpi" style="margin-bottom:12px"></div><div class="tablewrap"><table id="tblTasse"></table></div><p class="hint" id="txNota"></p></div><p class="hint">Rendimento aperto = (valore − costo residuo) / costo residuo. Rendimento vendite = risultato realizzato / costo delle quantità vendute. Per una posizione avviata con “Punto zero di mercato”, la base sostituisce il costo storico: i risultati iniziano da quella data. Nella vista «Tutto in euro» gli asset in dollari sono convertiti operazione per operazione al cambio BCE del giorno (o a quello che indichi nel registro): così euro e dollari si sommano senza mescolare il cambio di oggi con prezzi di anni fa. Gli ingressi a costo zero aumentano le quantità senza aggiungere costo: il risultato include il beneficio di cashback e interessi. Per lo storico CRO importato, le chiusure USDT/USD e i cambi BCE sono conversioni di riferimento, non necessariamente i cambi effettivi di Crypto.com: se conosci il cambio reale di un’operazione, scrivilo nel registro. Le commissioni assenti dal CSV sono considerate zero. Nei mesi passati uso la rilevazione salvata e richiedo quantità coerenti; nel mese corrente uso il prezzo disponibile. Queste percentuali sono distinte dal confronto con l’inflazione basato sui rendimenti di mercato. I calcoli non costituiscono un prospetto fiscale.</p></div></div></details></section>
 <!-- ===== COSTI FISSI ===== -->
-<section class="hidden" id="tab-fissi">
+<section class="hidden" id="tab-fissi"><div id="fissiBox"></div>
 <div class="toolbar">
 <div class="field"><label for="fxMens">Mensilità</label><select id="fxMens"></select></div>
 <span class="hintline" id="fxMensNota"></span>
@@ -764,7 +770,7 @@ body.v51s #tblAsset td:first-child{white-space:normal;font-size:13px}body.v51s #
 </div>
 <div class="card">
 <div class="card-head"><div><h2>Salva e ripristina</h2><div class="hint">I dati vivono nel browser: salva ogni tanto</div></div></div>
-<p class="note"><b>Per riaprire il cruscotto:</b> conserva tutta la cartella e avvia sempre <b>Apri_Cruscotto_v54.command</b>, anche dopo aver riacceso il computer. <b>Scarica HTML</b> salva soltanto la pagina; il <b>backup JSON</b> salva i tuoi dati e le impostazioni. ETF e ISTAT richiedono il servizio di avvio.</p>
+<p class="note"><b>Per riaprire il cruscotto:</b> conserva tutta la cartella e avvia sempre <b>Apri_Cruscotto_v55.command</b>, anche dopo aver riacceso il computer. <b>Scarica HTML</b> salva soltanto la pagina; il <b>backup JSON</b> salva i tuoi dati e le impostazioni. ETF e ISTAT richiedono il servizio di avvio.</p>
 <p class="hintline" style="margin:0 0 14px">Il salvataggio scarica una <b>copia aggiornata del file Excel</b>: appende le righe in SPESE e GUADAGNI e le colonne mese in ASSET PATRIMONIO. Fogli, grafici e formattazione restano intatti. In Excel poi fai <b>Dati → Aggiorna tutto</b> per allineare le pivot.</p>
 <div class="rowbtns" style="margin-top:0">
 <button class="filebtn" id="dlExcel">Salva il file Excel</button>
@@ -1752,7 +1758,7 @@ function backupCartella(forza){
     .finally(function(){ bkCartBusy = false; });
 }
 function cartellaHtml(){
-  if(!servizioLocale()) return '<div class="note" style="margin-top:14px"><b>Backup automatico nella cartella</b> disponibile aprendo il cruscotto con Apri_Cruscotto_v54.command.</div>';
+  if(!servizioLocale()) return '<div class="note" style="margin-top:14px"><b>Backup automatico nella cartella</b> disponibile aprendo il cruscotto con Apri_Cruscotto_v55.command.</div>';
   return '<div class="note" style="margin-top:14px" id="bkCartBox"></div>';
 }
 function aggiornaCartella(){
@@ -1846,12 +1852,12 @@ function cambiMancanti(){
 }
 async function aggiornaCambi(manuale){
   if(fxBusy) return;
-  if(location.protocol === "file:"){ if(manuale) toast("Apri il cruscotto con Apri_Cruscotto_v54.command per scaricare i cambi"); return; }
+  if(location.protocol === "file:"){ if(manuale) toast("Apri il cruscotto con Apri_Cruscotto_v55.command per scaricare i cambi"); return; }
   fxBusy = true; fxTried = Date.now(); var owner = DB;
   try{
     var r = await fetch("/fx-history", { signal:AbortSignal.timeout(45000) });
     var j = await r.json().catch(function(){ return {}; });
-    if(r.status === 404) throw new Error("servizio della versione precedente: chiudi la finestra di avvio e riapri Apri_Cruscotto_v54.command");
+    if(r.status === 404) throw new Error("servizio della versione precedente: chiudi la finestra di avvio e riapri Apri_Cruscotto_v55.command");
     if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
     var n = Object.keys(j.rates || {}).length;
     if(n < 50) throw new Error("risposta incompleta");
@@ -2261,13 +2267,13 @@ async function refreshPrices(automatic){
   currentPricesBusy=true;currentPricesAttempt=Date.now();var btn=el('refreshPrices');btn.disabled=true;btn.textContent='Aggiorno…';var errors=[],hit=0,marketHit=0,cryptoHit=0;currentPriceErrors={};
   async function quote(symbol){
     var response=await v54Prezzi('/quote?symbol='+encodeURIComponent(symbol),{signal:AbortSignal.timeout(25000)});
-    if(response.status===404)throw new Error('Servizio precedente: chiudi la finestra di avvio con Ctrl+C e riapri Apri_Cruscotto_v54.command della nuova cartella.');
-    var data;try{data=await response.json();}catch(e){throw new Error('Il servizio prezzi non risponde correttamente. Riavvia Apri_Cruscotto_v54.command della nuova cartella.');}
+    if(response.status===404)throw new Error('Servizio precedente: chiudi la finestra di avvio con Ctrl+C e riapri Apri_Cruscotto_v55.command della nuova cartella.');
+    var data;try{data=await response.json();}catch(e){throw new Error('Il servizio prezzi non risponde correttamente. Riavvia Apri_Cruscotto_v55.command della nuova cartella.');}
     if(!response.ok)throw new Error(data.error||'Quotazione non disponibile');
     if(data.symbol!==symbol||!isNum(data.price)||data.price<=0||!isNum(data.ts)||!['EUR','USD'].includes(data.currency))throw new Error('Quotazione non valida');return data;
   }
   try{
-    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v54.command per aggiornare ETF e azioni.');
+    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v55.command per aggiornare ETF e azioni.');
     try{var fx=await quote('EURUSD=X');DB.fx={eurusd:fx.price,ts:fx.ts,src:'Yahoo Finance'};}catch(e){errors.push('Cambio non aggiornato');}
     var assets=DB.assets.filter(function(a){return a.attivo!==false&&a.tipo!=='CONTO'&&!/^(LIQUIDITA|CASH)$/.test(String(a.nome).trim().toUpperCase());});
     var others=[];
@@ -3072,7 +3078,7 @@ function paParseIstat(xml,type){
 async function paUpdateIstat(){
   if(paUpdating)return;
   if(location.origin!=='http://127.0.0.1:18743'){
-    paUpdateMessage='Per aggiornare, apri il cruscotto con “Apri_Cruscotto_v54.command”, nella stessa cartella. Il browser non consente il collegamento diretto del file HTML a ISTAT. I dati attuali sono conservati.';paUpdateStatus();return;
+    paUpdateMessage='Per aggiornare, apri il cruscotto con “Apri_Cruscotto_v55.command”, nella stessa cartella. Il browser non consente il collegamento diretto del file HTML a ISTAT. I dati attuali sono conservati.';paUpdateStatus();return;
   }
   var owner=DB;paUpdating=true;paUpdateMessage='Sto scaricando i dati ufficiali ISTAT. Può richiedere fino a quattro minuti…';paUpdateStatus();
   var controller=new AbortController(),timer=setTimeout(function(){controller.abort();},240000);
@@ -3453,7 +3459,7 @@ async function paUpdateMarkets(){
   if(paMarketBusy)return;paMarketBusy=true;paMarketMessage='Aggiornamento delle quotazioni in corso…';renderPaReturns();
   var cfg=paSettings(),o=paInvestedModel(),symbols=Array.from(new Set(Object.values(o.needed).filter(Boolean))),errors=[],count=0;cfg.marketPrices=cfg.marketPrices||{};
   try{
-    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v54.command per scaricare le quotazioni.');
+    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v55.command per scaricare le quotazioni.');
     for(var symbol of symbols){
       try{var response=await fetch('/market?symbol='+encodeURIComponent(symbol),{signal:AbortSignal.timeout(45000)}),data=await response.json();
         if(!response.ok)throw new Error(data.error||'Download non riuscito');
@@ -3906,19 +3912,20 @@ function renderPatrimonio(){
   ]}, options:oa });
 
   // versamenti (accantonato del mese) contro rendimento
-  var vr = paPatrimonioSeries(months,cur);
+  var vr = wSerie(months,cur);
   var ovr = baseOpts(cur); ovr.plugins.tooltip.callbacks.title = function(c){ return c[0].label; };
   ovr.scales.y.stacked = true; ovr.scales.x.stacked = true;
   ovr.plugins.legend = { display:true, position:"top", align:"start",
     labels:{ color:css("--ink-2"), boxWidth:9, boxHeight:9, usePointStyle:true, pointStyle:"rect", padding:12, font:{size:11.5} } };
   draw("chVR", { type:"bar", data:{ labels:vr.map(function(x){return x.lab;}), datasets:[
     { label:"Risparmio dai movimenti", data:vr.map(function(x){return x.vers;}), backgroundColor:C[2], maxBarThickness:20, borderColor:css("--surface"), borderWidth:1 },
-    { label:"Variazione residua", data:vr.map(function(x){return x.rend;}), backgroundColor:C[0], maxBarThickness:20, borderColor:css("--surface"), borderWidth:1 }
+    { label:"Investimenti", data:vr.map(function(x){return x.merc;}), backgroundColor:C[0], maxBarThickness:20, borderColor:css("--surface"), borderWidth:1 },
+    { label:"Non torna", data:vr.map(function(x){return x.rend;}), backgroundColor:C[3], maxBarThickness:20, borderColor:css("--surface"), borderWidth:1 }
   ]}, options:ovr });
   var sv = vr.reduce(function(a,x){return a+(x.vers||0);},0), sr = vr.reduce(function(a,x){return a+(x.rend||0);},0);
-  el("vrHint").innerHTML = "Variazione del patrimonio = risparmio dai movimenti (entrate senza rientri, meno spese vere della mensilità) + variazione residua. "
-    + "La residua raccoglie mercati, cambi, saldo della carta Crypto.com e movimenti non registrati. Il singolo mese oscilla perché lo stipendio arriva il 27 e la rilevazione è a fine mese: conta il totale. "
-    + "Nel periodo: risparmio " + eur(sv,cur) + " · variazione residua " + eur(sr,cur);
+  var sm = vr.reduce(function(a,x){return a+(x.merc||0);},0);
+  el("vrHint").innerHTML = "Risparmio = entrate meno spese, senza trading e rientri (sono spostamenti dentro il patrimonio). Investimenti = quanto hanno guadagnato o perso. Non torna = differenza tra saldi dei conti e movimenti segnati; il singolo mese oscilla, conta il totale. "
+    + "Nel periodo: risparmio " + eur(sv,cur) + " · investimenti " + eur(sm,cur) + " · non torna " + eur(sr,cur);
 
   renderRunway();
   renderTarget(d, cur, cm.label);
@@ -5041,6 +5048,7 @@ function optFire(){
   if(!f.passi)           f.passi = "100, 250, 500";
   migraUscite(f);
   // quale delle tre misure comanda il risparmio mensile: netto | acc | pat | mano
+  if(!opt().w55mis){ opt().w55mis = 1; if(f.misura === "pat"){ if(!isNum(opt().targetVers)) opt().targetVers = Math.max(0, Math.round((f.vers || 0)/50)*50); f.misura = "netto"; } }
   if(!f.misura)          f.misura = "netto";
   /* v34: la misura scelta comanda il risparmio anche fuori dalla scheda Futuro
      (prima si aggiornava solo aprendo Futuro, e il Quadro generale usava un valore vecchio) */
@@ -6538,12 +6546,13 @@ function osservazioni(){
       /* v35: il risultato delle operazioni registrate (tutto in euro, cambi compresi) separa il mercato dal resto */
       var mkt = null;
       try{ var opsE = tradeOpsEur(DB.assetTrades||[]), pA = invAt(opsE, kA), pB = invAt(opsE, kB); if(isNum(pA.pnl) && isNum(pB.pnl)) mkt = pB.pnl - pA.pnl; }catch(e){}
+      var vP = wPerche(mm[0].key, mm[mm.length-1].key); if(vP){ vers = vP.risp; mkt = vP.merc; rend = cresc - vers; }
       var nonsp = mkt === null ? null : rend - mkt, nMesiW = Object.keys(finestra).length || 1;
       var sg = function(v){ return (v >= 0 ? "+" : "−") + eur(Math.abs(v),"EURO"); };
       add(nonsp !== null && Math.abs(nonsp) > Math.max(1500, Math.abs(vers)*0.15) ? 82 : 50, nonsp !== null ? (Math.abs(nonsp) > Math.max(1500, Math.abs(vers)*0.15) ? "warn" : "ok") : (rend >= 0 ? "ok" : "warn"),
         "Crescita del patrimonio", sg(cresc),
         "Da " + mm[0].label + " a " + mm[mm.length-1].label + " il patrimonio è passato da " + eur(mm[0].EURO.tot,"EURO") + " a " +
-        eur(mm[mm.length-1].EURO.tot,"EURO") + ". Dai movimenti ti sono rimasti " + eur(vers,"EURO") + " (entrate meno spese vere). " +
+        eur(mm[mm.length-1].EURO.tot,"EURO") + ". Dai movimenti ti sono rimasti " + eur(vers,"EURO") + " (entrate meno spese, senza trading e rientri che restano nel patrimonio). " +
         (nonsp !== null
           ? "Gli investimenti registrati hanno fatto " + sg(mkt) + " (operazioni e prezzi, cambi compresi). Restano <b>" + sg(nonsp) + " non spiegati</b>, circa " + sg(nonsp/nMesiW) + " al mese: " +
             (nonsp < 0 ? "soldi usciti dai conti senza un movimento registrato (contanti, POS, saldo della carta Crypto.com, commissioni) o entrate segnate ma mai arrivate."
@@ -6600,7 +6609,7 @@ function osservazioni(){
 
   /* 12. i movimenti contro il patrimonio: le due contabilità devono tornare */
   var B = baseFire(), CP = crescitaPatrimonio(B, (optFire().rend||5)/100);
-  if(CP && B.mesi >= 6){
+  if(false && CP && B.mesi >= 6){ /* sostituito da «Crescita del patrimonio», che separa mercato e movimenti mancanti */
     var gapM = CP.mese - B.vers;
     var forte = Math.abs(gapM) >= 50 && Math.abs(gapM) / Math.max(1, Math.abs(B.vers)) >= 0.10;
     add(forte ? 93 : 40, forte ? "warn" : "ok", "Movimenti contro patrimonio",
@@ -7893,13 +7902,13 @@ function renderAll(){
   document.querySelectorAll(".optRisp").forEach(function(x){ x.checked = !!opt().risparmioSpesa; });
   if(state.tab==="inserisci"){ refreshMovForm(); renderMovList(); renderRil(); renderAvvisoFissi(); }
   if(state.tab==="budget") renderBudget();
-  if(state.tab==="flussi") renderFlussi();
+  if(state.tab==="flussi"){ if(semplice()) wMesi(); else renderFlussi(); }
   if(state.tab==="registro") renderRegistro();
   if(state.tab==="analisi") renderAnalisi();
-  if(state.tab==="acquisto") renderAcquisto();
+  if(state.tab==="acquisto"){ renderAcquisto(); if(semplice()) wPrezzi(); }
   if(state.tab==="categorie"){ catSemplice(); renderCategorie(); }
-  if(state.tab==="fissi") renderFissi();
-  if(state.tab==="patrimonio") renderPatrimonio();
+  if(state.tab==="fissi"){ renderFissi(); if(semplice()) wFissi(); }
+  if(state.tab==="patrimonio"){ renderPatrimonio(); if(semplice()) wPat(); }
   if(state.tab==="futuro"){ renderPiano(); renderFuturo(); }
   if(state.tab==="fiscale") renderFiscale();
   if(state.tab==="etf") renderEtf();
@@ -7956,8 +7965,8 @@ function renderHome(){
 }
 
 /* ============ v51: vista semplice ============ */
-var V53={spese:[['categorie','Spese']],piano:[['futuro','Piano']],
- altro:[['altro','‹ Altro'],['registro','Elenco'],['budget','Budget'],['fissi','Costi fissi'],['flussi','Mese per mese'],['etf','ETF'],['analisi','Analisi'],['acquisto','Potere d’acquisto'],['fiscale','Fiscale crypto'],['dati','Dati e backup']]};
+var V53={spese:[['categorie','Categorie'],['flussi','Mese per mese'],['fissi','Costi fissi'],['budget','Budget']],patrimonio:[['patrimonio','Patrimonio'],['etf','ETF']],piano:[['futuro','Piano']],
+ altro:[['altro','‹ Altro'],['registro','Elenco'],['acquisto','Stipendio e prezzi'],['fiscale','Fiscale crypto'],['dati','Dati e backup']]};
 function v53Gruppo(t){return Object.keys(V53).find(function(k){return V53[k].some(function(x){return x[0]===t;});})||t;}
 function v53Nav(t){
  var g=v53Gruppo(t),n=el('navS'),v=V53[g],si=semplice()&&v&&t!=='altro'&&v.length>1;if(g==='altro')v=v.slice(0,1);
@@ -8095,7 +8104,7 @@ function renderPiano(){
  box.querySelectorAll('[data-pn]').forEach(function(b){b.onclick=function(){metti({nome:b.dataset.pn,imp:0,quando:pianoYM(12),tipo:b.dataset.pt,on:true});rifai();
   var l=[].slice.call(box.querySelectorAll('.pi-v')).filter(function(d){return !d.querySelector('[data-f=imp]').value;}).pop();if(l)l.querySelector(b.dataset.pn?'[data-f=imp]':'[data-f=nome]').focus();};});
 }
-/* ============ v54: prezzi sempre aggiornati ============
+/* ============ v55: prezzi sempre aggiornati ============
    Sul Mac arrivano dal servizio locale; su iPad, iPhone e Casa Panel dal file prezzi.json,
    che GitHub aggiorna da solo due volte al giorno nel repository casa-panel. */
 var v54File=null,v54Quando=0,v54Provato=0;
@@ -8149,6 +8158,16 @@ function v53PiegaTutto(){
  ['#tblFxCal','#tblFxCat'].forEach(function(q){var x=document.querySelector(q);x=x&&x.closest('#tab-fissi>.card');if(x)x.setAttribute('data-p53','fix');});
  v53Piega('[data-p53=fix]','Calendario dei prossimi mesi e peso per categoria');
  v53Piega('#tab-futuro>*:not(#pianoBox)','Scenari a lungo termine (20 anni)');
+ (function(){
+  document.querySelector('#tab-futuro>details').classList.add('w-legacy');
+  var t=el('cardTarget'),z=el('tblAsset').closest('.card');z.parentNode.insertBefore(t,z.nextSibling);
+  el('chMix').closest('details').classList.add('w-legacy');
+  var R=el('v32-wealth-results');R.closest('details').querySelector('summary').textContent='Registro operazioni e stima imposte';
+  el('chVR').closest('.card').classList.add('w-legacy');el('chInvPnl').closest('.grid').classList.add('w-legacy');
+  ['chInvHistory','chInvAnnual'].forEach(function(i){var b=el(i).closest('.chartbox'),p=b.previousElementSibling;b.classList.add('w-legacy');p.classList.add('w-legacy');p.previousElementSibling.classList.add('w-legacy');});
+  el('invCoverage').classList.add('w-legacy');el('invAnnualTable').closest('.v32-open').classList.add('w-legacy');
+  var v=el('tblAbb').closest('.card'),d=document.createElement('details'),s=document.createElement('summary');d.className='v51d card w-voci';s.textContent='Gestisci le voci (cadenza, togli, aggiungi)';d.appendChild(s);v.parentNode.insertBefore(d,v);d.appendChild(v);
+ })();
 }
 function v51Vista(){
  v53PiegaTutto();
@@ -8192,38 +8211,79 @@ function scNome(c){return c?c.charAt(0)+c.slice(1).toLowerCase():'—';}
 function scVal(m){return m.budget!==undefined&&m.budget!==null&&haDettAperto(m,m.per)?sommaDett(m.id):m.imp;}
 function scRighe(pp,f){var k={};pp.forEach(function(p){k[p]=1;});return DB.movimenti.filter(function(m){return m.k==='S'&&k[m.per]&&!isAccumulo(m.cat)&&scVal(m)>0&&(!f||f(m));});}
 function scSomma(l){return l.reduce(function(a,m){return a+scVal(m);},0);}
+/* Periodi: una mensilità ('11_2026'), gli ultimi 3 o 12 mesi chiusi, oppure un anno intero ('A2025'). */
+function wPeriodi(k,ps,ch){
+ if(k==='3')return ch.slice(-3);if(k==='12')return ch.slice(-12);
+ if(k.charAt(0)==='A')return ps.filter(function(p){return p.slice(3)===k.slice(1);});
+ return [k];
+}
+function wNome(k){return k==='3'?'ultimi 3 mesi':k==='12'?'ultimi 12 mesi':k.charAt(0)==='A'?'tutto il '+k.slice(1):perLabel(k);}
+/* Il periodo con cui confrontare: stesso periodo un anno prima, quello subito prima, oppure uno scelto. */
+function wConfronto(S,pp,ps,ch){
+ var i=pp.map(perIdx),n=pp.length,nome,q;
+ if(S.conf==='scegli'&&S.conK){q=wPeriodi(S.conK,ps,ch);nome=wNome(S.conK);}
+ else{var d=S.conf==='prima'?n:12;q=i.map(function(x){return perDaIdx(x-d);});
+  nome=n===1?perLabel(q[0]):S.per.charAt(0)==='A'?'tutto il '+q[0].slice(3):S.conf==='prima'?(n===12?'12 mesi prima':'3 mesi prima'):'un anno prima';}
+ var ok=q.filter(function(p){return ps.indexOf(p)>=0;});
+ return {pp:ok,nome:nome,manca:q.length-ok.length,n:ok.length};
+}
+function wDiff(d){return '<span class="'+(Math.round(d)>0?'neg':Math.round(d)<0?'pos':'')+'" style="display:inline">'+(d>=0?'+':'−')+v51E(Math.abs(d))+'</span>';}
 function catSemplice(){
- var S=state.sc=state.sc||{per:'12',cat:null,sub:null,q:'',n:25},box=el('catSemplice'),ps=allPeriods(),ora=perFromDate(new Date()),ch=ps.filter(function(x){return x!==ora;}),u12=ch.slice(-12),aperto=ps.indexOf(ora)>=0;
- var scelte=(aperto?[[ora,perLabel(ora)]]:[]).concat(ch.slice(-1).map(function(p){return [p,perLabel(p)];}),[['3','3 mesi'],['12','12 mesi']]);
- if(!scelte.some(function(x){return x[0]===S.per;}))S.per='12';
- var pp=S.per==='3'?ch.slice(-3):S.per==='12'?u12:[S.per],n=pp.length||1,q=S.q.trim().toUpperCase();
- var fq=q?function(m){return (m.cat+' '+(m.sub||'')+' '+(m.note||'')).toUpperCase().indexOf(q)>=0;}:null;
- var h='<div class="card"><div class="sc-top"><div class="seg">'+scelte.map(function(x){return '<button type="button" data-scp="'+x[0]+'" aria-pressed="'+(x[0]===S.per)+'">'+x[1]+'</button>';}).join('')+'</div><input id="scQ" type="search" placeholder="Cerca: esche, Conad…" aria-label="Cerca nelle spese" value="'+esc(S.q)+'"></div>';
- function barra(nome,v,mx,sotto,attr,cls){return '<button class="hs-row" type="button" '+attr+'><span><b>'+esc(nome)+'</b><em><b style="color:var(--ink);font-size:16px">'+v51E(v)+'</b></em></span><div class="hs-tr"><i style="width:'+Math.max(1,Math.min(100,v/(mx||1)*100))+'%;background:'+(cls||'var(--s1)')+'"></i></div>'+(sotto?'<small class="sc-s">'+sotto+'</small>':'')+'</button>';}
- function gruppi(l,k){var g={};l.forEach(function(m){var x=m[k]||'';g[x]=(g[x]||0)+scVal(m);});return Object.keys(g).map(function(x){return {k:x,v:g[x]};}).sort(function(a,b){return b.v-a.v;});}
+ var S=state.sc=state.sc||{per:'12',cat:null,sub:null,q:'',n:25,conf:'anno'},box=el('catSemplice'),ps=allPeriods(),ora=perFromDate(new Date()),ch=ps.filter(function(x){return perSort(x,ora)<0;}),u12=ch.slice(-12),aperto=ps.indexOf(ora)>=0;
+ if(!ps.length){box.innerHTML='<div class="card"><h2>Nessuna spesa</h2></div>';return;}
+ var scelte=(aperto?[[ora,perLabel(ora)]]:[]).concat(ch.slice(-1).map(function(p){return [p,perLabel(p)];}),[['3','3 mesi'],['12','12 mesi']]),anni=[];
+ ps.forEach(function(p){if(anni.indexOf(p.slice(3))<0)anni.push(p.slice(3));});
+ var valide=['3','12'].concat(ps,anni.map(function(a){return 'A'+a;}));if(valide.indexOf(S.per)<0)S.per='12';
+ function opzioni(sel,vuota){return '<option value="">'+vuota+'</option>'+anni.slice().reverse().map(function(a){return '<option value="A'+a+'"'+(sel==='A'+a?' selected':'')+'>tutto il '+a+'</option>';}).join('')+ps.slice().reverse().map(function(p){return '<option value="'+p+'"'+(sel===p?' selected':'')+'>'+perLabel(p)+'</option>';}).join('');}
+ var pp=wPeriodi(S.per,ps,ch),n=pp.length||1,q=S.q.trim().toUpperCase(),nelle=scelte.some(function(x){return x[0]===S.per;});
+ var parole=q.split(/\s+/).filter(function(x){return x&&!/^(DI|DEL|DELLA|DEI|DELLE|PER|A|LA|IL|I|LE|E)$/.test(x);});
+ var fq=parole.length?function(m){var t=(m.cat+' '+(m.sub||'')+' '+(m.note||'')).toUpperCase();return parole.every(function(x){return t.indexOf(x)>=0;});}:null;
+ var K=wConfronto(S,pp,ps,ch),pari=K.n===n;
+ var h='<div class="card"><div class="sc-top"><div class="seg">'+scelte.map(function(x){return '<button type="button" data-scp="'+x[0]+'" aria-pressed="'+(x[0]===S.per)+'">'+x[1]+'</button>';}).join('')+'</div><select id="scAltro" aria-label="Scegli un altro mese o anno">'+opzioni(nelle?'':S.per,'Altro mese o anno…')+'</select><input id="scQ" type="search" placeholder="Cerca: regali natale, esche, Conad…" aria-label="Cerca nelle spese" value="'+esc(S.q)+'"></div>'+
+  '<div class="w-conf"><span>Confronta con</span><div class="seg">'+[['anno','Un anno prima'],['prima',n===1?'Mese prima':'Periodo prima']].map(function(x){return '<button type="button" data-scf="'+x[0]+'" aria-pressed="'+((S.conf||'anno')===x[0])+'">'+x[1]+'</button>';}).join('')+'</div><select id="scCon" aria-label="Scegli con quale mese o anno confrontare">'+opzioni(S.conf==='scegli'?S.conK:'','Scelgo io…')+'</select></div>';
+ function barra(nome,v,mx,sotto,attr,cls){return '<button class="hs-row" type="button" '+attr+'><span><b>'+esc(nome)+'</b><em><b style="color:var(--ink);font-size:16px">'+v51E(v)+'</b></em></span><div class="hs-tr"><i style="width:'+(v>0?Math.max(1,Math.min(100,v/(mx||1)*100)):0)+'%;background:'+(cls||'var(--s1)')+'"></i></div>'+(sotto?'<small class="sc-s">'+sotto+'</small>':'')+'</button>';}
+ function gruppi(l,k,l2){var g={},o={};l.forEach(function(m){var x=m[k]||'';g[x]=(g[x]||0)+scVal(m);});l2.forEach(function(m){var x=m[k]||'';o[x]=(o[x]||0)+scVal(m);if(!g[x])g[x]=0;});return Object.keys(g).map(function(x){return {k:x,v:g[x],o:o[x]||0};}).sort(function(a,b){return b.v-a.v||b.o-a.o;});}
  function elenco(l){
   l=l.slice().sort(function(a,b){return scData(b)-scData(a);});
   return l.slice(0,S.n).map(function(m){return '<button class="hs-row sc-m" type="button" data-scm="'+m.id+'"><span><b>'+esc(scNome(m.sub||m.cat))+'</b><em><b style="color:var(--ink)">'+eur2(scVal(m),'EURO')+'</b></em></span><small class="sc-s">'+(m.giorno||'')+' '+esc((m.mese||'').slice(0,3).toLowerCase())+' '+(m.anno||'')+(m.note?' · '+esc(m.note):'')+'</small></button>';}).join('')+(l.length>S.n?'<div class="hs-btn"><button class="ghostbtn" type="button" id="scAltri">Mostra altri ('+(l.length-S.n)+')</button></div>':'');
  }
- function solito(v,med){if(S.per==='12'||!med&&!v)return n>1?'in media '+v51E(v/n)+' al mese':'';var m=v/n,d=m-med,forte=Math.abs(d)>=30&&Math.abs(d)>med*0.2;return (n>1?'in media '+v51E(m)+' al mese, ':'')+'di solito <span class="'+(forte?(d>0?'neg':'pos'):'')+'" style="display:inline">'+v51E(med)+'</span>';}
- if(q){
-  var l=scRighe(pp,fq);h+='<h2 style="margin-top:16px">«'+esc(S.q)+'»</h2><div class="hs-mid">'+v51E(scSomma(l))+'</div><p class="hs-sub">'+l.length+(l.length===1?' spesa':' spese')+(n>1?', in media '+v51E(scSomma(l)/n)+' al mese':'')+'</p>'+elenco(l);
+ /* due barre e una frase: quanto adesso, quanto allora */
+ function duello(l,l2){
+  var a=scSomma(l),b=scSomma(l2);
+  if(!K.n)return '<p class="hs-sub w-c">Non ho dati per il confronto: la prima mensilità registrata è '+perLabel(ps[0])+'.</p>';
+  var u=!pari;if(u){a=a/n;b=b/K.n;}
+  var d=a-b,mx=Math.max(a,b)||1,corr=pp.indexOf(ora)>=0&&K.pp.indexOf(ora)<0;
+  function riga(nome,v,c){return '<div><span>'+esc(nome)+'</span><div class="hs-tr"><i style="width:'+(v/mx*100).toFixed(1)+'%;background:'+c+'"></i></div><b>'+v51E(v)+'</b></div>';}
+  return '<div class="w-c">'+riga(wNome(S.per),a,'var(--s1)')+riga(K.nome,b,'var(--line-strong)')+'</div><p class="w-dice">'+
+   (Math.abs(d)<1?'Hai speso <b>uguale</b>':'Hai speso <b class="'+(d>0?'neg':'pos')+'">'+v51E(Math.abs(d))+(d>0?' in più':' in meno')+'</b>')+(b>=1&&Math.abs(d)>=1?' ('+pct(d/b*100)+')':'')+(u?', in media al mese':'')+'.</p>'+
+   (corr?'<p class="hs-sub">Attenzione: '+perLabel(ora)+' è appena cominciato o ancora in corso, l’altro periodo è completo.</p>':'')+
+   (u&&K.manca>0?'<p class="hs-sub">Nel periodo di confronto ho solo '+K.n+(K.n===1?' mese':' mesi')+' su '+(K.n+K.manca)+': confronto le medie mensili.</p>':'');
+ }
+ function allora(x){if(!K.n)return n>1?'in media '+v51E(x.v/n)+' al mese':'';var a=pari?x.v:x.v/n,b=pari?x.o:x.o/K.n;return esc(K.nome)+' '+v51E(b)+(Math.abs(a-b)>=1?' · '+wDiff(a-b):' · uguale')+(pari?'':' in media al mese');}
+ function mesi(f){
+  var mm=ps.slice(-14).map(function(p){return {p:p,v:scSomma(scRighe([p],f))};}),mx=Math.max.apply(0,mm.map(function(x){return x.v;}))||1;
+  return '<h2 style="margin-top:20px">Mese per mese</h2><div class="sc-mesi">'+mm.map(function(x){return '<div data-scmese="'+x.p+'" title="'+perLabel(x.p)+': '+v51E(x.v)+'"><em>'+(x.v?Math.round(x.v).toLocaleString('it-IT'):'')+'</em><i class="'+(pp.indexOf(x.p)>=0?'on':'')+'" style="height:'+Math.round(x.v/mx*90)+'px"></i><small>'+perLabel(x.p).slice(0,3)+'</small></div>';}).join('')+'</div><p class="hs-sub" style="margin-top:8px">Tocca una barra per aprire quel mese.</p>';
+ }
+ if(fq){
+  var l=scRighe(pp,fq),l0=scRighe(K.pp,fq);h+='<h2 style="margin-top:18px">«'+esc(S.q)+'» · '+wNome(S.per)+'</h2><div class="hs-mid">'+v51E(scSomma(l))+'</div><p class="hs-sub">'+l.length+(l.length===1?' spesa':' spese')+(n>1?', in media '+v51E(scSomma(l)/n)+' al mese':'')+'</p>'+duello(l,l0)+mesi(fq)+'<h2 style="margin-top:18px">Singole spese</h2>'+elenco(l);
  }else if(!S.cat){
-  var t=scRighe(pp),tot=scSomma(t),g=gruppi(t,'cat'),med={};scRighe(u12).forEach(function(m){med[m.cat]=(med[m.cat]||0)+scVal(m)/(u12.length||1);});
-  h+='<div class="hs-mid" style="margin-top:16px">'+v51E(tot)+'</div><p class="hs-sub">'+(n>1?'in media '+v51E(tot/n)+' al mese. ':'')+'Tocca una categoria per vedere cosa c’è dentro.</p>'+
-   (S.tutte?g:g.slice(0,8)).map(function(x){return barra(scNome(x.k),x.v,g[0].v,solito(x.v,med[x.k]||0),'data-scc="'+esc(x.k)+'"');}).join('')+(g.length>8&&!S.tutte?'<div class="hs-btn"><button class="ghostbtn" type="button" id="scTutte">Altre '+(g.length-8)+' categorie ('+v51E(scSomma(t)-g.slice(0,8).reduce(function(a,x){return a+x.v;},0))+')</button></div>':'');
+  var t=scRighe(pp),t0=scRighe(K.pp),tot=scSomma(t),g=gruppi(t,'cat',t0);
+  h+='<div class="hs-mid" style="margin-top:16px">'+v51E(tot)+'</div><p class="hs-sub">'+(n>1?'in media '+v51E(tot/n)+' al mese':wNome(S.per))+'</p>'+duello(t,t0)+'<h2 style="margin-top:20px">Categorie</h2><p class="hs-sub">Toccane una per vedere cosa c’è dentro.</p>'+
+   (S.tutte?g:g.slice(0,8)).map(function(x){return barra(scNome(x.k),x.v,g[0].v,allora(x),'data-scc="'+esc(x.k)+'"');}).join('')+(g.length>8&&!S.tutte?'<div class="hs-btn"><button class="ghostbtn" type="button" id="scTutte">Altre '+(g.length-8)+' categorie ('+v51E(tot-g.slice(0,8).reduce(function(a,x){return a+x.v;},0))+')</button></div>':'');
  }else{
-  var c=scRighe(pp,function(m){return m.cat===S.cat;}),cs=S.sub===null?c:c.filter(function(m){return (m.sub||'')===S.sub;}),gs=gruppi(c,'sub'),f=function(m){return m.cat===S.cat&&(S.sub===null||(m.sub||'')===S.sub);};
-  var mm=ps.slice(-13).map(function(p){return {p:p,v:scSomma(scRighe([p],f))};}),mx=Math.max.apply(0,mm.map(function(x){return x.v;}))||1;
-  h+='<div class="hs-btn" style="margin-top:14px"><button class="ghostbtn" type="button" id="scSu">‹ '+(S.sub===null?'Tutte le categorie':scNome(S.cat))+'</button></div><h2 style="margin-top:14px">'+esc(S.sub===null?scNome(S.cat):scNome(S.cat)+' · '+scNome(S.sub))+'</h2><div class="hs-mid">'+v51E(scSomma(cs))+'</div><p class="hs-sub">'+(n>1?'in media '+v51E(scSomma(cs)/n)+' al mese':cs.length+(cs.length===1?' spesa':' spese'))+'</p>'+
-   '<div class="sc-mesi" role="img" aria-label="Spesa mese per mese">'+mm.map(function(x){return '<div title="'+perLabel(x.p)+': '+v51E(x.v)+'"><em>'+(x.v?Math.round(x.v).toLocaleString('it-IT'):'')+'</em><i class="'+(pp.indexOf(x.p)>=0?'on':'')+'" style="height:'+Math.round(x.v/mx*90)+'px"></i><small>'+perLabel(x.p).slice(0,3)+'</small></div>';}).join('')+'</div>';
-  if(S.sub===null&&gs.length>1)h+='<h2 style="margin-top:18px">Dove</h2>'+gs.map(function(x){return barra(scNome(x.k||'senza sottocategoria'),x.v,gs[0].v,'','data-scs="'+esc(x.k)+'"','var(--s3)');}).join('');
+  var fc=function(m){return m.cat===S.cat;},f=function(m){return m.cat===S.cat&&(S.sub===null||(m.sub||'')===S.sub);},c=scRighe(pp,fc),c0=scRighe(K.pp,fc),cs=c.filter(f),cs0=c0.filter(f),gs=gruppi(c,'sub',c0);
+  h+='<div class="hs-btn" style="margin-top:14px"><button class="ghostbtn" type="button" id="scSu">‹ '+(S.sub===null?'Tutte le categorie':scNome(S.cat))+'</button></div><h2 style="margin-top:14px">'+esc(S.sub===null?scNome(S.cat):scNome(S.cat)+' · '+scNome(S.sub))+'</h2><div class="hs-mid">'+v51E(scSomma(cs))+'</div><p class="hs-sub">'+(n>1?'in media '+v51E(scSomma(cs)/n)+' al mese':cs.length+(cs.length===1?' spesa':' spese'))+'</p>'+duello(cs,cs0)+mesi(f);
+  if(S.sub===null&&gs.length>1)h+='<h2 style="margin-top:18px">Dove</h2>'+(S.tutte?gs:gs.slice(0,10)).map(function(x){return barra(scNome(x.k||'senza sottocategoria'),x.v,gs[0].v,allora(x),'data-scs="'+esc(x.k)+'"','var(--s3)');}).join('')+(gs.length>10&&!S.tutte?'<div class="hs-btn"><button class="ghostbtn" type="button" id="scTutte">Altre '+(gs.length-10)+'</button></div>':'');
   h+='<h2 style="margin-top:18px">Singole spese</h2>'+(cs.length?elenco(cs):'<p class="hs-sub">Nessuna spesa in questo periodo.</p>');
  }
  box.innerHTML=h+'</div>';
  function vai(su){catSemplice();if(su)window.scrollTo({top:0,behavior:'instant'});}
  box.querySelectorAll('[data-scp]').forEach(function(b){b.onclick=function(){S.per=b.dataset.scp;S.n=25;vai();};});
- box.querySelectorAll('[data-scc]').forEach(function(b){b.onclick=function(){S.cat=b.dataset.scc;S.sub=null;S.n=25;vai(1);};});
+ box.querySelectorAll('[data-scmese]').forEach(function(b){b.onclick=function(){S.per=b.dataset.scmese;S.n=25;vai();};});
+ box.querySelectorAll('[data-scf]').forEach(function(b){b.onclick=function(){S.conf=b.dataset.scf;vai();};});
+ el('scAltro').onchange=function(){if(this.value){S.per=this.value;S.n=25;vai();}};
+ el('scCon').onchange=function(){if(this.value){S.conf='scegli';S.conK=this.value;}else S.conf='anno';vai();};
+ box.querySelectorAll('[data-scc]').forEach(function(b){b.onclick=function(){S.cat=b.dataset.scc;S.sub=null;S.n=25;S.tutte=false;vai(1);};});
  box.querySelectorAll('[data-scs]').forEach(function(b){b.onclick=function(){S.sub=b.dataset.scs;S.n=25;vai(1);};});
  box.querySelectorAll('[data-scm]').forEach(function(b){b.onclick=function(){apriModifica(b.dataset.scm);};});
  if(el('scSu'))el('scSu').onclick=function(){if(S.sub!==null)S.sub=null;else S.cat=null;S.n=25;vai(1);};
@@ -8251,7 +8311,7 @@ function renderHomeSemplice(){
  if(L){var d=L.EURO,x=P?d.tot-P.EURO.tot:0;
   h+='<div class="card"><h2>Patrimonio · '+L.label+'</h2><div class="hs-mid">'+v51E(d.tot)+'</div>'+(P?'<p class="hs-sub"><b class="'+(x<0?'neg':'pos')+'">'+(x<0?'−':'+')+v51E(Math.abs(x))+'</b> rispetto a '+P.label+'</p>':'')+v51Barra([{n:'Conti',v:d.liq,c:'var(--s1)'},{n:'ETF e metalli',v:d.inv,c:'var(--s3)'},{n:'Crypto',v:d.cry,c:'var(--s4)'}])+'<div class="hs-btn"><button class="ghostbtn" type="button" data-hs="P">Aggiorna</button></div>'+'</div>';}
  h+='</div>';
- box.innerHTML=h;
+ h=h.replace(/<\/div>$/,'')+wCome()+'</div>';box.innerHTML=h;wComeEventi();
  fillSelect(el('hsMese'),ps.slice().reverse().map(function(q){return {v:q,t:perLabel(q)};}),p);
  el('hsMese').onchange=function(){state.hMese=this.value;renderHomeSemplice();};
  box.querySelectorAll('[data-hs]').forEach(function(b){b.onclick=function(){setTab('inserisci');setMovPane(b.dataset.hs);};});
@@ -8275,11 +8335,168 @@ var vd=v54Data(),vg=vd?Math.floor((Date.now()-vd)/864e5):0;
  return a.slice(0,2);
 }
 function renderAltro(){
- var v=[['budget','Budget','Imposta e aggiorna i budget'],['registro','Tutti i movimenti','Elenco completo, anche entrate'],['fissi','Costi fissi','Abbonamenti e rate'],['flussi','Mese per mese','Entrate e spese nel tempo'],['etf','ETF','Il tuo PAC'],['fiscale','Fiscale crypto','Transazioni e dichiarazione'],['dati','Dati e backup','Backup, codice, Excel'],['analisi','Analisi','Controlli automatici'],['acquisto','Potere d’acquisto','Confronto con l’inflazione']];
+ var v=[['registro','Tutti i movimenti','Elenco completo, anche entrate'],['acquisto','Stipendio e prezzi','Quanto pesa l’inflazione'],['fiscale','Fiscale crypto','Transazioni e dichiarazione'],['dati','Dati e backup','Backup, codice, Excel']];
  el('altroBox').innerHTML='<div class="al">'+v.map(function(x){return '<button type="button" data-al="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>';}).join('')+'</div><div class="card"><h2>Strumenti</h2><div class="hs-btn"><button class="ghostbtn" type="button" id="alXls">Salva Excel</button><button class="ghostbtn" type="button" id="alHtml">Scarica HTML</button><button class="ghostbtn" type="button" id="alVista">Torna alla vista completa</button></div><p class="hint" style="margin-top:12px">La vista completa riporta tutte le schede in alto e apre tutti i riquadri, come nella versione 50. I dati sono gli stessi.</p></div>';
  el('altroBox').querySelectorAll('[data-al]').forEach(function(b){b.onclick=function(){setTab(b.dataset.al);};});
  el('alXls').onclick=function(){el('backupBtn').click();};el('alHtml').onclick=function(){el('downloadDashboard').click();};
  el('alVista').onclick=function(){opt().vistaCompleta=true;save();setTab('home');toast('Vista completa: per tornare a quella semplice vai in Home');};
+}
+/* ============ v55: grafici e calcoli in chiaro nella vista semplice ============ */
+function wData(m){ /* giorno vero del movimento: le voci fisse portate avanti hanno il mese vecchio, comanda la mensilità */
+ var x=m.per.split('_'),mm=+x[0]-1,y=+x[1],g=+m.giorno||28;if(g<27)mm++;
+ return new Date(y,mm,Math.min(g,new Date(y,mm+1,0).getDate()),12).getTime();
+}
+/* Perché il patrimonio è cambiato fra due rilevazioni. Trading, investimenti e rientri sono spostamenti
+   interni; quello che resta fra saldi dei conti e movimenti è ciò che non torna. */
+function wPerche(ka,kb){
+ var M=DATA.pat?DATA.pat.months:[],A=M.find(function(m){return m.key===ka;}),B=M.find(function(m){return m.key===kb;});
+ if(!A||!B||!A.EURO||!B.EURO)return null;
+ function fine(k){return k===currentMonthKey()?Date.now():new Date(+k.slice(0,4),+k.slice(5),0,23,59).getTime();}
+ var a=fine(ka),b=fine(kb),r=0,s=0;
+ DB.movimenti.forEach(function(m){
+  if(!m.per||!/^\d\d_\d{4}$/.test(m.per))return;var t=wData(m);if(t<=a||t>b)return;
+  if(m.k==='E'){if(m.cat==='RITORNO INVESTIMENTO'||isRientro(m.cat))s-=m.imp;else r+=m.imp;return;}
+  if(m.k!=='S')return;
+  if(m.cat==='TRADING LUNGO TERMINE'||m.cat==='INVESTIMENTI'){s+=m.imp;return;}
+  if(!isAccumulo(m.cat))r-=scVal(m);
+ });
+ var dl=B.EURO.liq-A.EURO.liq,dx=(B.EURO.tot-B.EURO.liq)-(A.EURO.tot-A.EURO.liq);
+ return {risp:r,merc:dx-s,no:dl-(r-s),tot:dl+dx,a:A,b:B,mesi:(b-a)/864e5/30.44,spost:s};
+}
+function wSerie(months,cur){
+ var c=cur==='DOLLARI'?fxRate():1;
+ return months.map(function(m,i){var w=i?wPerche(months[i-1].key,m.key):null;return {key:m.key,lab:m.label,vers:w?w.risp*c:null,merc:w?w.merc*c:null,rend:w?w.no*c:null};});
+}
+function wSegno(v){return '<b class="'+(Math.round(v)<0?'neg':Math.round(v)>0?'pos':'')+'">'+(v>=0?'+':'−')+v51E(Math.abs(v))+'</b>';}
+function wAnno(ps){var e=0,s=0,v=0,c={};ps.forEach(function(p){var m=v51Mese(p);e+=m.en+m.rie;s+=m.sp;v+=m.via;Object.keys(m.cat).forEach(function(k){c[k]=(c[k]||0)+m.cat[k];});});return {e:e,s:s,v:v,r:e-s,c:c};}
+/* ---- mese per mese ---- */
+function wMesi(){
+ var box=el('mesiBox'),ch=mesiSenzaCorrente(0),quanti=state.wM==='24'?24:12,ps=ch.slice(-quanti),prima=ch.slice(-24,-12),u=ch.slice(-12);
+ if(!ps.length){box.innerHTML='<div class="card"><h2>Servono almeno un mese chiuso</h2></div>';return;}
+ var T=wAnno(u),O=wAnno(prima),conf=prima.length===12,dati=ps.map(function(p){var m=v51Mese(p);return {p:p,e:m.en+m.rie,s:m.sp,v:m.via};}),pos=u.filter(function(p){var m=v51Mese(p);return m.en+m.rie>=m.sp;}).length;
+ var h='<div class="w-box"><div class="card"><h2>In 12 mesi '+(T.r>=0?'ti sono rimasti':'hai speso più di quanto è entrato')+'</h2><div class="hs-big'+(T.r<0?' neg':'')+'">'+v51E(Math.abs(T.r))+'</div><p class="hs-sub">'+(T.e?(T.r/T.e*100).toFixed(1).replace('.',',')+'% delle entrate, circa '+v51E(T.r/12)+' al mese. ':'')+'Da '+perLabel(u[0])+' a '+perLabel(u[u.length-1])+'.</p>'+
+  '<div class="w-num"><div>Entrate<b>'+v51E(T.e)+'</b></div><div>Spese<b>'+v51E(T.s)+'</b></div><div>Mesi in positivo<b>'+pos+' su '+u.length+'</b></div></div></div>'+
+  '<div class="card"><div class="card-head"><h2>Entrate e spese</h2><div class="seg"><button type="button" data-wm="12" aria-pressed="'+(quanti===12)+'">12 mesi</button><button type="button" data-wm="24" aria-pressed="'+(quanti===24)+'">24 mesi</button></div></div><div class="chartbox"><canvas id="chWMesi"></canvas></div><p class="hs-sub" style="margin-top:8px">I soldi spostati sul conto risparmio non sono contati come spesa. Il mese in corso non c’è, perché è incompleto.</p></div>';
+ if(conf){
+  var k=Object.keys(Object.assign({},T.c,O.c)).map(function(c){return {c:c,a:T.c[c]||0,b:O.c[c]||0,d:(T.c[c]||0)-(O.c[c]||0)};}),su=k.filter(function(x){return x.d>=50;}).sort(function(a,b){return b.d-a.d;}).slice(0,5),giu=k.filter(function(x){return x.d<=-50;}).sort(function(a,b){return a.d-b.d;}).slice(0,5);
+  function lista(l){return l.map(function(x){return '<button type="button" class="w-r" data-wc="'+esc(x.c)+'"><span>'+esc(scNome(x.c))+'</span><span>'+wSegnoS(x.d)+'</span><small>da '+v51E(x.b)+' a '+v51E(x.a)+'</small></button>';}).join('')||'<p class="hs-sub">Niente di rilevante.</p>';}
+  h+='<div class="card"><h2>Rispetto ai 12 mesi prima</h2><div class="w-r w-m4 h"><span></span><span>prima</span><span>ora</span><span>differenza</span></div>'+
+   [['Entrate',O.e,T.e,1],['Spese',O.s,T.s,-1],['Rimasti',O.r,T.r,1]].map(function(x){var d=x[2]-x[1];return '<div class="w-r w-m4"><span>'+x[0]+'</span><span>'+v51E(x[1])+'</span><span><b>'+v51E(x[2])+'</b></span><span class="'+(d*x[3]>=0?'pos':'neg')+'">'+(d>=0?'+':'−')+v51E(Math.abs(d))+'</span></div>';}).join('')+'</div>'+
+   '<div class="w-duo"><div class="card"><h2>Dove spendi di più</h2>'+lista(su)+'</div><div class="card"><h2>Dove spendi di meno</h2>'+lista(giu)+'</div></div>';
+ }
+ h+='<div class="card"><h2>Tabella</h2><p class="hs-sub">Tocca un mese per aprire le sue spese.</p><div class="w-r w-m4 h"><span>mese</span><span>entrate</span><span>spese</span><span>rimasti</span></div>'+dati.slice().reverse().map(function(x){return '<button type="button" class="w-r w-m4" data-wp="'+x.p+'"><span>'+perLabel(x.p)+'</span><span>'+v51E(x.e)+'</span><span>'+v51E(x.s)+'</span><span>'+wSegno(x.e-x.s)+'</span></button>';}).join('')+'</div></div>';
+ box.innerHTML=h;
+ var C=seriesColors(),o=baseOpts('EURO');o.plugins.legend={display:true,position:'top',align:'start',labels:{color:css('--ink-2'),boxWidth:9,boxHeight:9,usePointStyle:true,pointStyle:'rect',padding:12,font:{size:12}}};
+ draw('chWMesi',{type:'bar',data:{labels:dati.map(function(x){return perLabel(x.p);}),datasets:[{label:'Entrate',data:dati.map(function(x){return x.e;}),backgroundColor:C[2],borderRadius:3,maxBarThickness:18},{label:'Spese',data:dati.map(function(x){return x.s;}),backgroundColor:C[1],borderRadius:3,maxBarThickness:18}]},options:o});
+ function apri(per,cat){state.sc=Object.assign({n:25,conf:'anno'},state.sc||{},{per:per,cat:cat,sub:null,q:'',tutte:false});setTab('categorie');}
+ box.querySelectorAll('[data-wm]').forEach(function(b){b.onclick=function(){state.wM=b.dataset.wm;wMesi();};});
+ box.querySelectorAll('[data-wc]').forEach(function(b){b.onclick=function(){apri('12',b.dataset.wc);};});
+ box.querySelectorAll('[data-wp]').forEach(function(b){b.onclick=function(){apri(b.dataset.wp,null);};});
+}
+function wSegnoS(d){return '<b class="'+(d>0?'neg':'pos')+'">'+(d>=0?'+':'−')+v51E(Math.abs(d))+'</b>';}
+/* ---- costi fissi: prima quelli veri, poi quello che decide lui ---- */
+function wFissi(){
+ var att=analizzaRicorrenti().voci.filter(function(v){return v.stato==='ATT';}),A=[],B=[],R=[];
+ att.forEach(function(v){(isAccumulo(v.cat)?R:(v.haBudget||v.cat==='TRADING LUNGO TERMINE')?B:A).push(v);});
+ function som(l){return l.reduce(function(a,v){return a+v.pesoMese;},0);}
+ function righe(l){return l.sort(function(a,b){return b.pesoMese-a.pesoMese;}).map(function(v){
+  var raro=v.intervallo>1,note=[raro?v.cadLab+', '+eur2(v.tipico,'EURO')+' ogni volta':'',v.mesiFa>=2&&v.cat!=='TRADING LUNGO TERMINE'?'ultima volta '+perLabel(v.ultimo)+': se l’hai disdetto, toglilo sotto':''].filter(Boolean).join(' · ');
+  return '<div class="w-r"><span>'+esc(scNome(v.sub||v.cat))+' <span style="color:var(--ink-2);font-size:12.5px">'+esc(scNome(v.cat))+'</span></span><span><b>'+eur2(v.pesoMese,'EURO')+'</b></span><span style="color:var(--ink-2)">'+v51E(v.pesoMese*12)+'/anno</span>'+(note?'<small>'+note+'</small>':'')+'</div>';}).join('');}
+ var a=som(A),b=som(B),r=som(R),sp=pianoBase().spesa;
+ el('fissiBox').innerHTML='<div class="w-box"><div class="card"><h2>Abbonamenti e bollette</h2><div class="hs-big">'+v51E(a)+' <span style="font-size:16px;font-weight:400">al mese</span></div><p class="hs-sub">'+v51E(a*12)+' all’anno, '+A.length+' voci. '+(sp?'Sono il '+Math.round(a/sp*100)+'% di quello che spendi in un mese medio.':'')+'</p><div style="margin-top:12px">'+(righe(A)||'<p class="hs-sub">Nessuna voce.</p>')+'</div></div>'+
+  '<div class="w-duo">'+(B.length?'<div class="card"><h2>Budget: decidi tu quanto</h2><div class="hs-mid">'+v51E(b)+' al mese</div><p class="hs-sub">Tornano ogni mese ma l’importo cambia. È la media di quello che spendi davvero.</p>'+righe(B)+'</div>':'')+(R.length?'<div class="card"><h2>Messi via ogni mese</h2><div class="hs-mid">'+v51E(r)+'</div><p class="hs-sub">Non è una spesa: i soldi restano tuoi.</p>'+righe(R)+'</div>':'')+'</div></div>';
+}
+/* ---- patrimonio ---- */
+function wAsset(n){return /MSCI WORLD/i.test(n)?'MSCI World':/EM IMI/i.test(n)?'Mercati emergenti':/MO FAC|MOMENTUM/i.test(n)?'MSCI World Momentum':/GOLD/i.test(n)?'Oro':/SILVER/i.test(n)?'Argento':n;}
+function wPat(){
+ var box=el('patBox'),M=DATA.pat?DATA.pat.months.filter(function(m){return m.EURO;}):[],h='';
+ if(!M.length){box.innerHTML='';return;}
+ var L=M[M.length-1],pk=paMonthKey(paMonthNumber(L.key)-12),Y=M.find(function(m){return m.key===pk;}),tutto=state.wP==='tutto'||!Y,A=tutto?M[0]:Y,w=A!==L?wPerche(A.key,L.key):null,e=L.EURO,y=A.EURO;
+ h+='<div class="w-box" style="margin-top:14px"><div class="w-duo">';
+ if(w){
+  var mx=Math.max(Math.abs(w.risp),Math.abs(w.merc),Math.abs(w.no))||1;
+  function voce(n,v,d){return '<div class="w-r"><span><b>'+n+'</b></span><span></span><span>'+wSegno(v)+'</span><small>'+d+'</small><small><div class="hs-tr" style="margin:0"><i style="width:'+(Math.abs(v)/mx*100).toFixed(1)+'%;background:'+(v<0?'var(--bad,var(--s2))':'var(--good)')+'"></i></div></small></div>';}
+  h+='<div class="card"><div class="card-head"><h2>Perché è cambiato</h2>'+(Y?'<div class="seg"><button type="button" data-wpt="12" aria-pressed="'+!tutto+'">12 mesi</button><button type="button" data-wpt="tutto" aria-pressed="'+tutto+'">Da '+M[0].label+'</button></div>':'')+'</div><div class="hs-mid">'+wSegno(w.tot)+'</div><p class="hs-sub">da '+v51E(y.tot)+' a '+v51E(e.tot)+'</p><div style="margin-top:10px">'+
+   voce('Risparmiati',w.risp,'Entrate meno spese. Trading e rientri qui non contano: restano dentro il patrimonio.')+
+   voce('Investimenti',w.merc,'Quanto hanno guadagnato o perso ETF, metalli e crypto.')+
+   voce('Non torna',w.no,Math.abs(w.no)<200?'I conti tornano.':(w.no<0?'Soldi usciti dai conti senza una spesa segnata, circa '+v51E(Math.abs(w.no)/w.mesi)+' al mese. Può essere anche un saldo letto in un giorno diverso.':'Soldi entrati sui conti senza un’entrata segnata.'))+'</div></div>';
+ }
+ function col(n,v,p,c){return '<div class="w-r"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;background:'+c+'"></i>'+n+'</span><span><b>'+v51E(v)+'</b></span><span style="color:var(--ink-2)">'+Math.round(v/e.tot*100)+'%</span>'+(A!==L?'<small>'+(tutto?'a '+A.label:'un anno fa')+' '+v51E(p)+' · '+wSegno(v-p)+'</small>':'')+'</div>';}
+ var bs=pianoBase(),tr=0,u12=mesiSenzaCorrente(12);DB.movimenti.forEach(function(m){if(m.k==='S'&&m.cat==='TRADING LUNGO TERMINE'&&u12.indexOf(m.per)>=0)tr+=m.imp;});tr=u12.length?tr/u12.length:0;
+ function mesi(x){return x.toFixed(1).replace('.',',')+' mesi';}
+ h+='<div class="card"><h2>Dove sono i soldi</h2>'+v51Barra([{n:'Conti',v:e.liq,c:'var(--s1)'},{n:'ETF e metalli',v:e.inv,c:'var(--s3)'},{n:'Crypto',v:e.cry,c:'var(--s4)'}]).replace(/<div class="hs-leg">[\s\S]*$/,'')+col('Conti',e.liq,y.liq,'var(--s1)')+col('ETF e metalli',e.inv,y.inv,'var(--s3)')+col('Crypto',e.cry,y.cry,'var(--s4)')+
+  (bs.spesa>0?'<h2 style="margin-top:20px">Se le entrate si fermassero</h2><div class="hs-mid">'+mesi(e.liq/bs.spesa)+'</div><p class="hs-sub">con i soldi sui conti, spendendo '+v51E(bs.spesa)+' al mese come adesso.'+(tr>=50?' Senza trading sarebbero '+mesi(e.liq/(bs.spesa-tr))+'.':'')+'</p>':'')+'</div></div>';
+ /* guadagni: posizioni aperte in euro, più il totale delle vendite */
+ try{
+  var pos=tradeBook(tradeOpsEur(DB.assetTrades||[]),tradeToday()),ap=[],real=0;
+  pos.forEach(function(p){real+=p.realized;if(!(p.q>1e-9))return;var v=invValue(p,currentMonthKey()).value;if(isNum(v)&&(v>=1||p.cost>=1))ap.push({n:wAsset(p.name),v:v,c:p.cost,g:v-p.cost});});
+  if(ap.length){
+   ap.sort(function(a,b){return b.g-a.g;});var g=ap.reduce(function(a,x){return a+x.g;},0);
+   h+='<div class="card"><h2>Quanto hai guadagnato con gli investimenti</h2><div class="w-num"><div>Quello che hai adesso<b class="'+(g<0?'neg':'pos')+'">'+(g>=0?'+':'−')+v51E(Math.abs(g))+'</b></div><div>Già venduto<b class="'+(real<0?'neg':'pos')+'">'+(real>=0?'+':'−')+v51E(Math.abs(real))+'</b></div><div>In tutto<b class="'+(g+real<0?'neg':'pos')+'">'+(g+real>=0?'+':'−')+v51E(Math.abs(g+real))+'</b></div></div><p class="hs-sub" style="margin-top:8px">Dalla prima operazione registrata, prima delle tasse.</p><div style="margin-top:10px">'+
+    ap.map(function(x){return '<div class="w-r"><span>'+esc(x.n)+'</span><span>'+wSegno(x.g)+'</span><span class="'+(x.g<0?'neg':'pos')+'">'+(x.c>0?pct(x.g/x.c*100):'—')+'</span><small>pagati '+v51E(x.c)+', ora valgono '+v51E(x.v)+'</small></div>';}).join('')+'</div></div>';
+  }
+ }catch(err){}
+ box.innerHTML=h+'</div>';
+ box.querySelectorAll('[data-wpt]').forEach(function(b){b.onclick=function(){state.wP=b.dataset.wpt;wPat();};});
+}
+/* ---- stipendio e prezzi ---- */
+function wPrezzi(){
+ var box=el('prezziBox'),I=paMonthlyIndices(),ks=Object.keys(I).filter(function(k){return /^\d{4}-\d\d$/.test(k);}).sort(),end=ks[ks.length-1],win=paWindowKeys(end,12);
+ var o=paSalaryAnalysis(win.map(function(k){return {now:k,before:paMonthKey(paMonthNumber(k)-12)};})),L=function(k){return MESI_BREVI[+k.slice(5)-1]+' '+k.slice(2,4);};
+ function infl(k){var p=I[paMonthKey(paMonthNumber(k)-12)];return p?(I[k]/p-1)*100:null;}
+ var med=0,med0=0;win.forEach(function(k){med+=I[k];med0+=I[paMonthKey(paMonthNumber(k)-12)]||0;});var im=med0?(med/med0-1)*100:null;
+ var h='<div class="w-box">';
+ if(o.count)h+='<div class="card"><h2>Il tuo stipendio '+(o.real>=0?'cresce più dei prezzi':'cresce meno dei prezzi')+'</h2><div class="hs-big '+(o.real>=0?'pos':'neg')+'">'+pct(o.real)+'</div><p class="hs-sub">tolta l’inflazione, negli ultimi 12 mesi con i dati ISTAT ('+L(win[0])+' – '+L(end)+') rispetto ai 12 prima.</p><div class="w-num"><div>Stipendio medio prima<b>'+v51E(o.previous)+'</b></div><div>Stipendio medio ora<b>'+v51E(o.current)+'</b></div><div>Ti sarebbe bastato<b>'+v51E(o.target)+'</b></div></div><p class="hs-sub" style="margin-top:10px">«Ti sarebbe bastato» è lo stipendio che pareggia l’aumento dei prezzi. Medie mensili, tredicesima e premi compresi'+(o.count<12?', su '+o.count+' mesi confrontabili':'')+'.</p></div>';
+ var ch=mesiSenzaCorrente(0),a=wAnno(ch.slice(-12)),b=ch.length>=24?wAnno(ch.slice(-24,-12)):null;
+ if(b&&b.s&&im!==null){var ds=a.s-b.s,pz=b.s*im/100;h+='<div class="card"><h2>Le tue spese salgono per colpa dei prezzi?</h2><p class="w-dice">In 12 mesi hai speso <b>'+(ds>=0?v51E(ds)+' in più':v51E(-ds)+' in meno')+'</b> ('+pct(ds/b.s*100)+').'+(ds>0?' L’inflazione ne spiega circa <b>'+v51E(Math.min(ds,pz))+'</b>, '+(ds>pz?'gli altri <b>'+v51E(ds-pz)+'</b> sono acquisti in più.':'cioè tutto l’aumento.'):'')+'</p><p class="hs-sub">Stima: applico l’inflazione media dell’anno ('+pct(im)+') a tutte le tue spese.</p></div>';}
+ h+='<div class="card"><h2>Inflazione in Italia</h2><p class="hs-sub">Prezzi rispetto a un anno prima. Ultimo dato: '+L(end)+', '+pct(infl(end))+' (ISTAT).</p><div class="chartbox"><canvas id="chWInf"></canvas></div><div class="hs-btn"><button class="ghostbtn" type="button" id="wIstat">Aggiorna dati ISTAT</button></div>'+(paUpdateMessage?'<p class="hs-sub" style="margin-top:8px">'+esc(paUpdateMessage)+'</p>':'')+'</div></div>';
+ box.innerHTML=h;
+ var op=baseOpts('EURO');op.plugins.tooltip.callbacks.label=function(c){return ' '+pct(c.parsed.y);};op.scales.y.ticks.callback=function(v){return String(v).replace('.',',')+'%';};
+ var gk=paWindowKeys(end,24).filter(function(k){return infl(k)!==null;});
+ draw('chWInf',{type:'line',data:{labels:gk.map(L),datasets:[{label:'Inflazione',data:gk.map(infl),borderColor:css('--s1'),backgroundColor:css('--accent-soft'),fill:true,borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:.25}]},options:op});
+ el('wIstat').onclick=function(){this.disabled=true;this.textContent='Aggiorno…';el('paUpdate').click();};
+}
+/* ---- come sto andando: poche frasi in chiaro, e il resto lo si chiede a Claude ---- */
+function wCome(){
+ var ch=mesiSenzaCorrente(0);if(ch.length<3)return '';
+ var u=ch.slice(-12),pr=ch.length>=24?ch.slice(-24,-12):null,T=wAnno(u),O=pr?wAnno(pr):null,l=ch[ch.length-1],m=v51Mese(l),r=m.en+m.rie-m.sp,f=[],q=T.e?T.r/T.e*100:0;
+ function P(x){return x.toFixed(1).replace('.',',')+'%';}
+ f.push('<b>'+perLabel(l)+'</b>: '+(r>=0?'ti sono rimasti ':'hai speso più delle entrate di ')+wSegno(r).replace(/[+−]/,'')+'. La media è '+v51E(T.r/u.length)+' al mese.');
+ if(O&&O.e){var q0=O.r/O.e*100;f.push('In 12 mesi hai tenuto il <b class="'+(q>=q0?'pos':'neg')+'">'+P(q)+'</b> delle entrate, l’anno prima il '+P(q0)+'.');
+  var su=Object.keys(T.c).filter(function(c){return c!=='TRADING LUNGO TERMINE';}).map(function(c){return {c:c,d:T.c[c]-(O.c[c]||0)};}).sort(function(a,b){return b.d-a.d;})[0];
+  if(su&&su.d>=100)f.push('La spesa cresciuta di più in un anno, trading escluso, è <b>'+esc(scNome(su.c))+'</b>: '+wSegnoS(su.d)+'.');}
+ return '<div class="card w2"><h2>Come sto andando</h2><div style="margin-top:4px">'+f.map(function(x){return '<p class="w-dice" style="margin-top:8px">'+x+'</p>';}).join('')+'</div><div class="hs-btn"><a class="w-cta" id="wAI" href="https://claude.ai/new" target="_blank" rel="noopener">Chiedi l’analisi a Claude</a><button class="ghostbtn" type="button" id="wVedi">Vedi cosa invio</button></div><p class="hs-sub" style="margin-top:10px">Copia un riassunto dei tuoi numeri e apre Claude: tu incolli e invii. Usa il tuo account, senza costi aggiunti.</p><textarea id="wTesto" class="hidden" readonly aria-label="Testo per Claude" style="width:100%;box-sizing:border-box;height:260px;margin-top:10px;font:12.5px/1.5 ui-monospace,Menlo,monospace;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:10px"></textarea></div>';
+}
+function wRapporto(){
+ var ch=mesiSenzaCorrente(0),u=ch.slice(-12),pr=ch.length>=24?ch.slice(-24,-12):[],T=wAnno(u),O=wAnno(pr),ora=perFromDate(new Date()),N=v51Mese(ora),R=[],E=function(v){return Math.round(v)+' €';};
+ R.push('Analizza come vanno le mie finanze familiari. Rispondi in italiano, massimo una pagina, con numeri concreti e senza premesse.','Voglio:','1. Come sto andando, in 3 righe.','2. Cosa è peggiorato e cosa è migliorato rispetto a un anno fa.','3. Le 3 cose da cambiare subito, con quanto valgono in euro all’anno.','4. Se il piano a 5 anni regge e quali rischi vedi.','Separa sempre fatti, ipotesi, rischi e opinione. Non presentare previsioni di mercato come certezze. Se un dato non basta, dillo.','');
+ R.push('REGOLE DEI DATI','- Il mese va dal 27 al 26 e prende il nome dal mese in cui comincia ('+perLabel(ch[ch.length-1])+' = l’ultimo chiuso).','- Per prudenza conto il trading a lungo termine come spesa e i rientri come entrata.','- I soldi spostati sul conto risparmio non sono spese.','');
+ R.push('ULTIMI 12 MESI ('+perLabel(u[0])+' - '+perLabel(u[u.length-1])+')'+(pr.length===12?' | tra parentesi i 12 precedenti':''));
+ function c(a,b){return E(a)+(pr.length===12?' ('+E(b)+')':'');}
+ R.push('Entrate: '+c(T.e,O.e),'Spese: '+c(T.s,O.s),'Rimasti: '+c(T.r,O.r)+(T.e?', '+(T.r/T.e*100).toFixed(1)+'% delle entrate':''),'','SPESE PER CATEGORIA (12 mesi'+(pr.length===12?', tra parentesi i 12 precedenti':'')+')');
+ var sub={};scRighe(u).forEach(function(m){var k=m.cat;sub[k]=sub[k]||{};sub[k][m.sub||'altro']=(sub[k][m.sub||'altro']||0)+scVal(m);});
+ Object.keys(Object.assign({},T.c,O.c)).sort(function(a,b){return (T.c[b]||0)-(T.c[a]||0);}).forEach(function(k){if((T.c[k]||0)<50&&(O.c[k]||0)<50)return;var s=sub[k]||{},t=Object.keys(s).sort(function(a,b){return s[b]-s[a];}).slice(0,4);R.push('- '+scNome(k)+': '+c(T.c[k]||0,O.c[k]||0)+(t.length>1&&k!=='SALUTE'?' | '+t.map(function(x){return scNome(x)+' '+E(s[x]);}).join(', '):''));});
+ R.push('','MESE PER MESE (entrate / spese / rimasti)');u.forEach(function(p){var m=v51Mese(p);R.push(perLabel(p)+': '+E(m.en+m.rie)+' / '+E(m.sp)+' / '+E(m.en+m.rie-m.sp));});
+ R.push('','MESE IN CORSO ('+perLabel(ora)+')','Entrate '+E(N.en+N.rie)+', speso '+E(N.sp)+', messi via '+E(N.via)+', budget ancora da usare '+E(N.res)+', disponibile '+E(N.disp));
+ var f=analizzaRicorrenti().voci.filter(function(v){return v.stato==='ATT'&&!v.haBudget&&!isAccumulo(v.cat)&&v.cat!=='TRADING LUNGO TERMINE';});
+ if(f.length)R.push('','ABBONAMENTI E BOLLETTE (al mese)',f.sort(function(a,b){return b.pesoMese-a.pesoMese;}).map(function(v){return scNome(v.sub||v.cat)+' '+v.pesoMese.toFixed(2)+' €';}).join(', '));
+ var M=DATA.pat?DATA.pat.months.filter(function(m){return m.EURO;}):[],L=M[M.length-1];
+ if(L){var e=L.EURO,Y=M.find(function(m){return m.key===paMonthKey(paMonthNumber(L.key)-12);}),w=Y?wPerche(Y.key,L.key):null;
+  R.push('','PATRIMONIO ('+L.label+')','Totale '+E(e.tot)+': conti '+E(e.liq)+', ETF e metalli '+E(e.inv)+', crypto '+E(e.cry));
+  if(w)R.push('Un anno fa '+E(Y.EURO.tot)+'. Cambiamento '+E(w.tot)+': risparmiati '+E(w.risp)+' (trading escluso), investimenti '+E(w.merc)+', differenza non spiegata tra saldi e movimenti '+E(w.no));}
+ try{var pc=pianoCalcola();R.push('','PIANO A 5 ANNI','Risparmio usato: '+E(pc.risp)+' al mese. Riserva da non toccare: '+E(pc.ris)+'.');R.push(pc.voci.length?'Spese previste: '+pc.voci.map(function(x){return x.nome+' '+E(x.imp)+' ('+(x.tipo==='U'?'una volta':x.tipo==='M'?'ogni mese':'ogni anno')+', da '+x.quando+')';}).join('; ')+'. '+(pc.manca>0?'Mancano '+E(pc.manca)+'.':'Il piano regge.'):'Nessuna spesa grossa inserita.');}catch(x){}
+ return R.join('\n');
+}
+function wComeEventi(){
+ var a=el('wAI');if(!a)return;var t=el('wTesto');
+ el('wVedi').onclick=function(){t.value=wRapporto();t.classList.toggle('hidden');this.textContent=t.classList.contains('hidden')?'Vedi cosa invio':'Nascondi';};
+ a.onclick=function(){
+  var x=wRapporto(),ok=false,n=document.createElement('textarea');n.value=x;n.style.position='fixed';n.style.opacity='0';document.body.appendChild(n);n.focus();n.select();n.setSelectionRange(0,x.length);
+  try{ok=document.execCommand('copy');}catch(e){}n.remove();
+  if(ok){toast('Copiato: ora incolla nella chat con Claude');return;}
+  function no(){t.value=x;t.classList.remove('hidden');toast('Non riesco a copiare da solo: copia il testo qui sotto');}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(x).then(function(){toast('Copiato: ora incolla nella chat con Claude');},no);else no();
+ };
 }
 function v31Resize(){requestAnimationFrame(function(){Object.keys(charts).forEach(function(k){if(charts[k])charts[k].resize();});});}
 function setTab(t){
@@ -8568,12 +8785,12 @@ function backupAutomatico(){
 async function downloadDashboardHTML(){
   var button=el('downloadDashboard');button.disabled=true;
   try{
-    if(location.protocol==='file:')throw new Error('Apri il cruscotto con Apri_Cruscotto_v54.command per scaricare la copia HTML.');
+    if(location.protocol==='file:')throw new Error('Apri il cruscotto con Apri_Cruscotto_v55.command per scaricare la copia HTML.');
     var response=await fetch('./',{cache:'no-store',signal:AbortSignal.timeout(15000)});
     if(!response.ok)throw new Error('Download non riuscito. Riprova.');
     var source=await response.text();
-    if(!/<!doctype html/i.test(source)||!source.includes('id="downloadDashboard"'))throw new Error('La pagina ricevuta non è la dashboard aggiornata. Riavvia Apri_Cruscotto_v54.command.');
-    download('Cruscotto_Finanze_v54_'+tradeToday()+'.html',new Blob([source],{type:'text/html;charset=utf-8'}));
+    if(!/<!doctype html/i.test(source)||!source.includes('id="downloadDashboard"'))throw new Error('La pagina ricevuta non è la dashboard aggiornata. Riavvia Apri_Cruscotto_v55.command.');
+    download('Cruscotto_Finanze_v55_'+tradeToday()+'.html',new Blob([source],{type:'text/html;charset=utf-8'}));
     toast('HTML scaricato. I tuoi dati si salvano separatamente: Dati → backup JSON. Per gli aggiornamenti online conserva anche la cartella di avvio.');
   }catch(e){toast(e.message);}finally{button.disabled=false;}
 }
@@ -9149,7 +9366,7 @@ compattaTesti();
 el("btnBlocca").addEventListener("click", blocca);
 ["click","keydown"].forEach(function(ev){ document.addEventListener(ev, armaAutoLock, true); });
 
-/* ============ v54: Fiscale crypto (perimetro Crypto.com App + Exchange) ============
+/* ============ v55: Fiscale crypto (perimetro Crypto.com App + Exchange) ============
    Motore: FiscaleMotore (funzioni pure). File grezzi in IndexedDB "cruscotto-fiscale"; impostazioni e correzioni in DB.fiscale
    (quindi anche nel backup normale e nella cifratura). Nessun dato esce dal browser: al servizio locale vanno solo
    richieste di prezzi pubblici e, se lo chiedi, il backup fiscale nella cartella dei backup. */
@@ -9437,7 +9654,7 @@ function fzInfoFile(kind, text){
 
 /* ---------- prezzi giornalieri dal servizio locale ---------- */
 async function fzAggiornaPrezzi(assets, silenzioso){
-  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v54.command per scaricare i prezzi"); return; }
+  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v55.command per scaricare i prezzi"); return; }
   var c = fzCfg(), ok = [], ko = [];
   FZ.serie = FZ.serie || {};
   for(var i = 0; i < assets.length; i++){
@@ -9445,7 +9662,7 @@ async function fzAggiornaPrezzi(assets, silenzioso){
     var sym = c.simboli[a] || (a + "-EUR");
     try{
       var r = await fetch("/daily?symbol=" + encodeURIComponent(sym), { signal:AbortSignal.timeout(45000) }), j = await r.json().catch(function(){ return {}; });
-      if(r.status === 404) throw new Error("servizio della versione precedente: riavvia Apri_Cruscotto_v54.command");
+      if(r.status === 404) throw new Error("servizio della versione precedente: riavvia Apri_Cruscotto_v55.command");
       if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
       FZ.serie[a] = { symbol:sym, source:j.source, checkedAt:j.checkedAt, prices:j.prices }; ok.push(a);
     }catch(e){ ko.push(a + " (" + sym + "): " + e.message); }
@@ -10527,7 +10744,7 @@ async function fzRipristinaArchivio(o){
 }
 async function fzBackupJson(){ fzCfg(); return JSON.stringify({ v:"fiscale-2", creato:new Date().toISOString(), profili:fzProfili(), serie:FZ.serie || {}, files:(FZ.allFiles || []).map(function(f){ return { nome:f.nome, kind:f.kind, text:f.text, hash:f.hash, aggiunto:f.aggiunto, info:f.info, profilo:f.profilo || "p1" }; }) }); }
 async function fzBackupCartella(){
-  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v54.command per salvare nella cartella"); return; }
+  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v55.command per salvare nella cartella"); return; }
   try{ var r = await fetch("/backup-fiscale", { method:"POST", headers:{ "Content-Type":"application/json" }, body:await fzBackupJson() }), j = await r.json().catch(function(){ return {}; });
     if(!r.ok) throw new Error(j.error || ("HTTP " + r.status)); fzCfg().ultimoBackup = new Date().toISOString(); save(); toast("Backup fiscale salvato in " + j.dir); renderFiscale(); }
   catch(e){ toast("Backup fiscale non salvato: " + e.message); }
