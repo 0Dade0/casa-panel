@@ -1,0 +1,50 @@
+name: Prezzi ETF
+on:
+  schedule:
+    - cron: "10 8 * * 1-5"
+    - cron: "10 17 * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prezzi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica i prezzi
+        run: |
+          cat > /tmp/p.mjs <<'JS'
+          import fs from "node:fs";
+          const S = ["SWDA.MI", "EIMI.MI", "IWMO.MI", "SGLD.MI", "PHAG.MI", "CRO-EUR", "EURUSD=X"];
+          let v = { quote: {}, daily: {} };
+          try { v = JSON.parse(fs.readFileSync("prezzi.json", "utf8")); } catch {}
+          const giorno = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" });
+          let ok = 0;
+          for (const s of S) {
+            try {
+              const r = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(s) + "?range=10y&interval=1d", { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(30000) });
+              if (!r.ok) throw new Error("HTTP " + r.status);
+              const x = (await r.json()).chart.result[0], m = x.meta, c = x.indicators.quote[0].close;
+              if (!(m.regularMarketPrice > 0)) throw new Error("prezzo mancante");
+              v.quote[s] = { price: m.regularMarketPrice, currency: m.currency, ts: m.regularMarketTime * 1000 };
+              if (s.endsWith(".MI")) {
+                const d = {};
+                x.timestamp.forEach((t, i) => { if (c[i] > 0) d[giorno.format(new Date(t * 1000))] = Math.round(c[i] * 1e4) / 1e4; });
+                v.daily[s] = d;
+              }
+              ok++;
+              console.log(s, m.regularMarketPrice, m.currency);
+            } catch (e) { console.log(s, "non riuscito:", e.message); }
+            await new Promise((f) => setTimeout(f, 1500));
+          }
+          if (!ok) { console.error("Nessun prezzo scaricato"); process.exit(1); }
+          v.at = new Date().toISOString();
+          fs.writeFileSync("prezzi.json", JSON.stringify(v));
+          JS
+          node /tmp/p.mjs
+      - name: Salva
+        run: |
+          git config user.name "prezzi"
+          git config user.email "actions@users.noreply.github.com"
+          git add prezzi.json
+          git diff --cached --quiet || (git commit -m "Prezzi aggiornati" && git pull --rebase && git push)
