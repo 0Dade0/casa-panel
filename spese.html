@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.coingecko.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
-<title>Cruscotto Finanze · v56</title>
+<title>Cruscotto Finanze · v57</title>
 
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
@@ -376,7 +376,7 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 <div class="topbar">
 <div class="topbar-in">
 <div class="brand">
-<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v56</small></h1>
+<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v57</small></h1>
 <span class="sub" id="srcLabel">archivio locale</span>
 </div>
 <span class="filemeta" id="fileMeta"></span><span class="syncbadge hidden" id="syncBadge"></span>
@@ -566,7 +566,7 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 <p>Uso le entrate registrate nel cruscotto come entrate nette: non sottraggo altre tasse. Con la spunta disattivata includo tutte le entrate, anche eventuali rimborsi, trasferimenti e incassi straordinari. Con la spunta attivata includo solo i movimenti con categoria o sottocategoria identificata come stipendio (anche “salario” o “retribuzione”). Il filtro non cambia i mesi confrontati: un mese senza stipendio registrato conta come zero, senza aumentare artificialmente la media. La scelta resta salvata nel browser e nel backup JSON.</p>
 <p>Per confrontare periodi omogenei, considero gli stessi mesi presenti in tutti gli anni selezionati e ne calcolo la media mensile. Un mese è presente se contiene almeno un movimento; controlla che la registrazione sia completa. I periodi del cruscotto vanno dal 27 al 26; il periodo aperto e quelli futuri sono esclusi.</p>
 <p>Gli importi sono espressi in euro del primo anno selezionato. Divido le entrate per l’aumento composto dei prezzi NIC ISTAT tra quell’anno e l’anno osservato. L’uso delle medie annue è un’approssimazione per i periodi parziali. Gli anni senza tasso ufficiale disponibile non hanno un valore reale calcolato.</p>
-<p>Il pulsante scarica le serie NIC mensili 167_744 e 167_745 e le medie annue 167_742 e 167_747 dal servizio ufficiale ISTAT. I dati scaricati restano nel browser e nel backup JSON. Se il servizio non risponde, mantengo gli ultimi dati validi; senza aggiornamenti uso gli indici mensili incorporati fino ad agosto 2026 e le medie annue fino al 2025. Le ipotesi manuali della versione precedente non vengono usate. Avvia questa versione con “Apri_Cruscotto_v56.command” per usare il collegamento locale a ISTAT.</p>
+<p>Il pulsante scarica le serie NIC mensili 167_744 e 167_745 e le medie annue 167_742 e 167_747 dal servizio ufficiale ISTAT. I dati scaricati restano nel browser e nel backup JSON. Se il servizio non risponde, mantengo gli ultimi dati validi; senza aggiornamenti uso gli indici mensili incorporati fino ad agosto 2026 e le medie annue fino al 2025. Le ipotesi manuali della versione precedente non vengono usate. Avvia questa versione con “Apri_Cruscotto_v57.command” per usare il collegamento locale a ISTAT.</p>
 <p class="hint">Fonti: <a href="https://www.istat.it/comunicato-stampa/prezzi-al-consumo-dicembre-2021/" rel="noopener" target="_blank">ISTAT 2020–2021</a> · <a href="https://www.istat.it/comunicato-stampa/prezzi-al-consumo-dicembre-2023-2/" rel="noopener" target="_blank">2022–2023</a> · <a href="https://www.istat.it/comunicato-stampa/prezzi-al-consumo-dicembre-2025/" rel="noopener" target="_blank">2024–2025</a>.</p>
 </div></div></div>
 </section>
@@ -770,7 +770,7 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 </div>
 <div class="card">
 <div class="card-head"><div><h2>Salva e ripristina</h2><div class="hint">I dati vivono nel browser: salva ogni tanto</div></div></div>
-<p class="note"><b>Per riaprire il cruscotto:</b> conserva tutta la cartella e avvia sempre <b>Apri_Cruscotto_v56.command</b>, anche dopo aver riacceso il computer. <b>Scarica HTML</b> salva soltanto la pagina; il <b>backup JSON</b> salva i tuoi dati e le impostazioni. ETF e ISTAT richiedono il servizio di avvio.</p>
+<p class="note"><b>Per riaprire il cruscotto:</b> conserva tutta la cartella e avvia sempre <b>Apri_Cruscotto_v57.command</b>, anche dopo aver riacceso il computer. <b>Scarica HTML</b> salva soltanto la pagina; il <b>backup JSON</b> salva i tuoi dati e le impostazioni. ETF e ISTAT richiedono il servizio di avvio.</p>
 <p class="hintline" style="margin:0 0 14px">Il salvataggio scarica una <b>copia aggiornata del file Excel</b>: appende le righe in SPESE e GUADAGNI e le colonne mese in ASSET PATRIMONIO. Fogli, grafici e formattazione restano intatti. In Excel poi fai <b>Dati → Aggiorna tutto</b> per allineare le pivot.</p>
 <div class="rowbtns" style="margin-top:0">
 <button class="filebtn" id="dlExcel">Salva il file Excel</button>
@@ -1758,7 +1758,7 @@ function backupCartella(forza){
     .finally(function(){ bkCartBusy = false; });
 }
 function cartellaHtml(){
-  if(!servizioLocale()) return '<div class="note" style="margin-top:14px"><b>Backup automatico nella cartella</b> disponibile aprendo il cruscotto con Apri_Cruscotto_v56.command.</div>';
+  if(!servizioLocale()) return '<div class="note" style="margin-top:14px"><b>Backup automatico nella cartella</b> disponibile aprendo il cruscotto con Apri_Cruscotto_v57.command.</div>';
   return '<div class="note" style="margin-top:14px" id="bkCartBox"></div>';
 }
 function aggiornaCartella(){
@@ -1852,12 +1852,12 @@ function cambiMancanti(){
 }
 async function aggiornaCambi(manuale){
   if(fxBusy) return;
-  if(location.protocol === "file:"){ if(manuale) toast("Apri il cruscotto con Apri_Cruscotto_v56.command per scaricare i cambi"); return; }
+  if(location.protocol === "file:"){ if(manuale) toast("Apri il cruscotto con Apri_Cruscotto_v57.command per scaricare i cambi"); return; }
   fxBusy = true; fxTried = Date.now(); var owner = DB;
   try{
     var r = await fetch("/fx-history", { signal:AbortSignal.timeout(45000) });
     var j = await r.json().catch(function(){ return {}; });
-    if(r.status === 404) throw new Error("servizio della versione precedente: chiudi la finestra di avvio e riapri Apri_Cruscotto_v56.command");
+    if(r.status === 404) throw new Error("servizio della versione precedente: chiudi la finestra di avvio e riapri Apri_Cruscotto_v57.command");
     if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
     var n = Object.keys(j.rates || {}).length;
     if(n < 50) throw new Error("risposta incompleta");
@@ -2267,13 +2267,13 @@ async function refreshPrices(automatic){
   currentPricesBusy=true;currentPricesAttempt=Date.now();var btn=el('refreshPrices');btn.disabled=true;btn.textContent='Aggiorno…';var errors=[],hit=0,marketHit=0,cryptoHit=0;currentPriceErrors={};
   async function quote(symbol){
     var response=await v54Prezzi('/quote?symbol='+encodeURIComponent(symbol),{signal:AbortSignal.timeout(25000)});
-    if(response.status===404)throw new Error('Servizio precedente: chiudi la finestra di avvio con Ctrl+C e riapri Apri_Cruscotto_v56.command della nuova cartella.');
-    var data;try{data=await response.json();}catch(e){throw new Error('Il servizio prezzi non risponde correttamente. Riavvia Apri_Cruscotto_v56.command della nuova cartella.');}
+    if(response.status===404)throw new Error('Servizio precedente: chiudi la finestra di avvio con Ctrl+C e riapri Apri_Cruscotto_v57.command della nuova cartella.');
+    var data;try{data=await response.json();}catch(e){throw new Error('Il servizio prezzi non risponde correttamente. Riavvia Apri_Cruscotto_v57.command della nuova cartella.');}
     if(!response.ok)throw new Error(data.error||'Quotazione non disponibile');
     if(data.symbol!==symbol||!isNum(data.price)||data.price<=0||!isNum(data.ts)||!['EUR','USD'].includes(data.currency))throw new Error('Quotazione non valida');return data;
   }
   try{
-    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v56.command per aggiornare ETF e azioni.');
+    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v57.command per aggiornare ETF e azioni.');
     try{var fx=await quote('EURUSD=X');DB.fx={eurusd:fx.price,ts:fx.ts,src:'Yahoo Finance'};}catch(e){errors.push('Cambio non aggiornato');}
     var assets=DB.assets.filter(function(a){return a.attivo!==false&&a.tipo!=='CONTO'&&!/^(LIQUIDITA|CASH)$/.test(String(a.nome).trim().toUpperCase());});
     var others=[];
@@ -3078,7 +3078,7 @@ function paParseIstat(xml,type){
 async function paUpdateIstat(){
   if(paUpdating)return;
   if(location.origin!=='http://127.0.0.1:18743'){
-    paUpdateMessage='Per aggiornare, apri il cruscotto con “Apri_Cruscotto_v56.command”, nella stessa cartella. Il browser non consente il collegamento diretto del file HTML a ISTAT. I dati attuali sono conservati.';paUpdateStatus();return;
+    paUpdateMessage='Per aggiornare, apri il cruscotto con “Apri_Cruscotto_v57.command”, nella stessa cartella. Il browser non consente il collegamento diretto del file HTML a ISTAT. I dati attuali sono conservati.';paUpdateStatus();return;
   }
   var owner=DB;paUpdating=true;paUpdateMessage='Sto scaricando i dati ufficiali ISTAT. Può richiedere fino a quattro minuti…';paUpdateStatus();
   var controller=new AbortController(),timer=setTimeout(function(){controller.abort();},240000);
@@ -3459,7 +3459,7 @@ async function paUpdateMarkets(){
   if(paMarketBusy)return;paMarketBusy=true;paMarketMessage='Aggiornamento delle quotazioni in corso…';renderPaReturns();
   var cfg=paSettings(),o=paInvestedModel(),symbols=Array.from(new Set(Object.values(o.needed).filter(Boolean))),errors=[],count=0;cfg.marketPrices=cfg.marketPrices||{};
   try{
-    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v56.command per scaricare le quotazioni.');
+    if(location.protocol==='file:')throw new Error('Avvia Apri_Cruscotto_v57.command per scaricare le quotazioni.');
     for(var symbol of symbols){
       try{var response=await fetch('/market?symbol='+encodeURIComponent(symbol),{signal:AbortSignal.timeout(45000)}),data=await response.json();
         if(!response.ok)throw new Error(data.error||'Download non riuscito');
@@ -8104,7 +8104,7 @@ function renderPiano(){
  box.querySelectorAll('[data-pn]').forEach(function(b){b.onclick=function(){metti({nome:b.dataset.pn,imp:0,quando:pianoYM(12),tipo:b.dataset.pt,on:true});rifai();
   var l=[].slice.call(box.querySelectorAll('.pi-v')).filter(function(d){return !d.querySelector('[data-f=imp]').value;}).pop();if(l)l.querySelector(b.dataset.pn?'[data-f=imp]':'[data-f=nome]').focus();};});
 }
-/* ============ v56: prezzi sempre aggiornati ============
+/* ============ v57: prezzi sempre aggiornati ============
    Sul Mac arrivano dal servizio locale; su iPad, iPhone e Casa Panel dal file prezzi.json,
    che GitHub aggiorna da solo due volte al giorno nel repository casa-panel. */
 var v54File=null,v54Quando=0,v54Provato=0;
@@ -8335,13 +8335,13 @@ var vd=v54Data(),vg=vd?Math.floor((Date.now()-vd)/864e5):0;
  return a.slice(0,2);
 }
 function renderAltro(){
- var v=[['registro','Tutti i movimenti','Elenco completo, anche entrate'],['acquisto','Stipendio e prezzi','Quanto pesa l’inflazione'],['fiscale','Fiscale crypto','Transazioni e dichiarazione'],['dati','Dati e backup','Backup, codice, Excel']];
+ var v=[['registro','Tutti i movimenti','Elenco completo, anche entrate'],['acquisto','Stipendio e prezzi','Stipendio, spese e patrimonio contro l’inflazione'],['fiscale','Fiscale crypto','Transazioni e dichiarazione'],['dati','Dati e backup','Backup, codice, Excel']];
  el('altroBox').innerHTML='<div class="al">'+v.map(function(x){return '<button type="button" data-al="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>';}).join('')+'</div><div class="card"><h2>Strumenti</h2><div class="hs-btn"><button class="ghostbtn" type="button" id="alXls">Salva Excel</button><button class="ghostbtn" type="button" id="alHtml">Scarica HTML</button><button class="ghostbtn" type="button" id="alVista">Torna alla vista completa</button></div><p class="hint" style="margin-top:12px">La vista completa riporta tutte le schede in alto e apre tutti i riquadri, come nella versione 50. I dati sono gli stessi.</p></div>';
  el('altroBox').querySelectorAll('[data-al]').forEach(function(b){b.onclick=function(){setTab(b.dataset.al);};});
  el('alXls').onclick=function(){el('backupBtn').click();};el('alHtml').onclick=function(){el('downloadDashboard').click();};
  el('alVista').onclick=function(){opt().vistaCompleta=true;save();setTab('home');toast('Vista completa: per tornare a quella semplice vai in Home');};
 }
-/* ============ v56: grafici e calcoli in chiaro nella vista semplice ============ */
+/* ============ v57: grafici e calcoli in chiaro nella vista semplice ============ */
 function wData(m){ /* giorno vero del movimento: le voci fisse portate avanti hanno il mese vecchio, comanda la mensilità */
  var x=m.per.split('_'),mm=+x[0]-1,y=+x[1],g=+m.giorno||28;if(g<27)mm++;
  return new Date(y,mm,Math.min(g,new Date(y,mm+1,0).getDate()),12).getTime();
@@ -8429,14 +8429,15 @@ function wPat(){
  /* guadagni: posizioni aperte in euro, più il totale delle vendite */
  try{
   var pos=tradeBook(tradeOpsEur(DB.assetTrades||[]),tradeToday()),ap=[],real=0;
-  pos.forEach(function(p){real+=p.realized;if(!(p.q>1e-9))return;var v=invValue(p,currentMonthKey()).value;if(isNum(v)&&(v>=1||p.cost>=1))ap.push({n:wAsset(p.name),v:v,c:p.cost,g:v-p.cost});});
+  var tipo={};DB.assets.forEach(function(a){tipo[a.id]=a.tipo;});pos.forEach(function(p){if(tipo[p.assetId]==='CRYPTO')return;real+=p.realized;if(!(p.q>1e-9))return;var v=invValue(p,currentMonthKey()).value;if(isNum(v)&&(v>=1||p.cost>=1))ap.push({n:wAsset(p.name),v:v,c:p.cost,g:v-p.cost});});
   if(ap.length){
    ap.sort(function(a,b){return b.g-a.g;});var g=ap.reduce(function(a,x){return a+x.g;},0);
-   h+='<div class="card"><h2>Quanto hai guadagnato con gli investimenti</h2><div class="w-num"><div>Quello che hai adesso<b class="'+(g<0?'neg':'pos')+'">'+(g>=0?'+':'−')+v51E(Math.abs(g))+'</b></div><div>Già venduto<b class="'+(real<0?'neg':'pos')+'">'+(real>=0?'+':'−')+v51E(Math.abs(real))+'</b></div><div>In tutto<b class="'+(g+real<0?'neg':'pos')+'">'+(g+real>=0?'+':'−')+v51E(Math.abs(g+real))+'</b></div></div><p class="hs-sub" style="margin-top:8px">Dalla prima operazione registrata, prima delle tasse.</p><div style="margin-top:10px">'+
+   h+='<div class="card"><h2>Quanto hai guadagnato con ETF e metalli</h2><div class="w-num"><div>Quello che hai adesso<b class="'+(g<0?'neg':'pos')+'">'+(g>=0?'+':'−')+v51E(Math.abs(g))+'</b></div><div>Già venduto<b class="'+(real<0?'neg':'pos')+'">'+(real>=0?'+':'−')+v51E(Math.abs(real))+'</b></div><div>In tutto<b class="'+(g+real<0?'neg':'pos')+'">'+(g+real>=0?'+':'−')+v51E(Math.abs(g+real))+'</b></div></div><p class="hs-sub" style="margin-top:8px">Dalla prima operazione registrata, prima delle tasse.</p><div style="margin-top:10px">'+
     ap.map(function(x){return '<div class="w-r"><span>'+esc(x.n)+'</span><span>'+wSegno(x.g)+'</span><span class="'+(x.g<0?'neg':'pos')+'">'+(x.c>0?pct(x.g/x.c*100):'—')+'</span><small>pagati '+v51E(x.c)+', ora valgono '+v51E(x.v)+'</small></div>';}).join('')+'</div></div>';
   }
  }catch(err){}
- box.innerHTML=h+'</div>';
+ if(DB.assets.some(function(a){return a.tipo==='CRYPTO';}))h+=wCryHtml(e.cry);
+ box.innerHTML=h+'</div>';if(el('wCry'))el('wCry').onclick=function(){wCryAvvia(this);};
  box.querySelectorAll('[data-wpt]').forEach(function(b){b.onclick=function(){state.wP=b.dataset.wpt;wPat();};});
 }
 /* ---- stipendio e prezzi ---- */
@@ -8449,11 +8450,13 @@ function wPrezzi(){
  if(o.count)h+='<div class="card"><h2>Il tuo stipendio '+(o.real>=0?'cresce più dei prezzi':'cresce meno dei prezzi')+'</h2><div class="hs-big '+(o.real>=0?'pos':'neg')+'">'+pct(o.real)+'</div><p class="hs-sub">tolta l’inflazione, negli ultimi 12 mesi con i dati ISTAT ('+L(win[0])+' – '+L(end)+') rispetto ai 12 prima.</p><div class="w-num"><div>Stipendio medio prima<b>'+v51E(o.previous)+'</b></div><div>Stipendio medio ora<b>'+v51E(o.current)+'</b></div><div>Ti sarebbe bastato<b>'+v51E(o.target)+'</b></div></div><p class="hs-sub" style="margin-top:10px">«Ti sarebbe bastato» è lo stipendio che pareggia l’aumento dei prezzi. Medie mensili, tredicesima e premi compresi'+(o.count<12?', su '+o.count+' mesi confrontabili':'')+'.</p></div>';
  var ch=mesiSenzaCorrente(0),a=wAnno(ch.slice(-12)),b=ch.length>=24?wAnno(ch.slice(-24,-12)):null;
  if(b&&b.s&&im!==null){var ds=a.s-b.s,pz=b.s*im/100;h+='<div class="card"><h2>Le tue spese salgono per colpa dei prezzi?</h2><p class="w-dice">In 12 mesi hai speso <b>'+(ds>=0?v51E(ds)+' in più':v51E(-ds)+' in meno')+'</b> ('+pct(ds/b.s*100)+').'+(ds>0?' L’inflazione ne spiega circa <b>'+v51E(Math.min(ds,pz))+'</b>, '+(ds>pz?'gli altri <b>'+v51E(ds-pz)+'</b> sono acquisti in più.':'cioè tutto l’aumento.'):'')+'</p><p class="hs-sub">Stima: applico l’inflazione media dell’anno ('+pct(im)+') a tutte le tue spese.</p></div>';}
+ h+='<div id="wReale"></div>';
  h+='<div class="card"><h2>Inflazione in Italia</h2><p class="hs-sub">Prezzi rispetto a un anno prima. Ultimo dato: '+L(end)+', '+pct(infl(end))+' (ISTAT).</p><div class="chartbox"><canvas id="chWInf"></canvas></div><div class="hs-btn"><button class="ghostbtn" type="button" id="wIstat">Aggiorna dati ISTAT</button></div>'+(paUpdateMessage?'<p class="hs-sub" style="margin-top:8px">'+esc(paUpdateMessage)+'</p>':'')+'</div></div>';
  box.innerHTML=h;
  var op=baseOpts('EURO');op.plugins.tooltip.callbacks.label=function(c){return ' '+pct(c.parsed.y);};op.scales.y.ticks.callback=function(v){return String(v).replace('.',',')+'%';};
  var gk=paWindowKeys(end,24).filter(function(k){return infl(k)!==null;});
  draw('chWInf',{type:'line',data:{labels:gk.map(L),datasets:[{label:'Inflazione',data:gk.map(infl),borderColor:css('--s1'),backgroundColor:css('--accent-soft'),fill:true,borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:.25}]},options:op});
+ wReale().catch(function(e){console.warn(e);});
  el('wIstat').onclick=function(){this.disabled=true;this.textContent='Aggiorno…';el('paUpdate').click();};
 }
 /* ---- come sto andando: poche frasi in chiaro, e il resto lo si chiede a Claude ---- */
@@ -8497,6 +8500,80 @@ function wComeEventi(){
   function no(){t.value=x;t.classList.remove('hidden');toast('Non riesco a copiare da solo: copia il testo qui sotto');}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(x).then(function(){toast('Copiato: ora incolla nella chat con Claude');},no);else no();
  };
+}
+/* ---- crypto: risultato vero dal 2021, dai file dell'archivio fiscale ----
+   Crypto.com = valore uscito (vendite in euro, carta, acquisti, trasferimenti fuori) + quello che resta − valore entrato.
+   ByBit = profitti − perdite − commissioni + funding, dai rapporti Koinly. NFT = incassati − pagati. */
+function wCryCalcola(){
+ if(!FZ.ev||!FZ.ev.length)return null;var o={cdc:0,prem:0,nft:0,altri:0,bybit:{},at:Date.now(),fine:fzSyncFine(),dal:Infinity};
+ FZ.ev.forEach(function(e){
+  var v=e.eur||0,t=e.type;o.dal=Math.min(o.dal,e.ts);
+  if(t==='buy')o.cdc-=v;else if(t==='sell')o.cdc+=v;
+  else if(t==='xfer_out_ext')o.cdc+=v;else if(t==='xfer_in_ext')o.cdc-=v;
+  else if(t==='payment'){o.cdc+=v;if(/NFT/i.test(e.desc||''))o.nft-=v;}
+  else if(t==='acquire'){o.cdc-=v;if(/nft/i.test((e.tag||'')+(e.desc||'')))o.nft+=v;}
+  else if(t==='income')o.prem+=v;else if(t==='income_rev')o.prem-=v;
+ });
+ fzFutAnni().forEach(function(y){var f=fzFut(y);o.bybit[y]=Math.round(f.prof-f.perd-f.comm+f.fund);});
+ ['cdc','prem','nft'].forEach(function(k){o[k]=Math.round(o[k]);});o.dal=new Date(o.dal).getFullYear();return o;
+}
+async function wCryAvvia(b){
+ b.disabled=true;b.textContent='Calcolo…';
+ try{
+  if(!FZ.allFiles)FZ.allFiles=await fzFilesLoad();fzFiltraFile();
+  if(!FZ.serie)FZ.serie=(await fzKvGet('serie'))||{};
+  if(!(FZ.files||[]).length){toast('Qui non c’è l’archivio crypto: aprilo da Altro → Fiscale crypto');b.disabled=false;b.textContent='Calcola il risultato crypto';return;}
+  await new Promise(function(r){setTimeout(r,50);});fzCalcola(false);var o=wCryCalcola();if(o){opt().cryRis=o;save();}
+ }catch(e){toast('Calcolo non riuscito: '+e.message);}
+ wPat();
+}
+function wCryHtml(cry){
+ var o=opt().cryRis,h='<div class="card"><h2>Crypto: come è andata davvero</h2>';
+ if(!o)return h+'<p class="hs-sub">Conta tutte le monete e anche ByBit, dai file che hai caricato in Fiscale crypto.</p><div class="hs-btn"><button class="ghostbtn" type="button" id="wCry">Calcola il risultato crypto</button></div></div>';
+ var by=Object.keys(o.bybit).reduce(function(a,y){return a+o.bybit[y];},0),c=o.cdc+Math.round(cry||0),t=c+o.nft+by;
+ function r(n,v,d){return '<div class="w-r"><span>'+n+'</span><span></span><span>'+wSegno(v)+'</span><small>'+d+'</small></div>';}
+ return h+'<div class="hs-big '+(t<0?'neg':'pos')+'">'+(t<0?'−':'+')+v51E(Math.abs(t))+'</div><p class="hs-sub">Stima dal '+o.dal+', con i file fino al '+String(o.fine||'').split('-').reverse().join('/')+'.</p><div style="margin-top:10px">'+
+  r('Crypto.com',c,'Tutte le monete, compresi '+v51E(o.prem)+' di cashback e interessi.')+
+  (o.nft?r('NFT',o.nft,'Incassati meno pagati.'):'')+
+  (Object.keys(o.bybit).length?r('ByBit, futures',by,'Commissioni comprese: '+Object.keys(o.bybit).map(function(y){return y+' '+(o.bybit[y]<0?'−':'+')+v51E(Math.abs(o.bybit[y]));}).join(', ')+'.'):'')+
+  '</div><p class="hs-sub" style="margin-top:8px">I soldi mandati ad altri portafogli sono contati al valore del giorno in cui sono usciti. Non è il conto per le tasse: quello è in Fiscale crypto.</p><div class="hs-btn"><button class="ghostbtn" type="button" id="wCry">Ricalcola</button></div></div>';
+}
+/* ---- investimenti e BBVA contro l'inflazione, ultimi 12 mesi con dati ISTAT ----
+   Ogni mese pesa i rendimenti con la composizione di inizio mese: versamenti e prelievi non contano come guadagni. */
+async function wReale(){
+ var box=el('wReale');if(!box)return;var I=paMonthlyIndices(),H={},cr={};(DATA.pat?DATA.pat.months:[]).forEach(function(m){if(m.EURO)H[m.key]=m;});
+ var end=Object.keys(H).filter(function(k){return isNum(I[k]);}).sort().pop();if(!end)return;
+ var ks=paWindowKeys(end,13),D={},L=function(k){return MESI_BREVI[+k.slice(5)-1]+' '+k.slice(2,4);};if(!H[ks[0]])return;
+ async function prezzi(s){
+  if(D[s])return D[s];var o={},a=paMarketSeries(s),b=(DB.tradeChartPrices||{})[s]||(typeof INV_HISTORY!=='undefined'?INV_HISTORY[s]:null),u=s==='CRO-EUR'?(DB.tradeChartPrices||{})['CRO-USD']:null;
+  if(u)Object.keys(u.months).forEach(function(k){var fx=fxMonthEnd(k);if(u.months[k].price>0&&fx>0)o[k]=u.months[k].price/fx;});
+  [b,a].forEach(function(x){if(x&&x.months)Object.keys(x.months).forEach(function(k){if(x.months[k].price>0&&(!x.currency||x.currency==='EUR'))o[k]=x.months[k].price;});});
+  if(/^(SWDA|EIMI|IWMO|SGLD|PHAG)\.MI$/.test(s))try{var j=await (await v54Prezzi('/daily?symbol='+encodeURIComponent(s)+'&range=max',{signal:AbortSignal.timeout(30000)})).json(),p=j.prices||{},q={};Object.keys(p).sort().forEach(function(g){if(p[g]>0)q[g.slice(0,7)]=p[g];});if(Object.keys(q).length>12)o=q;}catch(e){}
+  return D[s]=o;
+ }
+ var G={tot:[1],Directa:[1],Crypto:[1],BBVA:[1]},manca={};
+ for(var i=1;i<ks.length;i++){
+  var P=paInvestedPositions(H[ks[i-1]])||[],w={tot:0,Directa:0,Crypto:0,BBVA:0},r={tot:0,Directa:0,Crypto:0,BBVA:0};
+  for(var n=0;n<P.length;n++){var p=P[n],t=null;if(!(p.value>0))continue;
+   if(p.group==='BBVA'){t=paBBVAMonthReturn(ks[i]);if(t!==null)t*=0.74;}
+   else{var x=await prezzi(paMarketSymbol(p.name));if(x[ks[i-1]]>0&&x[ks[i]]>0)t=x[ks[i]]/x[ks[i-1]]-1;}
+   if(t===null){manca[wAsset(p.name)]=1;continue;}
+   ['tot',p.group].forEach(function(g){w[g]+=p.value;r[g]+=p.value*t;});}
+  Object.keys(G).forEach(function(g){var c=G[g];c.push(c[c.length-1]*(1+(w[g]?r[g]/w[g]:0)));});
+ }
+ box=el('wReale');if(!box)return;
+ var inf=ks.map(function(k){return I[k]/I[ks[0]];}),N=ks.length-1,g=G.tot[N]-1,f=inf[N]-1,re=(1+g)/(1+f)-1,Z=paInvestedPositions(H[end])||[],V={tot:0,Directa:0,Crypto:0,BBVA:0};
+ Z.forEach(function(p){V.tot+=p.value||0;V[p.group]+=p.value||0;});var fermi=Math.max(0,H[end].EURO.liq-V.BBVA);
+ function riga(n,v,x){var y=(1+x)/(1+f)-1;return '<div class="w-r w-m4"><span>'+n+'</span><span>'+v51E(v)+'</span><span>'+pct(x*100)+'</span><span class="'+(y<0?'neg':'pos')+'"><b>'+pct(y*100)+'</b></span></div>';}
+ box.innerHTML='<div class="card"><h2>Investimenti e BBVA contro l’inflazione</h2><div class="hs-big '+(re<0?'neg':'pos')+'">'+pct(re*100)+'</div><p class="w-dice" style="margin-top:4px">'+(re>=0?'Hai battuto i prezzi':'Hai perso potere d’acquisto')+': i soldi hanno reso <b>'+pct(g*100)+'</b>, i prezzi sono saliti del <b>'+(f*100).toFixed(1).replace('.',',')+'%</b> ('+L(ks[0])+' – '+L(end)+').</p>'+
+  '<div class="chartbox" style="margin-top:12px"><canvas id="chWReale"></canvas></div><div style="margin-top:12px"><div class="w-r w-m4 h"><span></span><span>a '+L(end)+'</span><span>rendimento</span><span>tolti i prezzi</span></div>'+
+  riga('ETF e metalli',V.Directa,G.Directa[N]-1)+(V.Crypto>0?riga('Crypto',V.Crypto,G.Crypto[N]-1):'')+riga('BBVA',V.BBVA,G.BBVA[N]-1)+'<div class="w-r w-m4"><span><b>Insieme</b></span><span><b>'+v51E(V.tot)+'</b></span><span><b>'+pct(g*100)+'</b></span><span class="'+(re<0?'neg':'pos')+'"><b>'+pct(re*100)+'</b></span></div></div>'+
+  (fermi>=100?'<p class="hs-sub" style="margin-top:12px">Fuori dal calcolo: <b style="color:var(--ink)">'+v51E(fermi)+'</b> sugli altri conti (BancoPosta), che non rendono. Con questa inflazione perdono circa '+v51E(fermi*(1-1/(1+f)))+' di potere d’acquisto in un anno.</p>':'')+
+  '<p class="hs-sub" style="margin-top:8px">I versamenti non contano come guadagno. BBVA è al netto del 26% di tasse; ETF e crypto sono prima delle tasse.'+(Object.keys(manca).length?' Prezzi mancanti in qualche mese: '+esc(Object.keys(manca).join(', '))+'.':'')+'</p></div>';
+ var o=baseOpts('EURO');o.plugins.legend={display:true,position:'top',align:'start',labels:{color:css('--ink-2'),boxWidth:9,boxHeight:9,usePointStyle:true,pointStyle:'rect',padding:12,font:{size:12}}};
+ o.plugins.tooltip.callbacks.label=function(c){return ' '+c.dataset.label+' '+pct(c.parsed.y);};o.scales.y.ticks.callback=function(v){return String(Math.round(v*10)/10).replace('.',',')+'%';};
+ function linea(n,d,c){return {label:n,data:d.map(function(x){return (x-1)*100;}),borderColor:c,backgroundColor:c,borderWidth:2.5,pointRadius:0,pointHoverRadius:5,tension:.2};}
+ draw('chWReale',{type:'line',data:{labels:ks.map(L),datasets:[linea('Investimenti + BBVA',G.tot,css('--s1')),linea('Inflazione',inf,css('--s2'))]},options:o});
 }
 function v31Resize(){requestAnimationFrame(function(){Object.keys(charts).forEach(function(k){if(charts[k])charts[k].resize();});});}
 function setTab(t){
@@ -8785,12 +8862,12 @@ function backupAutomatico(){
 async function downloadDashboardHTML(){
   var button=el('downloadDashboard');button.disabled=true;
   try{
-    if(location.protocol==='file:')throw new Error('Apri il cruscotto con Apri_Cruscotto_v56.command per scaricare la copia HTML.');
+    if(location.protocol==='file:')throw new Error('Apri il cruscotto con Apri_Cruscotto_v57.command per scaricare la copia HTML.');
     var response=await fetch('./',{cache:'no-store',signal:AbortSignal.timeout(15000)});
     if(!response.ok)throw new Error('Download non riuscito. Riprova.');
     var source=await response.text();
-    if(!/<!doctype html/i.test(source)||!source.includes('id="downloadDashboard"'))throw new Error('La pagina ricevuta non è la dashboard aggiornata. Riavvia Apri_Cruscotto_v56.command.');
-    download('Cruscotto_Finanze_v56_'+tradeToday()+'.html',new Blob([source],{type:'text/html;charset=utf-8'}));
+    if(!/<!doctype html/i.test(source)||!source.includes('id="downloadDashboard"'))throw new Error('La pagina ricevuta non è la dashboard aggiornata. Riavvia Apri_Cruscotto_v57.command.');
+    download('Cruscotto_Finanze_v57_'+tradeToday()+'.html',new Blob([source],{type:'text/html;charset=utf-8'}));
     toast('HTML scaricato. I tuoi dati si salvano separatamente: Dati → backup JSON. Per gli aggiornamenti online conserva anche la cartella di avvio.');
   }catch(e){toast(e.message);}finally{button.disabled=false;}
 }
@@ -9366,7 +9443,7 @@ compattaTesti();
 el("btnBlocca").addEventListener("click", blocca);
 ["click","keydown"].forEach(function(ev){ document.addEventListener(ev, armaAutoLock, true); });
 
-/* ============ v56: Fiscale crypto (perimetro Crypto.com App + Exchange) ============
+/* ============ v57: Fiscale crypto (perimetro Crypto.com App + Exchange) ============
    Motore: FiscaleMotore (funzioni pure). File grezzi in IndexedDB "cruscotto-fiscale"; impostazioni e correzioni in DB.fiscale
    (quindi anche nel backup normale e nella cifratura). Nessun dato esce dal browser: al servizio locale vanno solo
    richieste di prezzi pubblici e, se lo chiedi, il backup fiscale nella cartella dei backup. */
@@ -9654,7 +9731,7 @@ function fzInfoFile(kind, text){
 
 /* ---------- prezzi giornalieri dal servizio locale ---------- */
 async function fzAggiornaPrezzi(assets, silenzioso){
-  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v56.command per scaricare i prezzi"); return; }
+  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v57.command per scaricare i prezzi"); return; }
   var c = fzCfg(), ok = [], ko = [];
   FZ.serie = FZ.serie || {};
   for(var i = 0; i < assets.length; i++){
@@ -9662,7 +9739,7 @@ async function fzAggiornaPrezzi(assets, silenzioso){
     var sym = c.simboli[a] || (a + "-EUR");
     try{
       var r = await fetch("/daily?symbol=" + encodeURIComponent(sym), { signal:AbortSignal.timeout(45000) }), j = await r.json().catch(function(){ return {}; });
-      if(r.status === 404) throw new Error("servizio della versione precedente: riavvia Apri_Cruscotto_v56.command");
+      if(r.status === 404) throw new Error("servizio della versione precedente: riavvia Apri_Cruscotto_v57.command");
       if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
       FZ.serie[a] = { symbol:sym, source:j.source, checkedAt:j.checkedAt, prices:j.prices }; ok.push(a);
     }catch(e){ ko.push(a + " (" + sym + "): " + e.message); }
@@ -10744,7 +10821,7 @@ async function fzRipristinaArchivio(o){
 }
 async function fzBackupJson(){ fzCfg(); return JSON.stringify({ v:"fiscale-2", creato:new Date().toISOString(), profili:fzProfili(), serie:FZ.serie || {}, files:(FZ.allFiles || []).map(function(f){ return { nome:f.nome, kind:f.kind, text:f.text, hash:f.hash, aggiunto:f.aggiunto, info:f.info, profilo:f.profilo || "p1" }; }) }); }
 async function fzBackupCartella(){
-  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v56.command per salvare nella cartella"); return; }
+  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v57.command per salvare nella cartella"); return; }
   try{ var r = await fetch("/backup-fiscale", { method:"POST", headers:{ "Content-Type":"application/json" }, body:await fzBackupJson() }), j = await r.json().catch(function(){ return {}; });
     if(!r.ok) throw new Error(j.error || ("HTTP " + r.status)); fzCfg().ultimoBackup = new Date().toISOString(); save(); toast("Backup fiscale salvato in " + j.dir); renderFiscale(); }
   catch(e){ toast("Backup fiscale non salvato: " + e.message); }
