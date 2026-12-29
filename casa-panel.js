@@ -14,6 +14,8 @@
  *                                                                     usa lo stesso repository/token delle Spese)
  *   libreria_url: https://0dade0.github.io/casa-panel/libreria.html  (tab "Libreria": libri, film e serie; usa lo stesso
  *                                                                     repository/token delle Spese, o libreria_repo/libreria_token)
+ *   libreria_uscite: todo.uscite_serie_tv                            (facoltativo: elenco attività locale di HA dove la Libreria
+ *                                                                     scrive i prossimi episodi, letto dall'automazione della notifica)
  *   salute_scadenze: input_text.salute_scadenze                       (facoltativo: riceve SOLO le date delle prossime scadenze
  *                                                                     per l'avviso generico e la notifica, nessun dato sanitario)
  *   ia_chiave: sk-ant-...                                            (facoltativa: chiave API di Claude per i pulsanti IA di Salute, Spese e
@@ -21,7 +23,7 @@
  *   ia_credito: input_number.claude_credito                          (facoltativo: aiutante con il credito Claude stimato; lo crea
  *                                                                     il pannello la prima volta che un amministratore scrive il saldo)
  */
-const CP_VERSION = '1.11.0';
+const CP_VERSION = '1.12.1';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -142,7 +144,7 @@ class CasaPanel extends HTMLElement {
   }
 
   connectedCallback() {
-    if (this._root && !this._onMsg) { this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); }; window.addEventListener('message', this._onMsg); }
+    if (this._root && !this._onMsg) { this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); }; window.addEventListener('message', this._onMsg); }
     if (!this._timer) {
       this._timer = setInterval(() => {
         this._tick++;
@@ -267,7 +269,7 @@ class CasaPanel extends HTMLElement {
     this._xf = this._root.querySelector('.xframe');   // pagina esterna (tab Crypto): resta caricata anche cambiando tab
     this._wrap = this._root.querySelector('.wrap');
     // tab Salute: la pagina manda solo le date delle prossime scadenze (nessun nome né contenuto sanitario)
-    this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); };
+    this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); };
     window.addEventListener('message', this._onMsg);
     this._onResize = () => { this._fitKey = ''; this._render(true); };
     window.addEventListener('resize', this._onResize);
@@ -569,7 +571,7 @@ class CasaPanel extends HTMLElement {
       if (f && f.dataset.src !== xUrl) { f.remove(); f = null; }
       if (!f) {
         f = document.createElement('iframe');
-        f.dataset.t = this._tab; f.dataset.src = xUrl; f.src = ['salute', 'finanze', 'libreria'].includes(this._tab) ? xUrl + (xUrl.includes('?') ? '&' : '?') + 'cp=' + CP_VERSION : xUrl;
+        f.dataset.t = this._tab; f.dataset.src = xUrl; f.src = ['salute', 'finanze', 'libreria'].includes(this._tab) ? xUrl + (xUrl.includes('?') ? '&' : '?') + 'cp=' + CP_VERSION + '-' + Math.floor(Date.now() / 6e5) : xUrl; // la seconda parte cambia ogni 10 minuti: le pagine aggiornate su GitHub si vedono subito
         f.referrerPolicy = 'no-referrer'; f.setAttribute('allow', 'clipboard-write; fullscreen; autoplay'); f.allowFullscreen = true;
         if (this._tab === 'finanze') f.addEventListener('load', () => { this._finanzeSync(f); this._iaSync(f, 'finanze'); });
         if (this._tab === 'salute') f.addEventListener('load', () => { this._saluteSync(f); this._iaSync(f, 'salute'); });
@@ -618,6 +620,32 @@ class CasaPanel extends HTMLElement {
     const c = this._cfg, repo = c.libreria_repo || c.finanze_repo, token = c.libreria_token || c.finanze_token;
     if (!repo || !token || !f.contentWindow) return;
     try { f.contentWindow.postMessage({ tipo: 'libreria-sync', repo, token }, new URL(c.libreria_url, location.href).origin); } catch (e) { /* la pagina salva solo sul dispositivo */ }
+  }
+  /* riceve dalla Libreria i prossimi episodi delle serie seguite e allinea l'elenco attività di HA.
+     Tocca solo le voci create da qui (riconosciute dalla descrizione): quelle scritte a mano restano. */
+  _libreriaUscite(ev) {
+    const d = ev && ev.data, c = this._cfg;
+    if (!d || d.tipo !== 'libreria-uscite' || !c || !c.libreria_url || !this._hass || !this._xf) return;
+    const f = this._xf.querySelector('iframe[data-t="libreria"]');
+    if (!f || ev.source !== f.contentWindow) return;
+    try { if (ev.origin !== new URL(c.libreria_url, location.href).origin) return; } catch (e) { return; }
+    if (!Array.isArray(d.voci) || d.voci.length > 100) return;
+    const voci = d.voci.filter((v) => v && /^\d{4}-\d{2}-\d{2}$/.test(v.d) && typeof v.t === 'string' && v.t.trim() && v.t.length <= 200).map((v) => ({ d: v.d, t: v.t.trim() }));
+    if (voci.length !== d.voci.length) return;
+    this._uscVoci = voci; this._uscAllinea();
+  }
+  async _uscAllinea() {
+    const ent = this._cfg.libreria_uscite || 'todo.uscite_serie_tv', h = this._hass;
+    if (this._uscBusy || !this._uscVoci || !this._st(ent) || this._v(ent) === 'unavailable') return;
+    this._uscBusy = true; const voci = this._uscVoci; this._uscVoci = null;
+    try {
+      const NOTA = 'Aggiunto dalla Libreria di Casa Panel', k = (d, t) => d + '|' + t, serve = new Map(voci.map((v) => [k(v.d, v.t), v]));
+      const L = ((await h.callWS({ type: 'todo/item/list', entity_id: ent })) || {}).items || [], via = [];
+      L.forEach((i) => { if (i.description !== NOTA) return; if (!serve.delete(k(String(i.due || ''), i.summary))) via.push(i.uid); });
+      for (const v of serve.values()) await h.callService('todo', 'add_item', { entity_id: ent, item: v.t, due_date: v.d, description: NOTA });
+      if (via.length) await h.callService('todo', 'remove_item', { entity_id: ent, item: via });
+    } catch (e) { console.warn('Casa Panel: elenco uscite non aggiornato', e); }
+    this._uscBusy = false; if (this._uscVoci) this._uscAllinea();
   }
   /* credito Claude in Home. Anthropic non fa leggere il saldo con la chiave: è una stima, saldo scritto da Davide meno il costo
      che ogni pagina calcola dai token. Sta in un aiutante di HA, quindi è lo stesso su tutti i dispositivi. */

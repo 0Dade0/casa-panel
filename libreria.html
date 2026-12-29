@@ -101,7 +101,7 @@ ol{padding-left:20px}ol li{margin:4px 0}a{color:var(--acc)}
 /* Libreria: libri, film e serie. Pagina pubblica senza dati personali:
    elenco e chiavi stanno solo sul dispositivo e in libreria.json nel repository PRIVATO.
    Il token arriva da Casa Panel a ogni apertura e resta solo in memoria. */
-const VER = "1.2", FILE = "libreria.json", K_DB = "libreria-db-v1", K_SYNC = "libreria-sync-v1", K_CACHE = "libreria-cache-v1", K_FEED = "libreria-feed-v1";
+const VER = "1.3", FILE = "libreria.json", K_DB = "libreria-db-v1", K_SYNC = "libreria-sync-v1", K_CACHE = "libreria-cache-v1", K_FEED = "libreria-feed-v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const leggi = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -195,7 +195,7 @@ async function sincronizza() {
     }
     SYNC.at = new Date(); const c = leggi(K_SYNC, {}); c.dirty = SYNC.dirty; scrivi(K_SYNC, c);
   } catch (e) { SYNC.err = e.name === "TypeError" || e.name === "TimeoutError" ? "nessuna connessione" : e.message; }
-  SYNC.busy = false; SYNC.last = Date.now(); statoSync();
+  SYNC.busy = false; SYNC.last = Date.now(); statoSync(); mandaUscite();
   if (SYNC.coda) { SYNC.coda = false; sincronizza(); }
 }
 function statoSync() {
@@ -205,7 +205,7 @@ function statoSync() {
 window.addEventListener("message", (ev) => {
   const d = ev.data; if (!d || d.tipo !== "libreria-sync" || window.parent === window || ev.source !== window.parent) return;
   if (!/^[\w.-]+\/[\w.-]+$/.test(String(d.repo || "")) || !d.token) return;
-  SYNC.cfg = { repo: d.repo, token: String(d.token) }; SYNC.privato = false; sincronizza();
+  SYNC.cfg = { repo: d.repo, token: String(d.token) }; SYNC.privato = false; SYNC.casa = ev.origin; sincronizza();
 });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" ? SYNC.dirty : Date.now() - SYNC.last > 20000) sincronizza(); });
 setInterval(() => { if (document.visibilityState === "visible" && Date.now() - SYNC.last > (SYNC.dirty ? 30000 : 300000)) sincronizza(); }, 15000);
@@ -270,7 +270,8 @@ const uscito = (c, s, e) => !!c.ult && (s < c.ult[0] || (s === c.ult[0] && e <= 
 function mettiCache(id, d) {
   const v = CACHE[id] || {}, l = d.last_episode_to_air, n = d.next_episode_to_air;
   CACHE[id] = { at: Date.now(), fine: ["Ended", "Canceled"].includes(d.status), ult: l ? [l.season_number, l.episode_number] : null, pros: n ? [n.season_number, n.episode_number, n.air_date, n.name] : null,
-    sta: (d.seasons || []).filter((s) => s.season_number > 0).map((s) => [s.season_number, s.episode_count]), eps: v.eps || {} };
+    sta: (d.seasons || []).filter((s) => s.season_number > 0).map((s) => [s.season_number, s.episode_count]), eps: v.eps || {},
+    piu: (d.origin_country || []).some((k) => k === "US" || k === "CA") && !(d.networks || []).some((k) => /netflix|prime video|amazon|disney\+|apple tv|paramount\+/i.test(k.name)) ? 1 : 0 };
   return CACHE[id];
 }
 async function stagione(id, n, fresca) {
@@ -289,7 +290,7 @@ function avanti(x) {
 let inCorso = false;
 async function aggiornaSerie(forza) {
   if (inCorso || !DB.cfg.tmdb) return; inCorso = true;
-  const L = vivi().filter((x) => x.t === "tv" && (x.st !== "stop") && (forza || x.tutti || !CACHE[x.id] || Date.now() - CACHE[x.id].at > (CACHE[x.id].fine ? 14 : 0.5) * 864e5));
+  const L = vivi().filter((x) => x.t === "tv" && (x.st !== "stop") && (forza || x.tutti || !CACHE[x.id] || CACHE[x.id].piu == null || Date.now() - CACHE[x.id].at > (CACHE[x.id].fine ? 14 : 0.5) * 864e5));
   let i = 0, err = null;
   await Promise.all([0, 1, 2, 3].map(async () => {
     while (i < L.length && !err) { const x = L[i++]; try {
@@ -303,6 +304,7 @@ async function aggiornaSerie(forza) {
   inCorso = false; scrivi(K_CACHE, CACHE);
   if (err) toast("Episodi non aggiornati: " + err.message);
   if (L.length) disegna(true);
+  if (!err) mandaUscite();
   if (!err && vivi().some((x) => x.t === "tv" && x.st !== "stop" && !CACHE[x.id] && !L.includes(x))) aggiornaSerie();
 }
 function completa(id) {
@@ -351,7 +353,7 @@ function vHome() {
   const h = CS[0], fila = (k, tit, date) => { const L = ((rg[k] || {}).L || []).filter((x) => !escluso(x.id)).slice(0, 20); return L.length ? `<h2>${tit}</h2>${striscia(L, false, "h-" + k, date)}` : ""; };
   const eroe = h ? `<div class="eroe"${h.sf || h.img ? ` style="background-image:url('https://image.tmdb.org/t/p/${h.sf ? "w1280" + okPath(h.sf) : "w780" + okPath(h.img)}')"` : ""}><div class="in"><div class="perche">Il consiglio per te</div><h1>${esc(h.tit)}</h1><div class="sub">${esc([TIPI[h.t], h.anno, h.perche].filter(Boolean).join(" · "))}</div>${pvTesto(h)}<div class="riga" style="margin-top:12px"><button class="btn pri" data-a="apri" data-id="${esc(h.id)}">Dettagli</button><button class="btn" data-a="voglio" data-id="${esc(h.id)}">Da vedere</button><button class="btn" data-a="nointeressa" data-id="${esc(h.id)}" aria-label="Non mi interessa">✕</button></div></div></div>` : "";
   if (h) VISTI[h.id] = VISTI[h.id] || pulisci(Object.assign({}, h, { perche: "" }));
-  const inv = DB.cfg.tmdb && V.length ? `<div class="card" style="margin-top:14px"><b>Affina i tuoi gusti</b><p class="sub">Ti mostro film e serie uno alla volta: un tocco per giudizio e i consigli migliorano.</p><button class="btn pri" data-a="vista" data-v="calibra">Inizia</button></div>` : "";
+  const inv = DB.cfg.tmdb && V.length ? `<div class="card" style="margin-top:14px"><b>Affina i tuoi gusti</b><p class="sub">Ti mostro film e serie uno alla volta: un tocco per giudizio e i consigli migliorano.</p><div class="riga"><button class="btn pri" data-a="vista" data-v="calibra">Inizia</button><button class="btn" data-a="vista" data-v="elenco">Incolla un elenco</button></div></div>` : "";
   const err = !V.length && !Object.values(rg).some((r) => (r.L || []).length) ? `<div class="vuoto">${S.busy ? "Carico i titoli del momento…" : "Titoli del momento non ancora disponibili."}</div>` : "";
   return avvisoChiave() + inizio + (eroe || inv) + err + (righe.length ? `<h2>Continua</h2><div class="ora">${righe.join("")}</div>` : "")
     + (CS.length > 1 ? `<h2>Cosa guardare adesso</h2>${striscia(CS.slice(1, 13), true, "h-c")}` : "")
@@ -359,6 +361,17 @@ function vHome() {
     + (da.length ? `<h2>La mia lista</h2>${striscia(da, false, "h-da")}` : "")
     + fila("t-tv", "Serie del momento") + fila("u-film", "Film in arrivo", true) + fila("u-tv", "Nuove serie in arrivo", true) + fila("t-film", "Film del momento") + fila("nf-tv", "Popolari su Netflix") + fila("pv-tv", "Popolari su Prime Video") + fila("dp-tv", "Popolari su Disney+") + fila("t-libro", "Libri del momento");
 }
+/* TMDB dà la data originale: le serie della TV americana vanno in onda la sera, in Italia arrivano nella notte del giorno dopo */
+const dataIta = (d, piu) => { if (!piu || !d) return d; const [a, m, g] = d.split("-").map(Number); return new Date(Date.UTC(a, m - 1, g + piu)).toISOString().slice(0, 10); };
+/* prossimi episodi delle serie seguite, per l'elenco di Home Assistant da cui parte la notifica: solo a Casa Panel, solo dopo una sincronizzazione riuscita */
+let tU, ultimeU = null;
+function mandaUscite() { clearTimeout(tU); tU = setTimeout(() => {
+  if (!SYNC.casa || !SYNC.at || SYNC.err || SYNC.busy || inCorso || !DB.cfg.tmdb) return;
+  const T = vivi().filter((x) => x.t === "tv" && x.st !== "stop"); if (T.some((x) => !CACHE[x.id] || CACHE[x.id].piu == null)) return;
+  const og = isoG(), G = {}; uscite().forEach((u) => { if (u.x.t !== "tv" || u.d < og || visto(u.x, u.s, u.e) || (u.x.st === "da" && (u.s !== 1 || u.e !== 1))) return; const k = u.x.id + "|" + u.d + "|" + u.s; (G[k] = G[k] || { u, e: [] }).e.push(u.e); });
+  const voci = Object.values(G).slice(0, 100).map(({ u, e }) => { const pv = ((PROV[u.x.id] || {}).p || [])[0], a = Math.min(...e), z = Math.max(...e); return { d: u.d, t: (u.x.tit.slice(0, 120) + " · S" + u.s + " E" + a + (z > a ? "-" + z : "") + (pv ? " · " + pv[0] : "")) }; });
+  const f = JSON.stringify(voci); if (f === ultimeU) return; ultimeU = f; try { window.parent.postMessage({ tipo: "libreria-uscite", voci }, SYNC.casa); } catch (e) { ultimeU = null; }
+}, 3000); }
 function uscite() {
   const o = [];
   vivi().forEach((x) => {
@@ -366,7 +379,7 @@ function uscite() {
     if (x.t === "film" && x.st === "da" && x.data) o.push({ d: x.data, x, tx: "Esce il film" });
     if (x.t === "tv") { const c = CACHE[x.id]; if (!c) return; const s = c.pros && c.eps[c.pros[0]];
       const L = s ? s.map((e) => [c.pros[0], e[0], e[2], e[1]]) : c.pros ? [c.pros] : [];
-      L.forEach((e) => { if (e[2]) o.push({ d: e[2], x, s: e[0], e: e[1], tx: `S${e[0]} E${e[1]}${e[3] ? " · " + e[3] : ""}` }); }); }
+      L.forEach((e) => { if (e[2]) o.push({ d: dataIta(e[2], c.piu), x, s: e[0], e: e[1], tx: `S${e[0]} E${e[1]}${e[3] ? " · " + e[3] : ""}` }); }); }
   });
   return o.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
 }
