@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salute">
 <meta name="theme-color" content="#0b1220">
-<title>Salute · v12</title>
+<title>Salute · v13</title>
 <style>
 :root{--bg:#0b1220;--card:#131c2e;--card2:#18233a;--line:#22304d;--ink:#e8eef8;--sub:#8ea3c0;--acc:#4fd1e8;--ok:#3ddc97;--warn:#f6b93b;--bad:#ff5d6c;--blue:#5aa9ff;--r:16px}
 *{box-sizing:border-box}
@@ -370,7 +370,7 @@ var JSCRYPTO = (function(){
 
 
 /* ======================================================================
-   Salute di famiglia — v12
+   Salute di famiglia — v13
    Dati solo cifrati: PBKDF2-SHA256 (310.000 iterazioni) + AES-256-GCM.
    In locale resta solo la busta cifrata; la sincronizzazione invia a un
    repository GitHub privato il file salute.json, anch'esso cifrato.
@@ -924,7 +924,7 @@ function iaErrore(stato, tipo, msg) {
 async function iaChiedi(o) {
   if (!IA.chiave) throw new Error("manca la chiave: aggiungi ia_chiave nella configurazione di Casa Panel");
   if (IA.ctrl) throw new Error("c'è già una richiesta in corso");
-  const ctrl = IA.ctrl = new AbortController(); let fermo, scaduta = false;
+  const ctrl = IA.ctrl = new AbortController(), testi = {}, uso = {}; let fermo, scaduta = false;
   const batti = () => { clearTimeout(fermo); fermo = setTimeout(() => { scaduta = true; ctrl.abort(); }, 120000); };
   try {
     batti();
@@ -933,7 +933,7 @@ async function iaChiedi(o) {
       body: JSON.stringify({ model: IA.modello, max_tokens: 32000, stream: true, fallbacks: "default", system: o.sistema, messages: [{ role: "user", content: o.contenuto }],
         output_config: { effort: o.impegno || "medium", format: { type: "json_schema", schema: o.schema } } }) });
     if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch (x) {} throw new Error(iaErrore(r.status, e.type, e.message)); }
-    const dec = new TextDecoder(), lett = r.body.getReader(), testi = {}, uso = {}; let buf = "", stop = "", finito = false;
+    const dec = new TextDecoder(), lett = r.body.getReader(); let buf = "", stop = "", finito = false;
     const evento = (riga) => {
       const d = JSON.parse(riga);
       if (d.type === "error") throw new Error(iaErrore(0, d.error && d.error.type, d.error && d.error.message));
@@ -959,8 +959,10 @@ async function iaChiedi(o) {
   } catch (e) {
     if (e.name === "AbortError") throw new Error(scaduta ? "nessuna risposta per 2 minuti: riprova" : "annullato");
     if (e instanceof TypeError) throw new Error("connessione non riuscita"); throw e;
-  } finally { clearTimeout(fermo); if (IA.ctrl === ctrl) IA.ctrl = null; }
+  } finally { iaConta(uso, testi); clearTimeout(fermo); if (IA.ctrl === ctrl) IA.ctrl = null; }
 }
+/* dice a Casa Panel solo quanto è costata la richiesta, anche se interrotta (lì l'uscita è stimata dal testo arrivato) */
+function iaConta(u, t) { if (!u.input_tokens && !u.output_tokens) return; const out = Math.max(u.output_tokens || 0, Math.ceil(Object.values(t).join("").length / 3)), c = (((u.input_tokens || 0) + 1.25 * (u.cache_creation_input_tokens || 0) + 0.05 * (u.cache_read_input_tokens || 0)) * 2 + out * 10) / 1e6; try { if (window.parent !== window) window.parent.postMessage({ tipo: "ia-costo", costo: c }, "*"); } catch (e) {} }
 const iaCosto = (c) => c < 0.01 ? "meno di 0,01 $" : "circa " + c.toFixed(2).replace(".", ",") + " $";
 const iaOgg = (p) => ({ type: "object", properties: p, required: Object.keys(p), additionalProperties: false });
 const iaLista = (x) => ({ type: "array", items: x }), iaTx = { type: "string" }, iaNum = { type: ["number", "null"] };

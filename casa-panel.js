@@ -18,8 +18,10 @@
  *                                                                     per l'avviso generico e la notifica, nessun dato sanitario)
  *   ia_chiave: sk-ant-...                                            (facoltativa: chiave API di Claude per i pulsanti IA di Salute, Spese e
  *                                                                     Libreria; passata solo a quelle pagine e tenuta in memoria)
+ *   ia_credito: input_number.claude_credito                          (facoltativo: aiutante con il credito Claude stimato; lo crea
+ *                                                                     il pannello la prima volta che un amministratore scrive il saldo)
  */
-const CP_VERSION = '1.10.1';
+const CP_VERSION = '1.11.0';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -140,7 +142,7 @@ class CasaPanel extends HTMLElement {
   }
 
   connectedCallback() {
-    if (this._root && !this._onMsg) { this._onMsg = (ev) => this._saluteStato(ev); window.addEventListener('message', this._onMsg); }
+    if (this._root && !this._onMsg) { this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); }; window.addEventListener('message', this._onMsg); }
     if (!this._timer) {
       this._timer = setInterval(() => {
         this._tick++;
@@ -177,6 +179,7 @@ class CasaPanel extends HTMLElement {
     if (this._watch && this._watchAt > Date.now() - 60000) return this._watch;
     const c = this._cfg, ids = new Set();
     const add = (x) => x && ids.add(x);
+    if (c.ia_chiave) add(this._credEnt());
     c.stanze.forEach((r) => ['temperatura', 'umidita', 'co2', 'pm25'].forEach((k) => add(r[k])));
     c.elettrodomestici.forEach((a) => { add(a.potenza); add(a.presa); add(a.stato); });
     c.consumi.forEach((x) => add(x.entita));
@@ -264,7 +267,7 @@ class CasaPanel extends HTMLElement {
     this._xf = this._root.querySelector('.xframe');   // pagina esterna (tab Crypto): resta caricata anche cambiando tab
     this._wrap = this._root.querySelector('.wrap');
     // tab Salute: la pagina manda solo le date delle prossime scadenze (nessun nome né contenuto sanitario)
-    this._onMsg = (ev) => this._saluteStato(ev);
+    this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); };
     window.addEventListener('message', this._onMsg);
     this._onResize = () => { this._fitKey = ''; this._render(true); };
     window.addEventListener('resize', this._onResize);
@@ -335,6 +338,8 @@ class CasaPanel extends HTMLElement {
       case 'acqua': this._pending = () => h.callService('counter', 'reset', { entity_id: d.id })
           .then(() => this._note('Serbatoi cambiati: contatore azzerato')).catch((e) => this._note(`Serbatoi: ${(e && e.message) || 'errore'}`));
         this._modal = { type: 'confirm', label: 'Hai cambiato i serbatoi di Ambrogio? Azzero il contatore.' }; this._renderModal(); break;
+      case 'credito': this._modal = { type: 'credito' }; this._renderModal(); break;
+      case 'credito-ok': this._credSalva(); break;
       case 'confirm-yes': { const p = this._pending; this._pending = null; this._modal = null; this._renderModal(); if (p) p(); break; }
     }
   }
@@ -400,6 +405,13 @@ class CasaPanel extends HTMLElement {
       this._mh.innerHTML = `<div class="modal"><div class="dlg">${ic('mdi:lock-outline', 'dlg-ic')}<div class="dt">Comandi bloccati</div><div class="ds">Inserisci il codice per sbloccare</div>
         <div class="dots">${dots}</div><div class="err">${esc(this._pinErr)}</div><div class="kp">${keys}</div>
         <button class="btn ghost" data-a="close">Annulla</button></div></div>`;
+    } else if (this._modal.type === 'credito') {
+      const n = this._n(this._credEnt());
+      this._mh.innerHTML = `<div class="modal"><div class="dlg">${ic('mdi:creation', 'dlg-ic')}<div class="dt">Credito Claude</div>
+        <div class="ds">${n == null ? 'Apri Billing, leggi il saldo e scrivilo qui.' : `Stima: circa ${fmt(n, 2)} $. Dopo una ricarica, o per correggerla, scrivi il saldo che leggi in Billing.`}</div>
+        <a class="btn ghost" href="https://platform.claude.com/spending/billing" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit;margin-top:6px">Apri Billing</a>
+        <label class="credl">Saldo in dollari<input id="credV" type="text" inputmode="decimal" autocomplete="off" placeholder="4,85"></label><div class="err" role="alert"></div>
+        <div class="row2" style="margin-top:0"><button class="btn ghost" data-a="close">Chiudi</button><button class="btn pri" data-a="credito-ok">Salva</button></div></div></div>`;
     } else {
       this._mh.innerHTML = `<div class="modal"><div class="dlg">${ic('mdi:help-circle-outline', 'dlg-ic')}<div class="dt">${esc(this._modal.label || 'Confermi?')}</div>
         <div class="ds">Vuoi davvero procedere?</div><div class="row2"><button class="btn ghost" data-a="close">Annulla</button><button class="btn pri" data-a="confirm-yes">Conferma</button></div></div></div>`;
@@ -607,6 +619,47 @@ class CasaPanel extends HTMLElement {
     if (!repo || !token || !f.contentWindow) return;
     try { f.contentWindow.postMessage({ tipo: 'libreria-sync', repo, token }, new URL(c.libreria_url, location.href).origin); } catch (e) { /* la pagina salva solo sul dispositivo */ }
   }
+  /* credito Claude in Home. Anthropic non fa leggere il saldo con la chiave: è una stima, saldo scritto da Davide meno il costo
+     che ogni pagina calcola dai token. Sta in un aiutante di HA, quindi è lo stesso su tutti i dispositivi. */
+  _credEnt() { return this._cfg.ia_credito || 'input_number.claude_credito'; }
+  _iaCosto(ev) {
+    const d = ev && ev.data, c = this._cfg;
+    if (!d || d.tipo !== 'ia-costo' || !c || !this._xf) return;
+    const f = [...this._xf.querySelectorAll('iframe')].find((x) => x.contentWindow === ev.source), u = f && { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url }[f.dataset.t];
+    if (!u) return;
+    try { if (ev.origin !== new URL(u, location.href).origin) return; } catch (e) { return; }
+    const v = Number(d.costo); if (!(v > 0 && v < 5)) return;
+    this._credPend(this._credPend() + v); this._credScala();
+  }
+  /* costi non ancora scalati (per esempio con HA non raggiungibile): restano sul dispositivo e si riprovano */
+  _credPend(v) {
+    try { if (v != null) localStorage.setItem('casa-panel-ia-costo', String(v)); return Number(localStorage.getItem('casa-panel-ia-costo')) || 0; } catch (e) { return this._credP = v != null ? v : this._credP || 0; }
+  }
+  async _credScala() {
+    const id = this._credEnt(), p = this._credPend(), n = this._n(id);
+    if (!p || n == null || this._credBusy) return;
+    this._credBusy = true;
+    try { await this._hass.callService('input_number', 'set_value', { entity_id: id, value: Math.max(0, Math.round((n - p) * 1e4) / 1e4) }); this._credPend(Math.max(0, this._credPend() - p)); } catch (e) { /* si riprova più tardi */ }
+    this._credBusy = false;
+  }
+  async _credSalva() {
+    const x = this._mh.querySelector('#credV'), er = this._mh.querySelector('.err'), v = Number(String(x.value).replace(/[$\s]/g, '').replace(',', '.')), id = this._credEnt(), h = this._hass;
+    if (!x.value.trim() || !(v >= 0 && v <= 1000)) { er.textContent = 'Scrivi una cifra, per esempio 4,85'; return; }
+    try {
+      if (!this._st(id)) {
+        if (this._cfg.ia_credito) { er.textContent = `${id} non esiste in Home Assistant`; return; }
+        await h.callWS({ type: 'input_number/create', name: 'Claude credito', min: 0, max: 1000, step: 0.001, mode: 'box', unit_of_measurement: '$', icon: 'mdi:creation' });
+        for (let i = 0; i < 25 && !this._st(id); i++) await new Promise((k) => setTimeout(k, 200));
+      }
+      await h.callService('input_number', 'set_value', { entity_id: id, value: v });
+      this._credPend(0); this._modal = null; this._renderModal(); this._note('Credito Claude aggiornato'); this._render(true);
+    } catch (e) { er.textContent = this._st(id) ? 'Non salvato: riprova' : 'La prima volta serve un utente amministratore di Home Assistant'; }
+  }
+  _credTile() {
+    if (!this._cfg.ia_chiave) return '';
+    const n = this._n(this._credEnt()), basso = n != null && n < 1; if (this._credPend()) this._credScala();
+    return `<button class="cred ${basso ? 'warn' : ''}" data-a="credito" aria-label="Credito Claude">${ic('mdi:creation')}<span><small>Credito Claude</small><b>${n == null ? 'Imposta' : `circa ${fmt(n, 2)} $`}</b></span></button>`;
+  }
   _saluteEnt() { return this._cfg && this._cfg.salute_url ? (this._cfg.salute_scadenze || 'input_text.salute_scadenze') : null; }
   /* riceve dalla pagina Salute solo un elenco di date AAAA-MM-GG e lo salva nell'aiutante di HA */
   _saluteStato(ev) {
@@ -711,7 +764,7 @@ class CasaPanel extends HTMLElement {
         <div class="greet"><div class="gh">${greet}${c.nome ? ', ' + esc(c.nome) : ''}</div><div class="ppl">${ppl}</div></div></div>
       ${meteo}
       <div class="card days"><div class="ctl">Prossimi giorni</div><div class="drow">${giorni || '<span class="sub">…</span>'}</div></div>
-      <div class="span2">${strip}</div>
+      <div class="span2 strow">${strip}${this._credTile()}</div>
       <div class="apps">${app}${this._robotMini()}</div>
       <div class="span2">${power}</div>
       <div class="rooms span3">${rooms}</div>
@@ -1132,6 +1185,11 @@ ha-icon.wsm{--mdc-icon-size:22px;color:#ffd166} ha-icon.wmd{--mdc-icon-size:30px
 .strip.warn{background:linear-gradient(90deg,rgba(246,185,59,.18),rgba(246,185,59,.05));border-color:rgba(246,185,59,.4);border-left:4px solid var(--warn)}
 .strip.bad{background:linear-gradient(90deg,rgba(255,93,108,.25),rgba(255,93,108,.06));border-color:rgba(255,93,108,.5);border-left:4px solid var(--bad);animation:pulse 2s infinite}
 .strip.info{border-left:4px solid var(--acc)} .strip.ok{border-left:4px solid var(--ok);cursor:default} .strip.ok>ha-icon{color:var(--ok)}
+.strow{display:flex;gap:12px} .strow .strip{flex:1;min-width:0}
+.cred{display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:18px;border:1px solid var(--line);background:rgba(20,34,58,.8);text-align:left;white-space:nowrap} .cred ha-icon{--mdc-icon-size:22px;color:var(--acc)}
+.cred span{display:flex;flex-direction:column;line-height:1.25} .cred small{font-size:12px;color:var(--sub)} .cred b{font-size:15px;font-variant-numeric:tabular-nums} .cred.warn{border-color:rgba(246,185,59,.5)} .cred.warn b,.cred.warn ha-icon{color:var(--warn)}
+@media (max-width:700px){.strow{flex-direction:column} .strow .strip{min-height:0} .cred span{flex:1;flex-direction:row;justify-content:space-between;align-items:center} .cred small{font-size:14px}}
+.credl{display:flex;flex-direction:column;gap:6px;width:100%;font-size:13px;color:var(--sub);margin-top:8px} .credl input{font:inherit;font-size:20px;padding:12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;width:100%;box-sizing:border-box}
 .strip .more{color:var(--sub);font-size:14px}
 @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,93,108,.15)}}
 .apps{grid-row:span 2;display:flex;flex-direction:column;gap:14px}
