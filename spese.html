@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.coingecko.com https://api.anthropic.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
-<title>Cruscotto Finanze · v67</title>
+<title>Cruscotto Finanze · v68</title>
 
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
@@ -379,7 +379,7 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 <div class="topbar">
 <div class="topbar-in">
 <div class="brand">
-<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v67</small></h1>
+<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v68</small></h1>
 <span class="sub" id="srcLabel">archivio locale</span>
 </div>
 <span class="filemeta" id="fileMeta"></span><span class="syncbadge hidden" id="syncBadge"></span>
@@ -1858,14 +1858,14 @@ async function aggiornaCambi(manuale){
   if(location.protocol === "file:"){ if(manuale) toast("Apri il cruscotto con Apri_Cruscotto_v58.command per scaricare i cambi"); return; }
   fxBusy = true; fxTried = Date.now(); var owner = DB;
   try{
-    var r = await fetch("/fx-history", { signal:AbortSignal.timeout(45000) });
+    var r = await v68Prezzi("/fx-history", { signal:AbortSignal.timeout(45000) });
     var j = await r.json().catch(function(){ return {}; });
     if(r.status === 404) throw new Error("servizio della versione precedente: chiudi la finestra di avvio e riapri Apri_Cruscotto_v58.command");
     if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
     var n = Object.keys(j.rates || {}).length;
     if(n < 50) throw new Error("risposta incompleta");
     if(DB !== owner) return;
-    DB.fxStorico = { source:j.source, kind:j.kind, checkedAt:j.checkedAt, rates:j.rates };
+    DB.fxStorico = { source:j.source, kind:j.kind, checkedAt:j.checkedAt, rates:v68Unisci(fxHist(), j.rates) };
     fxErr = ""; save();
     if(manuale) toast(n + " cambi giornalieri aggiornati");
   }catch(e){ fxErr = e.message; if(manuale) toast("Cambi non aggiornati: " + e.message); }
@@ -7996,6 +7996,33 @@ async function v54Prezzi(u,o){
  var j=await v54Json(),s=new URL(u,'https://x').searchParams.get('symbol'),d=u.indexOf('/daily')===0?(j.daily&&j.daily[s]?{prices:j.daily[s]}:null):(j.quote[s]?Object.assign({symbol:s,fetchedAt:Date.now()},j.quote[s]):null);
  return new Response(JSON.stringify(d||{error:'Prezzo non disponibile'}),{status:d?200:502,headers:{'Content-Type':'application/json'}});
 }
+/* v68: Fiscale crypto fuori dal Mac. Chiusure giornaliere, prezzi orari delle stablecoin e cambi BCE
+   arrivano da prezzi-crypto.json, che GitHub aggiorna due volte al giorno, weekend compresi. */
+var v68File=null,v68Quando=0;
+async function v68Json(){
+ if(v68File&&Date.now()-v68Quando<9e5)return v68File;var j=null;
+ try{var r=await fetch('https://api.github.com/repos/0Dade0/casa-panel/contents/prezzi-crypto.json',{headers:{Accept:'application/vnd.github.raw+json'},cache:'no-store',signal:AbortSignal.timeout(30000)});if(r.ok)j=await r.json();}catch(e){}
+ if(!j||!j.giorni){try{var q=await fetch('./prezzi-crypto.json',{cache:'no-store',signal:AbortSignal.timeout(30000)});if(q.ok)j=await q.json();}catch(e){}}
+ if(!j||!j.giorni)throw new Error('il file dei prezzi crypto non è ancora disponibile');
+ v68File=j;v68Quando=Date.now();return j;
+}
+/* serie compatta {da, p:[…]}: un valore per ogni giorno o per ogni ora, null se manca */
+function v68Apri(x,passo,n){
+ if(!x||!Array.isArray(x.p))return null;var t=Date.parse(x.da),o={};
+ x.p.forEach(function(v,i){if(v>0)o[new Date(t+i*passo).toISOString().slice(0,n)]=v;});return Object.keys(o).length?o:null;
+}
+async function v68Prezzi(u,o){
+ if(servizioLocale()||location.protocol==='file:')return fetch(u,o);
+ var j=await v68Json(),s=new URL(u,'https://x').searchParams.get('symbol'),d=null,p=null;
+ if(u.indexOf('/fx-history')===0){if(j.cambi)d={source:'BCE · cambi di riferimento',kind:'ecb',checkedAt:j.cambiAt||j.at,rates:j.cambi};}
+ else{p=u.indexOf('/hourly')===0?v68Apri((j.ore||{})[s],36e5,13):v68Apri(j.giorni[s],864e5,10);if(p)d={source:'Yahoo Finance',checkedAt:(j.quando||{})[s]||j.at,prices:p};}
+ return new Response(JSON.stringify(d||{error:'prezzo non presente nel file online'}),{status:d?200:502,headers:{'Content-Type':'application/json'}});
+}
+/* fuori dal Mac si aggiunge soltanto: i valori già salvati restano, tranne l’ultimo che poteva essere provvisorio */
+function v68Unisci(vecchi,nuovi){
+ if(servizioLocale())return nuovi;var k=Object.keys(vecchi||{}).sort(),u=k.length?k[k.length-1]:'',o=Object.assign({},vecchi||{});
+ Object.keys(nuovi||{}).forEach(function(g){if(g>=u)o[g]=nuovi[g];});return o;
+}
 /* il mese in corso, già salvato, segue i prezzi nuovi. Quantità e saldi restano i tuoi. */
 function v54Rivaluta(){
  var k=currentMonthKey(),rec=DB.ril[k],S=DB.performanceSnapshots;if(!rec||rec.__bozza||!S||!S[k])return;var n=0;
@@ -9733,10 +9760,10 @@ async function fzScaricaStableOrari(silenzioso){
   if(location.protocol === "file:") return false;
   FZ.serie = FZ.serie || {}; var ok = [];
   for(var a in FZ_STABLE_SIMB){
-    try{ var r = await fetch("/hourly?symbol=" + encodeURIComponent(FZ_STABLE_SIMB[a]), { signal:AbortSignal.timeout(45000) }), j = await r.json().catch(function(){ return {}; });
+    try{ var r = await v68Prezzi("/hourly?symbol=" + encodeURIComponent(FZ_STABLE_SIMB[a]), { signal:AbortSignal.timeout(45000) }), j = await r.json().catch(function(){ return {}; });
       if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
       var vecchi = (FZ.serie[a + "@1h"] || {}).prices || {};
-      FZ.serie[a + "@1h"] = { symbol:FZ_STABLE_SIMB[a], source:j.source, checkedAt:j.checkedAt, prices:Object.assign({}, vecchi, j.prices) }; ok.push(a);
+      FZ.serie[a + "@1h"] = { symbol:FZ_STABLE_SIMB[a], source:j.source, checkedAt:j.checkedAt, prices:servizioLocale() ? Object.assign({}, vecchi, j.prices) : v68Unisci(vecchi, j.prices) }; ok.push(a);
     }catch(e){ if(!silenzioso) toast("Prezzi orari " + a + " non scaricati: " + e.message); }
   }
   if(ok.length){ await fzKvPut("serie", FZ.serie); fzSporca(); }
@@ -9941,7 +9968,7 @@ function fzInfoFile(kind, text){
   }catch(e){ return { righe:0 }; }
 }
 
-/* ---------- prezzi giornalieri dal servizio locale ---------- */
+/* ---------- prezzi giornalieri: servizio locale sul Mac, file online altrove ---------- */
 async function fzAggiornaPrezzi(assets, silenzioso){
   if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v58.command per scaricare i prezzi"); return; }
   var c = fzCfg(), ok = [], ko = [];
@@ -9950,17 +9977,17 @@ async function fzAggiornaPrezzi(assets, silenzioso){
     var a = assets[i]; if(a === "EUR") continue;
     var sym = c.simboli[a] || (a + "-EUR");
     try{
-      var r = await fetch("/daily?symbol=" + encodeURIComponent(sym), { signal:AbortSignal.timeout(45000) }), j = await r.json().catch(function(){ return {}; });
+      var r = await v68Prezzi("/daily?symbol=" + encodeURIComponent(sym), { signal:AbortSignal.timeout(45000) }), j = await r.json().catch(function(){ return {}; });
       if(r.status === 404) throw new Error("servizio della versione precedente: riavvia Apri_Cruscotto_v58.command");
       if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
-      FZ.serie[a] = { symbol:sym, source:j.source, checkedAt:j.checkedAt, prices:j.prices }; ok.push(a);
+      FZ.serie[a] = { symbol:sym, source:j.source, checkedAt:j.checkedAt, prices:v68Unisci(FZ.serie[a] && FZ.serie[a].symbol === sym ? FZ.serie[a].prices : null, j.prices) }; ok.push(a);
     }catch(e){ ko.push(a + " (" + sym + "): " + e.message); }
   }
   await fzKvPut("serie", FZ.serie);
   await fzScaricaStableOrari(true);
   if(!fxOnDate(new Date().toISOString().slice(0, 10))) await aggiornaCambi(false);
   FZ.prezziInCorso = false; fzSporca(); renderFiscale();
-  if(!silenzioso || ko.length) toast((silenzioso ? "Aggiornamento automatico dei prezzi" : "Prezzi aggiornati") + ": " + (ok.join(", ") || "nessuno") + (ko.length ? " · non riusciti: " + ko.length : ""));
+  if(!silenzioso || (servizioLocale() ? ko.length : !ok.length)) toast((silenzioso ? "Aggiornamento automatico dei prezzi" : "Prezzi aggiornati") + ": " + (ok.join(", ") || "nessuno") + (ko.length ? " · non riusciti: " + ko.length : ""));
   FZ.erroriPrezzi = ko;
 }
 function fzAssetPortafoglio(){ var s = { BTC:1, ETH:1, CRO:1, USDC:1 }; if(FZ.res) Object.keys(FZ.res.lots).forEach(function(a){ if((FZ.res.lots[a] || []).some(function(l){ return l.q > 1e-9; })) s[fzBaseAsset(a)] = 1; }); delete s.EUR; return Object.keys(s).filter(function(a){ return /^[A-Z0-9]+$/.test(a); }); }
@@ -11033,7 +11060,7 @@ async function fzRipristinaArchivio(o){
 }
 async function fzBackupJson(){ fzCfg(); return JSON.stringify({ v:"fiscale-2", creato:new Date().toISOString(), profili:fzProfili(), serie:FZ.serie || {}, files:(FZ.allFiles || []).map(function(f){ return { nome:f.nome, kind:f.kind, text:f.text, hash:f.hash, aggiunto:f.aggiunto, info:f.info, profilo:f.profilo || "p1" }; }) }); }
 async function fzBackupCartella(){
-  if(location.protocol === "file:"){ toast("Apri il cruscotto con Apri_Cruscotto_v58.command per salvare nella cartella"); return; }
+  if(!servizioLocale()){ toast("La cartella dei backup c’è solo sul Mac con Apri_Cruscotto_v58.command: qui usa «Scarica backup fiscale»"); return; }
   try{ var r = await fetch("/backup-fiscale", { method:"POST", headers:{ "Content-Type":"application/json" }, body:await fzBackupJson() }), j = await r.json().catch(function(){ return {}; });
     if(!r.ok) throw new Error(j.error || ("HTTP " + r.status)); fzCfg().ultimoBackup = new Date().toISOString(); save(); toast("Backup fiscale salvato in " + j.dir); renderFiscale(); }
   catch(e){ toast("Backup fiscale non salvato: " + e.message); }
@@ -11150,7 +11177,7 @@ function fzGuida(){
     ["Grafico valore e costo", "A fine di ogni mese: valore (quantità × prezzo del giorno) e costo fiscale dei lotti aperti. La distanza tra le due linee è il latente."],
     ["Grafico per anno", "Barre del realizzato (verde/rosso) e dei redditi per ogni anno."],
     ["Posizioni aperte", "Per asset: saldo disponibile App, saldo disponibile Exchange, totale nei lotti (compresi CRO bloccati o in Supercharger), costo, prezzo, valore, latente."],
-    ["Aggiorna prezzi", "Scarica dal servizio locale le chiusure giornaliere in euro da Yahoo (simbolo in Impostazioni → Prezzi). Servono per valore attuale, saldi di inizio/fine anno e quadro W."]
+    ["Aggiorna prezzi", "Scarica le chiusure giornaliere in euro da Yahoo: sul Mac dal servizio locale, altrove da un file online aggiornato due volte al giorno con le crypto principali (simbolo in Impostazioni → Prezzi). Servono per valore attuale, saldi di inizio/fine anno e quadro W."]
   ]) +
   sez("2. Transazioni", "Elenco come in Koinly: filtri in alto, ordinamento a destra, righe raggruppate per giorno.", [
     ["Tutti i wallet", "Filtra Crypto.com App e/o Crypto.com Exchange."],
@@ -12404,7 +12431,7 @@ function renderSyncCard(){
     "<li>GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token → Repository access: <b>Only select repositories</b> → cruscotto-dati → Permissions → Repository permissions → <b>Contents: Read and write</b> → Generate. Copia il token.</li>" +
     "<li>Qui sul Mac: incolla repository e token → <b>Attiva la sincronizzazione</b>. Il primo invio carica dati, file di Fiscale crypto e prezzi.</li>" +
     "<li>iPad / iPhone: apri <code>" + url + "</code> (o il tab Spese di Casa Panel), inserisci repository e token, poi il codice del cruscotto. Su iPhone: Condividi → <b>Aggiungi alla schermata Home</b>.</li></ol>" +
-    '<p class="hint">Fuori dal Mac funziona tutto tranne ciò che richiede il servizio locale: download dei prezzi (arrivano dal Mac), salvataggio nella cartella dei backup e scrittura del file Excel. Se modifichi la stessa cosa su due dispositivi insieme, le modifiche vengono unite voce per voce; a parità vince l’ultimo dispositivo che invia.</p></details>';
+    '<p class="hint">Fuori dal Mac funziona tutto tranne ciò che richiede il servizio locale: salvataggio nella cartella dei backup e scrittura del file Excel. Se modifichi la stessa cosa su due dispositivi insieme, le modifiche vengono unite voce per voce; a parità vince l’ultimo dispositivo che invia.</p></details>';
   var g = function(id){ return el(id) ? el(id).value.trim() : ""; };
   if(el("sySave")) el("sySave").onclick = function(){
     var repo = g("syRepoC").replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, "");
