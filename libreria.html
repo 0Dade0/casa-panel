@@ -85,6 +85,7 @@ details.sta summary{padding:13px 14px;font-weight:600;cursor:pointer;display:fle
 .pv{position:absolute;left:6px;bottom:6px;display:flex;gap:4px;z-index:1}.pv img{position:static;width:24px;height:24px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.6)}.pv i{font:600 10px/1 inherit;font-style:normal;font-size:10px;background:rgba(8,14,26,.85);color:var(--mut);padding:5px 6px;border-radius:6px}.quando{color:var(--warn);font-size:12px;margin-top:3px;font-weight:600}
 .cal{max-width:420px;margin:0 auto;text-align:center}.cal .cop{width:min(56vw,230px);margin:0 auto 12px}.cal h1{font-size:22px;margin:0 0 2px;line-height:1.2}.cal .giu{grid-template-columns:1fr 1fr;margin:14px 0 8px}.cal .giu button{min-height:50px;font-size:14px}.cal .tre{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.cal .tre .btn{padding:12px 2px;font-size:13px}
 .mese{font-size:16px;margin:20px 0 8px;color:var(--acc)}
+.grid{align-items:start}
 .tipi{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:4px;margin-top:10px}.tipi:empty{display:none}.tipi button{appearance:none;background:none;border:0;font-family:inherit;font-size:15px;min-height:42px;border-radius:10px;font-weight:600;color:var(--sub)}.tipi button.on{background:var(--acc);color:#06222b}.eroe .lib{display:flex;gap:16px;align-items:flex-end}.eroe .lib .cop{width:110px;flex:none}.eroe:has(.lib){min-height:0}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2a44;border:1px solid #36507d;padding:10px 16px;border-radius:12px;z-index:90;max-width:90vw;font-size:14px}
 .note{font-size:12px;color:var(--sub);margin-top:22px}.note a{color:var(--acc)}
@@ -104,7 +105,7 @@ ol{padding-left:20px}ol li{margin:4px 0}a{color:var(--acc)}
 /* Libreria: libri, film e serie. Pagina pubblica senza dati personali:
    elenco e chiavi stanno solo sul dispositivo e in libreria.json nel repository PRIVATO.
    Il token arriva da Casa Panel a ogni apertura e resta solo in memoria. */
-const VER = "1.5", FILE = "libreria.json", K_DB = "libreria-db-v1", K_SYNC = "libreria-sync-v1", K_CACHE = "libreria-cache-v1", K_FEED = "libreria-feed-v1";
+const VER = "1.6", FILE = "libreria.json", K_DB = "libreria-db-v1", K_SYNC = "libreria-sync-v1", K_CACHE = "libreria-cache-v1", K_FEED = "libreria-feed-v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const leggi = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -232,6 +233,7 @@ const okPath = (p) => (/^\/[\w.-]+$/.test(p || "") ? p : "");
 function urlImg(x, w) {
   const i = x.img || ""; if (!i) return "";
   if (i.startsWith("ol:")) return "https://covers.openlibrary.org/b/id/" + encodeURIComponent(i.slice(3)) + "-" + (w > 300 ? "L" : "M") + ".jpg?default=false";
+  if (i.startsWith("data:")) return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(i) ? i : "";
   if (i.startsWith("gb:")) return "https://books.google.com/books/content?id=" + encodeURIComponent(i.slice(3)) + "&printsec=frontcover&img=1&zoom=1";
   return "https://image.tmdb.org/t/p/w" + (w > 300 ? 500 : 342) + okPath(i);
 }
@@ -257,6 +259,24 @@ async function cercaLibri(q) {
   const visti = new Map();
   ok.flatMap((e) => e.value).forEach((x) => { const k = chiaveLibro(x), v = visti.get(k); if (!v) visti.set(k, x); else if (!v.img && x.img) v.img = x.img; });
   return [...visti.values()];
+}
+/* libri senza copertina: con la chiave Google Books si completano da soli, un tentativo ogni 14 giorni */
+const K_ARR = "libreria-copertine-v1"; let arrGira = false;
+async function completaLibri(forza) {
+  if (arrGira || !DB.cfg.gbooks) return 0; const A = forza ? {} : leggi(K_ARR, {}), L = vivi().filter((x) => x.t === "libro" && !x.img && !(Date.now() - (A[x.id] || 0) < 14 * 864e5)).slice(0, 60); let i = 0, n = 0, ko = false; arrGira = true;
+  await Promise.all([0, 1, 2].map(async () => { while (i < L.length && !ko) { const x = L[i++], k = pulT(x.tit), cg = pulT(((x.aut || [])[0] || "").split(/\s+/).pop()); try {
+    const j = await json("https://www.googleapis.com/books/v1/volumes?" + new URLSearchParams({ q: x.tit + (cg ? " inauthor:" + ((x.aut || [])[0] || "").split(/\s+/).pop() : ""), country: "IT", maxResults: 10, printType: "books", key: DB.cfg.gbooks }));
+    const C = (j.items || []).map(daGB).filter((c) => (!cg || c.aut.some((a) => pulT(a).includes(cg))) && pulT(c.tit) && (pulT(c.tit).startsWith(k) || k.startsWith(pulT(c.tit)) || (cg && pulT(c.tit).includes(k)))), c = C.sort((a, b) => (!!b.img - !!a.img) || (pulT(b.tit) === k) - (pulT(a.tit) === k))[0];
+    A[x.id] = Date.now(); const m = item(x.id); if (c && c.img && m && !m.img) { n++; cambia(x.id, Object.assign({ img: c.img }, (m.gen || []).length || !c.gen.length ? {} : { gen: c.gen }, m.pagTot || !c.pagTot ? {} : { pagTot: c.pagTot }, m.anno || !c.anno ? {} : { anno: c.anno })); }
+  } catch (e) { ko = true; } } }));
+  arrGira = false; scrivi(K_ARR, A); if (n) { disegna(true); toast(n === 1 ? "1 copertina trovata" : n + " copertine trovate"); } return n;
+}
+/* copertina da foto o immagine copiata: ridotta a pochi KB, viaggia con l'elenco nel repository privato */
+async function copertinaDa(file, id) {
+  if (!item(id) || !file) return; if (vivi().filter((x) => (x.img || "").startsWith("data:") && x.id !== id).length >= 80) return toast("Hai già 80 copertine da foto: è il massimo");
+  try { const b = await createImageBitmap(file), sc = Math.min(1, 240 / b.width, 360 / b.height), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(b.width * sc)); c.height = Math.max(1, Math.round(b.height * sc));
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height); let u = ""; for (const q of [0.72, 0.55, 0.4, 0.25]) { u = c.toDataURL("image/jpeg", q); if (u.length < 16000) break; }
+    cambia(id, { img: u }); disegna(true); if (APERTO === id) disegnaScheda(); toast("Copertina salvata"); } catch (e) { toast("Immagine non leggibile"); }
 }
 async function cerca() {
   const q = C.q.trim(), giro = ++C.giro; C.err = [];
@@ -463,7 +483,7 @@ function vImp() {
   const c = leggi(K_SYNC, {}), dentro = !!SYNC.cfg;
   return `<h2>Chiavi delle fonti</h2><div class="card"><label><span>TMDB, film e serie (necessaria)</span><input id="ktmdb" type="password" autocomplete="off" value="${esc(DB.cfg.tmdb)}"></label>
     <ol class="sub"><li>Crea un account su <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener noreferrer">themoviedb.org</a></li><li>Impostazioni del profilo → API → richiedi una chiave per uso personale</li><li>Incolla qui la chiave API</li></ol>
-    <label><span>Google Books, più edizioni italiane (facoltativa)</span><input id="kgb" type="password" autocomplete="off" value="${esc(DB.cfg.gbooks)}"></label>
+    <label><span>Google Books, più libri italiani e copertine (facoltativa)</span><input id="kgb" type="password" autocomplete="off" value="${esc(DB.cfg.gbooks)}"></label>
     <button class="btn pri" data-a="salvaChiavi">Salva e verifica</button><p class="sub small">Le chiavi si sincronizzano nel tuo repository privato, insieme all'elenco.</p></div>
   <h2>Sincronizzazione</h2><div class="card">${dentro ? `<p style="margin:0">Collegata da Casa Panel al repository <b>${esc(SYNC.cfg.repo)}</b>.</p>` : `<p class="sub" style="margin-top:0">Dentro Casa Panel si collega da sola. Fuori, inserisci repository privato e token: restano su questo dispositivo.</p><label><span>Repository privato</span><input id="srepo" placeholder="utente/repository" autocapitalize="off" value="${esc(c.repo || "")}"></label><label><span>Token GitHub</span><input id="stok" type="password" autocomplete="off" value="${esc(c.token || "")}"></label>`}
     <div class="riga">${dentro ? "" : `<button class="btn pri" data-a="salvaSync">Collega</button>`}<button class="btn" data-a="sync">Sincronizza ora</button></div></div>
@@ -544,6 +564,7 @@ function pezzo(t) {
 }
 function leggiRiga(riga) {
   let t = riga.replace(/^\s*(?:[-*•–]+|\d{1,3}[.)])\s+/, "").trim(); const o = {}, prendi = (k) => Object.keys(k).forEach((c) => { if (o[c] == null) o[c] = k[c]; });
+  t = t.replace(/\s*[,;|]\s*google[ :]+([\w-]{12})\s*$/i, (_, g) => { o.gb = g; return ""; });
   for (let i = 0; i < 8; i++) {
     let m = t.match(/^(.+?)\s*[(\[]([^()\[\]]+)[)\]]\s*$/), k = m && pezzo(m[2]);
     if (!k) { const p = [...t.matchAll(/\s*(?:[,;|:\t]|\s[-–—])\s*/g)].pop(); if (p && p.index > 0) { k = pezzo(t.slice(p.index + p[0].length)); m = k && [0, t.slice(0, p.index)]; } }
@@ -559,13 +580,13 @@ function leggiElenco(testo) {
   const visti = new Set(); return r.map(leggiRiga).filter((x) => { const k = (x.t || "") + pulT(x.tit) + (x.anno || ""); if (!x.tit || visti.has(k)) return false; visti.add(k); return true; });
 }
 async function candidati(x, tipo) {
-  if (tipo === "libro") {
+  if (tipo === "libro") { const conCop = (L) => { if (x.gb) L.forEach((c) => { if (!c.img) c.img = "gb:" + x.gb; }); return L; };
     const cg = pulT((x.aut || "").split(/\s+/).pop()), suo = (c) => !cg || (c.aut || []).some((a) => pulT(a).includes(cg)), k = pulT(x.tit); let L = [], ko = null;
     for (const q of [...new Set([x.tit + (x.aut ? " " + x.aut : ""), x.tit])]) { try { L = L.concat(await cercaLibri(q)); } catch (e) { ko = e; } if (L.some((c) => suo(c) && (pulT(c.tit).includes(k) || k.includes(pulT(c.tit))))) break; }
     if (ko && !L.length && !x.aut) throw ko;
     const giusto = (c) => suo(c) && pulT(c.tit) && (pulT(c.tit).includes(k) || k.includes(pulT(c.tit))), v = new Map(L.map((c) => [c.id, c]));
     L = [...v.values()]; const m = libroMano(x.tit, x.aut, x.anno);
-    return cg ? [...L.filter(giusto).sort((a, b) => (pulT(b.tit) === k) - (pulT(a.tit) === k)).slice(0, 4), m] : [...L.slice(0, 5), m];
+    return conCop(cg ? [...L.filter(giusto).sort((a, b) => (pulT(b.tit) === k) - (pulT(a.tit) === k)).slice(0, 4), m] : [...L.slice(0, 5), m]);
   }
   const film = tipo === "film", q = { query: x.tit }; if (x.anno) q[film ? "year" : "first_air_date_year"] = x.anno; if (film) q.region = "IT";
   let L = (await tmdb(film ? "/search/movie" : "/search/tv", q)).results; if (!L.length && x.anno) { delete q[film ? "year" : "first_air_date_year"]; L = (await tmdb(film ? "/search/movie" : "/search/tv", q)).results; }
@@ -581,7 +602,7 @@ async function preparaElenco() {
     try { L = await candidati(x, tipo); if (!L.length && !x.t && tipo !== "libro") L = await candidati(x, tipo === "tv" ? "film" : "tv"); } catch (e) { err = e.message; }
     const k = pulT(x.tit), es = L.filter((c) => !c.mano && (pulT(c.tit) === k || pulT(c.orig) === k || (x.aut && c.t === "libro")) && (!x.anno || !c.anno || Math.abs(c.anno - x.anno) <= 1)), scelto = es[0] || L[0] || null;
     const C6 = [...es, ...L.filter((c) => !es.includes(c))].slice(0, 6), gia = scelto && item(scelto.id);
-    out[n] = { riga: x, C: C6, id: scelto ? scelto.id : "", dub: !!scelto && !(scelto.mano && x.aut) && (!es.length || (es.length > 1 && !(x.aut && pulT(es[0].tit) === k)) || scelto.t !== tipo), voto: x.voto || 0, st: x.st || "fatto", si: !!scelto && !(gia && gia.st !== "da" && !x.voto), err };
+    out[n] = { riga: x, C: C6, id: scelto ? scelto.id : "", dub: !!scelto && !(scelto.mano && x.aut) && (!es.length || (es.length > 1 && !(x.aut && pulT(es[0].tit) === k)) || scelto.t !== tipo), voto: x.voto || 0, st: x.st || "fatto", si: !!scelto && (!!(gia && scelto.img && !gia.img) || !(gia && gia.st !== "da" && !x.voto)), err };
     E.busy = `Cerco ${++fatti} di ${righe.length}…`; const el = $("#ebusy"); if (el && giro === E.giro) el.textContent = E.busy;
   } }));
   if (giro !== E.giro) return; const ids = new Set(); out.forEach((o) => { if (o.id && ids.has(o.id)) { o.si = false; o.doppio = true; } ids.add(o.id); });
@@ -594,7 +615,7 @@ function vElenco() {
   const n = E.L.filter((o) => o.si && o.id).length, dub = E.L.filter((o) => o.dub && o.si).length, senza = E.L.filter((o) => !o.id);
   const ordine = E.L.map((o, i) => [o, i]).sort((a, b) => (b[0].dub && b[0].si) - (a[0].dub && a[0].si) || a[1] - b[1]);
   return `<h2>Anteprima <small>${E.L.length} titoli letti</small></h2><p class="sub" style="margin-top:0">${dub ? `<b style="color:var(--warn)">${dub} da controllare</b>, sono i primi. ` : ""}Non ho ancora salvato nulla.</p>${senza.length ? `<div class="card" style="margin-bottom:12px"><b>Non trovati: ${senza.length}</b><p class="sub">${senza.map((o) => esc(o.riga.tit) + (o.err ? " (" + esc(o.err) + ")" : "")).join(", ")}</p></div>` : ""}`
-    + ordine.filter(([o]) => o.id).map(([o, i]) => { const x = o.C.find((c) => c.id === o.id), m = item(o.id); return `<div class="rap ${o.dub && o.si ? "el-dub" : ""}" ${o.si ? "" : 'style="opacity:.6"'}><div class="su">${cop(x)}<div style="min-width:0;flex:1"><b>${esc(x.tit)}</b><div class="sub small">${esc([TIPI[x.t], x.anno, (x.aut || [])[0]].filter(Boolean).join(" · "))} · ${STATI[x.t][o.st]}${o.riga.ne && x.t === "tv" ? ` · primi ${o.riga.ne} episodi visti` : ""}</div><div class="sub small">Hai scritto: ${esc(o.riga.tit)}${x.mano ? " · senza scheda: lo aggiungo come l'hai scritto, senza copertina" : ""}${o.doppio ? " · doppione nell'elenco" : m ? " · già in libreria" : ""}</div></div><button class="ck ${o.si ? "on" : ""}" data-a="esi" data-i="${i}" aria-pressed="${o.si}" aria-label="Aggiungi ${esc(x.tit)}">✓</button></div>
+    + ordine.filter(([o]) => o.id).map(([o, i]) => { const x = o.C.find((c) => c.id === o.id), m = item(o.id); return `<div class="rap ${o.dub && o.si ? "el-dub" : ""}" ${o.si ? "" : 'style="opacity:.6"'}><div class="su">${cop(x)}<div style="min-width:0;flex:1"><b>${esc(x.tit)}</b><div class="sub small">${esc([TIPI[x.t], x.anno, (x.aut || [])[0]].filter(Boolean).join(" · "))} · ${STATI[x.t][o.st]}${o.riga.ne && x.t === "tv" ? ` · primi ${o.riga.ne} episodi visti` : ""}</div><div class="sub small">Hai scritto: ${esc(o.riga.tit)}${x.mano ? " · senza scheda: lo aggiungo come l'hai scritto" + (x.img ? "" : ", senza copertina") : ""}${o.doppio ? " · doppione nell'elenco" : m ? " · già in libreria" : ""}</div></div><button class="ck ${o.si ? "on" : ""}" data-a="esi" data-i="${i}" aria-pressed="${o.si}" aria-label="Aggiungi ${esc(x.tit)}">✓</button></div>
       ${o.C.length > 1 && (o.dub || o.apri) ? `<div class="alt">${o.C.map((c) => `<button class="${c.id === o.id ? "on" : ""}" data-a="escegli" data-i="${i}" data-v="${esc(c.id)}" aria-pressed="${c.id === o.id}">${cop(c)}<span class="small">${esc(c.tit)}</span><span class="sub small">${esc([c.mano ? "come l'ho scritto" : c.t === "libro" ? (c.aut || [])[0] : "", c.anno, c.t === x.t ? "" : TIPI[c.t]].filter(Boolean).join(" "))}</span></button>`).join("")}</div>` : o.C.length > 1 ? `<button class="nop" data-a="ealtri" data-i="${i}">Non è questo?</button>` : ""}
       ${o.st === "da" ? "" : `<div class="giu">${GIUDIZI.map(([v, t]) => `<button class="${o.voto === v ? "on" : ""}" data-a="evoto" data-i="${i}" data-v="${v}" aria-pressed="${o.voto === v}">${t}</button>`).join("")}</div>${o.voto && !GIUDIZI.some((g) => g[0] === o.voto) ? `<div class="sub small" style="margin-top:6px">Voto ${o.voto}/10</div>` : ""}`}</div>`; }).join("")
     + `<div class="fondo"><button class="btn pri" data-a="esalva" ${n ? "" : "disabled"}>${n === 1 ? "Aggiungi 1 titolo" : `Aggiungi ${n} titoli`}</button></div><button class="btn" data-a="eannulla">Torna all'elenco</button>`;
@@ -605,9 +626,10 @@ function salvaElenco() {
     const c = Object.assign({}, o.C.find((k) => k.id === o.id)), m = item(o.id); delete c.orig; delete c.mano;
     const p = Object.assign({ fin: (m && m.fin) || "" }, o.voto ? { voto: o.voto } : {}, c.t === "tv" && o.st === "fatto" ? { tutti: true } : {});
     if (o.riga.ne && c.t === "tv") { p.ep = Object.assign({}, m && m.ep); for (let e = 1; e <= o.riga.ne; e++) p.ep[epK(1, e)] = Math.max(Date.now(), Math.abs(p.ep[epK(1, e)] || 0) + 1); }
+    if (m && c.t === "libro" && c.img && !m.img) p.img = c.img;
     if (m) cambia(o.id, Object.assign(p, o.riga.st || m.st === "da" ? { st: o.st } : { tutti: c.t === "tv" && m.st === "fatto" && !!m.tutti })); else aggiungi(Object.assign(c, p), o.st); });
   E = { tipo: E.tipo, testo: "", L: null, busy: "", giro: E.giro + 1 }; F = { tipo: T, st: "tutti", ord: "upd", q: "" }; VISTA = "lib"; const tt = L.map((o) => o.id.split(":")[0]).map((k) => (TIPI[k] ? k : "tv")); if (tt.length && !tt.includes(T)) scegliTipo(tt[0]); disegna(); window.scrollTo(0, 0);
-  toast(fatti.size === 1 ? "1 titolo salvato" : fatti.size + " titoli salvati"); aggiornaSerie();
+  toast(fatti.size === 1 ? "1 titolo salvato" : fatti.size + " titoli salvati"); aggiornaSerie(); completaLibri();
 }
 
 /* ---------- calibrazione ----------
@@ -916,6 +938,7 @@ function disegnaScheda() {
     ${d.trailer ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=${d.trailer}">▶ Trailer</a>` : ""}
     ${d.prov ? `<h2>Dove vederlo in Italia</h2>${d.prov.length ? `<div class="prv">${[...new Map(d.prov.map((p) => [p[0], p])).values()].map((p) => `<span>${p[1] ? `<img alt="" src="https://image.tmdb.org/t/p/w92${p[1]}">` : ""}${esc(p[0])}</span>`).join("")}</div>` : `<p class="sub">${d.nol ? "Solo a noleggio o in vendita." : "Nessuna piattaforma segnalata."}</p>`}<p class="sub small">Dati JustWatch</p>` : ""}
     ${x.t === "tv" && c && c.sta && c.sta.length ? `<h2>Episodi</h2>${c.sta.map(([s, n]) => `<details class="sta" data-s="${s}" ${aperte.has(String(s)) ? "open" : ""}><summary><span>Stagione ${s}</span><span class="sub">${Object.entries((m && m.ep) || {}).filter(([k, t]) => t > 0 && k.startsWith(s + "x")).length} / ${n}</span></summary><div class="eps">${epHtml(id, s)}</div></details>`).join("")}` : ""}
+    ${m && m.t === "libro" ? `<div class="riga" style="margin-top:10px"><button class="btn" data-a="foto">${m.img ? "Cambia copertina" : "Aggiungi copertina"}</button><input id="fcop" type="file" accept="image/*" hidden></div><p class="sub small">Una foto del libro o un'immagine salvata. Sul Mac puoi anche copiarla e premere Cmd+V qui.</p>` : ""}
     ${m && m.t === "libro" ? `<h2>A che punto sei</h2><div class="riga" style="flex-wrap:nowrap"><input id="pag" type="number" inputmode="numeric" min="0" aria-label="Pagina attuale" value="${m.pag || ""}" placeholder="Pagina"><span class="sub">di</span><input id="pagTot" type="number" inputmode="numeric" min="0" aria-label="Pagine totali" value="${m.pagTot || ""}" placeholder="Totale"></div>` : ""}
     ${m ? `<h2>Il tuo voto</h2><div class="voti">${Array.from({ length: 10 }, (_, i) => `<button class="${m.voto === i + 1 ? "on" : ""}" data-a="voto" data-v="${i + 1}" aria-pressed="${m.voto === i + 1}">${i + 1}</button>`).join("")}</div>
       ${m.st === "fatto" ? `<label><span>Finito il</span><input id="fin" type="date" value="${esc(m.fin || "")}"></label>` : ""}<label><span>Note</span><textarea id="note">${esc(m.note || "")}</textarea></label>` : ""}
@@ -968,12 +991,13 @@ document.addEventListener("click", async (ev) => {
   else if (a === "stagione") { const c = CACHE[id], si = b.dataset.si === "1"; segna(id, c.eps[s].filter((k) => uscito(c, s, k[0]) && visto(item(id) || {}, s, k[0]) !== si).map((k) => [s, k[0]]), si); disegnaScheda(); }
   else if (a === "togli") { if (confirm("Togliere questo titolo dalla libreria? Voto, note ed episodi segnati vengono cancellati.")) { const x = item(id), ep = {}; Object.entries(x.ep || {}).forEach(([k, t]) => { ep[k] = -(Math.max(Date.now(), Math.abs(t) + 1)); }); DB.items[id] = { id, t: x.t, tit: x.tit, st: "da", ep, upd: Math.max(Date.now(), x.upd + 1), del: true }; salva(); chiudi(); } }
   else if (a === "mano") apriMano();
+  else if (a === "foto") $("#fcop").click();
   else if (a === "salvaMano") { const t = $("#mt").value.trim(); if (!t) return toast("Scrivi il titolo"); const k = "libro:man:" + Date.now().toString(36); aggiungi({ id: k, t: "libro", tit: t, aut: [$("#ma").value.trim()].filter(Boolean), anno: anno($("#my").value), pagTot: +$("#mp").value || 0, img: "" }, "da"); apri(k); }
   else if (a === "ricarica") { b.disabled = true; await Promise.all([aggiornaSerie(true), aggiornaSeguiti(true)]); toast("Date aggiornate"); disegna(); }
   else if (a === "sync") { await sincronizza(); toast(SYNC.err ? "Non sincronizzato: " + SYNC.err : scfg() ? "Sincronizzato" : "Sincronizzazione non collegata"); }
   else if (a === "salvaChiavi") { DB.cfg = { tmdb: $("#ktmdb").value.trim(), gbooks: $("#kgb").value.trim(), upd: Date.now() }; salva(); DET = {}; R.giro = 0; R.L = null;
     const es = []; if (DB.cfg.tmdb) try { await tmdb("/configuration"); es.push("TMDB ok"); } catch (x) { es.push("TMDB: " + x.message); }
-    if (DB.cfg.gbooks) try { await json("https://www.googleapis.com/books/v1/volumes?q=dante&maxResults=1&key=" + encodeURIComponent(DB.cfg.gbooks)); es.push("Google Books ok"); } catch (x) { es.push("Google Books: " + x.message); }
+    if (DB.cfg.gbooks) try { await json("https://www.googleapis.com/books/v1/volumes?q=dante&maxResults=1&key=" + encodeURIComponent(DB.cfg.gbooks)); es.push("Google Books ok"); completaLibri(true); } catch (x) { es.push("Google Books: " + x.message); }
     toast(es.join(" · ") || "Chiavi rimosse"); aggiornaSerie(); }
   else if (a === "salvaSync") { const repo = $("#srepo").value.trim(), token = $("#stok").value.trim(); if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) return toast("Servono utente/repository e token"); SYNC.sha = null; SYNC.privato = false; scrivi(K_SYNC, { repo, token, dirty: SYNC.dirty }); await sincronizza(); toast(SYNC.err || "Collegato"); }
   else if (a === "esporta") { const u = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, items: DB.items }, null, 1)], { type: "application/json" })), l = document.createElement("a"); l.href = u; l.download = "libreria-" + isoG() + ".json"; l.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
@@ -993,6 +1017,7 @@ document.addEventListener("change", async (ev) => {
   if (t.id === "ford") { F.ord = t.value; disegna(); }
   if (t.id === "fimp" && t.files[0]) { try { const j = JSON.parse(await t.files[0].text()); if (!j.items) throw 0; const n = Object.keys(norm(j).items).length; DB = unisci(DB, { items: j.items }); salva(); disegna(); toast(n + " titoli importati"); } catch (e) { toast("File non riconosciuto"); } }
   if (!item(id)) return;
+  if (t.id === "fcop") return copertinaDa(t.files[0], id);
   if (t.id === "note") cambia(id, { note: t.value });
   if (t.id === "fin") cambia(id, { fin: t.value });
   if (t.id === "pagTot") cambia(id, { pagTot: Math.max(0, +t.value || 0) });
@@ -1000,8 +1025,9 @@ document.addEventListener("change", async (ev) => {
 });
 document.addEventListener("toggle", (ev) => { const d = ev.target; if (d.matches && d.matches("details.sta") && d.open && APERTO) { const id = APERTO, s = +d.dataset.s, c = CACHE[id]; if (!c.eps[s]) stagione(id, s).then(() => { if (APERTO === id) disegnaScheda(); }).catch((e) => { $(".eps", d).textContent = "Episodi non disponibili: " + e.message; }); } }, true);
 document.addEventListener("error", (ev) => { if (ev.target.tagName === "IMG") ev.target.remove(); }, true);
+document.addEventListener("paste", (ev) => { const x = APERTO && item(APERTO), f = [...((ev.clipboardData || {}).files || [])].find((k) => k.type.startsWith("image/")); if (x && x.t === "libro" && f) { ev.preventDefault(); copertinaDa(f, x.id); } });
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && $("#ov").innerHTML) chiudi(); if (ev.key === "Enter" && ev.target.id === "q") { clearTimeout(tq); cerca(); ev.target.blur(); } });
-disegna(); aggiornaSerie(); sincronizza();
+disegna(); aggiornaSerie(); sincronizza(); setTimeout(completaLibri, 6000);
 </script>
 </body>
 </html>
