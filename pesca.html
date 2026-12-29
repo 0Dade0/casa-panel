@@ -128,7 +128,7 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0}
 /* Pesca: archivio delle gare di feeder. Pagina pubblica senza dati personali:
    gare, note e classifiche stanno solo sul dispositivo e in pesca.json nel repository PRIVATO.
    Token e chiave IA arrivano da Casa Panel a ogni apertura e restano solo in memoria. */
-const VER = "1.3.1", FILE = "pesca.json", K_DB = "pesca-db-v1", K_SYNC = "pesca-sync-v1";
+const VER = "1.3.2", FILE = "pesca.json", K_DB = "pesca-db-v1", K_SYNC = "pesca-sync-v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const leggi = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -156,6 +156,14 @@ const media = (L) => L.length ? L.reduce((a, b) => a + b, 0) / L.length : null;
    Il campo ha anche pf (punto fisso, per esempio un albero) e opp (cosa c'e' dal lato opposto). */
 const vuoto = () => ({ v: 1, items: {}, cfg: { nome: "", upd: 0 } });
 const LTX = ["nome", "disc", "zona", "set", "past", "mont", "cond", "vinc", "rias", "nota"], LLI = ["esche", "funz", "non"], LNU = ["pic", "piazz", "su", "ass", "peso"];
+/* settore tecnico (Circolare Normativa FIPSAS): un settore incompleto si completa a 10 con concorrenti del settore accanto, solo per la classifica.
+   Chi e' in prestito compare due volte: vale la riga del suo settore (cl), l'altra resta in pr e serve solo per la media e il numero dei concorrenti */
+function prestiti(R) {
+  const S = new Map(), pr = new Set(), nm = (r) => String(r.c || "").toLowerCase().replace(/\s+/g, " ").trim(); R.forEach((r) => { const k = r.a + "|" + r.s; if (!S.has(k)) S.set(k, []); S.get(k).push(r); });
+  const L = [...S.values()]; for (let i = 1; i < L.length; i++) { const X = new Set(L[i - 1].filter((r) => nm(r) && r.p != null).map((r) => nm(r) + "|" + r.p + "|" + r.g)); L[i].forEach((r) => { if (X.has(nm(r) + "|" + r.p + "|" + r.g)) pr.add(r); }); }
+  return { cl: R.filter((r) => !pr.has(r)), pr: R.filter((r) => pr.has(r)) };
+}
+const nelSett = (g, m) => g.cl.concat(g.pr || []).filter((r) => r.a === m.a && r.s === m.s);
 function norm(d) {
   const o = vuoto(); if (!d || typeof d !== "object") return o;
   for (const [k, x] of Object.entries(d.items || {})) {
@@ -164,7 +172,8 @@ function norm(d) {
     if (k.startsWith("gara:") && !y.del) {
       if (!okData(y.data) || !/^campo:[\w-]+$/.test(y.campo || "")) continue;
       LTX.forEach((c) => { y[c] = String(y[c] ?? ""); }); LLI.forEach((c) => { y[c] = lista(y[c]); }); LNU.forEach((c) => { y[c] = num(y[c]); }); y.dist = lista(y.dist).map(num).filter((n) => n != null);
-      y.cl = (Array.isArray(y.cl) ? y.cl : []).filter((r) => r && typeof r === "object").map((r) => ({ a: String(r.a || "").trim().toUpperCase(), s: String(r.s || "").trim().toUpperCase(), p: num(r.p), c: String(r.c || ""), q: String(r.q || ""), g: num(r.g), z: num(r.z) }));
+      const righe = (R) => (Array.isArray(R) ? R : []).filter((r) => r && typeof r === "object").map((r) => ({ a: String(r.a || "").trim().toUpperCase(), s: String(r.s || "").trim().toUpperCase(), p: num(r.p), c: String(r.c || ""), q: String(r.q || ""), g: num(r.g), z: num(r.z) }));
+      { const t = prestiti(righe(y.cl)), v = righe(y.pr).concat(t.pr); y.cl = t.cl; if (v.length) y.pr = v; else delete y.pr; }
       y.ver = [1, -1, 0].includes(y.ver) ? y.ver : null; y.noio = !!y.noio;
     } else if (k.startsWith("app:") && !y.del) { y.cat = ["past", "attr"].includes(y.cat) ? y.cat : "altro"; y.tit = String(y.tit || "Senza titolo"); y.testo = String(y.testo || ""); y.data = okData(y.data) ? y.data : ""; if (y.usc) normU(y); }
     else if (!y.del) y.nome = String(y.nome || "Senza nome");
@@ -189,12 +198,13 @@ let DB = vuoto(), VISTA = "home", CAMPO = null, APERTO = null, MOD = false, ANNO
    Quello che aggiungi tu (verso, note, foto, "non sono io") va in pesca.json con lo stesso id della gara, "gara:f<numero>". */
 const ARC = { campi: {}, ind: {}, el: {}, alb: {}, rep: [], agg: "", manca: 0, sha: {}, busy: false, err: "" }; let MEM = null, RIGHE = null;
 const idb = (m, f) => new Promise((ok, no) => { let r; try { r = indexedDB.open("pesca-archivio", 1); } catch (e) { return no(e); } r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onerror = () => no(r.error); r.onsuccess = () => { const t = r.result.transaction("f", m), q = f(t.objectStore("f")); t.oncomplete = () => { r.result.close(); ok(q.result); }; t.onerror = t.onabort = () => { r.result.close(); no(t.error); }; }; });
+const rigaA = (x) => ({ a: x[0], s: x[1], p: x[2], c: "", q: "", g: x[3], z: x[4] });
 function arcMetti(nome, j) {
   const [dir, n] = nome.includes("/") ? nome.split("/") : ["", nome];
   if (nome === "report") ARC.rep = Array.isArray(j.report) ? j.report : [];
   else if (nome === "indice") { ARC.agg = String(j.agg || ""); ARC.manca = +j.mancano || 0; ARC.ind = {}; for (const [k, x] of Object.entries(j.campi || {})) if (Array.isArray(x)) ARC.ind[k] = { nome: String(x[0]), dove: String(x[1] || ""), n: +x[2] || 0, pic: +x[3] || 0, mie: +x[4] || 0, alias: (x[5] || []).map(pul) }; RIGHE = null; }
   else if (dir === "elenco" && Array.isArray(j.gare)) { ARC.el[n] = j.gare; RIGHE = null; }
-  else if (dir === "campi" && Array.isArray(j.gare)) ARC.campi[n] = { nome: String(j.nome || n), alias: (j.alias || []).map(pul), L: j.gare.filter((r) => okData(r.d)).map((r) => ({ n: String(r.n), data: r.d, nome: String(r.m || ""), disc: r.f === "colpo" ? "colpo" : "feeder", tr: String(r.t || ""), dove: String(r.c || ""), st: r.st, io: r.io || null, cl: (r.cl || []).map((x) => ({ a: x[0], s: x[1], p: x[2], c: "", q: "", g: x[3], z: x[4] })) })) };
+  else if (dir === "campi" && Array.isArray(j.gare)) ARC.campi[n] = { nome: String(j.nome || n), alias: (j.alias || []).map(pul), L: j.gare.filter((r) => okData(r.d)).map((r) => ({ n: String(r.n), data: r.d, nome: String(r.m || ""), disc: r.f === "colpo" ? "colpo" : "feeder", tr: String(r.t || ""), dove: String(r.c || ""), st: r.st, io: r.io || null, cl: (r.cl || []).map(rigaA), pr: (r.pr || []).map(rigaA) })) };
   MEM = null;
 }
 const arcMiei = () => { const C = Object.values(DB.items).filter((x) => !x.del && x.id.startsWith("campo:")), K = new Set(C.map((x) => x.arc).filter(Boolean)), N = new Set(C.filter((x) => !x.arc).map((x) => pul(x.nome))); return Object.keys(ARC.ind).filter((k) => K.has(k) || ARC.ind[k].mie > 0 || N.has(pul(ARC.ind[k].nome)) || ARC.ind[k].alias.some((a) => N.has(a))); };
@@ -243,7 +253,7 @@ function stessaCl(a, b) { const k = (r) => r.p + "|" + r.g, A = a.filter((r) => 
 const pieno = (v) => Array.isArray(v) ? v.length > 0 : v !== "" && v != null;
 function daArc(r, campo) {
   const io = r.io, m = io && io.p != null ? io : null;
-  return { id: "gara:f" + r.n, fn: r.n, arc: true, campo, data: r.data, nome: r.nome, disc: r.disc, tr: r.tr, dove: r.dove, noio: !io, zona: m ? m.a : "", set: m ? m.s : "", pic: m ? m.p : null, peso: m ? m.g : null, piazz: m ? m.z : null, su: m ? r.cl.filter((x) => x.a === m.a && x.s === m.s).length : null, ass: null, dist: [], esche: [], past: "", mont: "", cond: "", vinc: "", funz: [], non: [], rias: "", nota: "", foto: [], ver: null, anc: "", cl: r.cl };
+  return { id: "gara:f" + r.n, fn: r.n, arc: true, campo, data: r.data, nome: r.nome, disc: r.disc, tr: r.tr, dove: r.dove, noio: !io, zona: m ? m.a : "", set: m ? m.s : "", pic: m ? m.p : null, peso: m ? m.g : null, piazz: m ? m.z : null, su: m ? nelSett(r, m).length : null, ass: null, dist: [], esche: [], past: "", mont: "", cond: "", vinc: "", funz: [], non: [], rias: "", nota: "", foto: [], ver: null, anc: "", cl: r.cl, pr: r.pr };
 }
 /* gare ricavate dalle note (stima): dove c'e' il dato ufficiale della classifica, vale quello */
 const UFF = ["zona", "set", "pic", "peso", "piazz", "su"];
@@ -260,13 +270,13 @@ function tutti() {
       // FIPSAS a volte carica lo stesso file per due prove: conta una volta sola
       if (r.cl.length) { const f = r.data + JSON.stringify(r.cl.slice(0, 5)) + r.cl.length; if (visti.has(f) && !M.has("gara:f" + r.n)) continue; visti.add(f); }
       const id = "gara:f" + r.n, b = daArc(r, cid), ov = M.get(id); if (via.has(id)) continue;
-      if (ov) { const o = Object.assign({}, b); for (const k in ov) if (pieno(ov[k]) && k !== "campo") o[k] = ov[k]; o.noio = ov.noio; if (o.noio) Object.assign(o, { zona: "", set: "", pic: null, peso: null, piazz: null, su: null }); M.set(id, o); continue; }
+      if (ov) { const o = Object.assign({}, b); for (const k in ov) if (pieno(ov[k]) && k !== "campo") o[k] = ov[k]; o.noio = ov.noio; if (pieno(ov.cl)) o.pr = ov.pr || []; if (o.noio) Object.assign(o, { zona: "", set: "", pic: null, peso: null, piazz: null, su: null }); M.set(id, o); continue; }
       const L = (G.get(kd(cid, r.data)) || []).map((i) => M.get(i));
       if (L.some((x) => x.cl.length && !x.viaArc && stessaCl(x.cl, r.cl))) continue;
       const v = b.noio ? null : L.find((x) => !x.cl.length && !x.noio && (x.pic == null || x.pic === b.pic));
-      if (v) { const o = Object.assign({}, b); for (const k in v) if (pieno(v[k]) && !(v.stima && UFF.includes(k) && pieno(b[k]))) o[k] = v[k]; Object.assign(o, { id: v.id, fn: r.n, cl: r.cl, noio: false, arc: false, viaArc: true }); M.set(v.id, o); continue; }
+      if (v) { const o = Object.assign({}, b); for (const k in v) if (pieno(v[k]) && !(v.stima && UFF.includes(k) && pieno(b[k]))) o[k] = v[k]; Object.assign(o, { id: v.id, fn: r.n, cl: r.cl, pr: r.pr, noio: false, arc: false, viaArc: true }); M.set(v.id, o); continue; }
       const s = b.noio && b.disc === "feeder" && r.cl.length && A.L.filter((x) => x.data === r.data && x.disc === "feeder" && x.cl.length).length === 1 ? L.filter((x) => !x.cl.length && !x.noio && !x.stima && x.disc !== "colpo") : [];
-      if (s.length === 1) { M.set(s[0].id, Object.assign({}, s[0], { fn: r.n, tr: r.tr, dove: r.dove, cl: r.cl, viaArc: true })); continue; }
+      if (s.length === 1) { M.set(s[0].id, Object.assign({}, s[0], { fn: r.n, tr: r.tr, dove: r.dove, cl: r.cl, pr: r.pr, viaArc: true })); continue; }
       M.set(id, b);
     }
   }
@@ -371,7 +381,7 @@ const rigaMia = (g) => g.cl.find((r) => r.p != null && mio(r.c)) || (g.pic == nu
 function statPic(c, G, una) {
   const M = new Map(), U = G.filter(conPic), V = una ? U : U.filter((g) => posizioni(c, g)), rif = V[V.length - 1] || null, miei = new Set(), eti = new Map();
   for (const g of V) {
-    const P = una ? indici(c, g) : posizioni(c, g), S = {}; g.cl.forEach((r) => { if (r.g != null) (S[r.a + "|" + r.s] = S[r.a + "|" + r.s] || []).push(r.g); });
+    const P = una ? indici(c, g) : posizioni(c, g), S = {}; g.cl.concat(g.pr || []).forEach((r) => { if (r.g != null) (S[r.a + "|" + r.s] = S[r.a + "|" + r.s] || []).push(r.g); });
     const io = g.noio ? null : rigaMia(g); if (io && P.has(chR(io))) miei.add(P.get(chR(io)));
     for (const r of g.cl) {
       if (r.p == null || !P.has(chR(r))) continue; const k = P.get(chR(r)); if (g === rif) eti.set(k, r); if (r.g == null) continue;
@@ -508,7 +518,7 @@ function disegnaGara() {
     if (!g.noio) h += `<h2>Foto del picchetto</h2>${vFoto(g)}`;
     if (!g.noio && g.arc) h += `<p class="sub">Trovata da sola nelle classifiche FIPSAS${g.pic == null ? ": il tuo nome c'è, ma non so in quale posto" : ""}. <button class="btn" data-a="nonIo" data-id="${esc(g.id)}">Non sono io</button></p>`;
     if (g.dove) h += `<p class="sub">Campo indicato da FIPSAS: ${esc(g.dove)}${g.tr ? ", tratto " + esc(g.tr) : ""}</p>`;
-    if (g.cl.length) { const kS = (r) => r.a + "|" + r.s, S = [...new Set(g.cl.map(kS))].sort(natur), im = rigaMia(g); h += `<h2>Classifica</h2>${g.clNum ? `<p class="err">I numeri di questa classifica potrebbero essere solo un ordine e non i picchetti.</p>` : ""}${conPic(g) ? `<p>${g.ver ? esc(frase(c, g)) : "Verso di picchettatura non confermato."} <button class="btn" data-a="verso" data-id="${esc(g.id)}">${g.ver ? "Cambia" : "Conferma il verso"}</button></p>` : ""}${S.map((s) => `<details ${im && s === kS(im) ? "open" : ""}><summary>${esc(s.split("|").map((x, i) => x && (i ? "settore " : "zona ") + x).filter(Boolean).join(", ").replace(/^./, (x) => x.toUpperCase()) || "Senza settore")}</summary><div class="scorri"><table class="tab num"><tr><th class="r">Pos.</th><th class="r">Picch.</th>${g.cl.some((r) => r.c) ? "<th>Concorrente</th>" : ""}<th class="r">Peso</th></tr>${g.cl.filter((r) => kS(r) === s).sort((a, b) => (a.z ?? 99) - (b.z ?? 99)).map((r) => `<tr class="${mio(r.c) || (!g.noio && r === im) ? "io" : ""}"><td class="r">${r.z != null ? n1(r.z) + "°" : ""}</td><td class="r">${r.p ?? ""}</td>${g.cl.some((y) => y.c) ? `<td>${esc(r.c)}${r.q ? `<div class="sub">${esc(r.q)}</div>` : ""}</td>` : ""}<td class="r">${kg(r.g)}</td></tr>`).join("")}</table></div></details>`).join("")}`; }
+    if (g.cl.length) { const kS = (r) => r.a + "|" + r.s, S = [...new Set(g.cl.map(kS))].sort(natur), im = rigaMia(g); h += `<h2>Classifica</h2>${g.clNum ? `<p class="err">I numeri di questa classifica potrebbero essere solo un ordine e non i picchetti.</p>` : ""}${conPic(g) ? `<p>${g.ver ? esc(frase(c, g)) : "Verso di picchettatura non confermato."} <button class="btn" data-a="verso" data-id="${esc(g.id)}">${g.ver ? "Cambia" : "Conferma il verso"}</button></p>` : ""}${S.map((s) => `<details ${im && s === kS(im) ? "open" : ""}><summary>${esc(s.split("|").map((x, i) => x && (i ? "settore " : "zona ") + x).filter(Boolean).join(", ").replace(/^./, (x) => x.toUpperCase()) || "Senza settore")}</summary><div class="scorri"><table class="tab num"><tr><th class="r">Pos.</th><th class="r">Picch.</th>${g.cl.some((r) => r.c) ? "<th>Concorrente</th>" : ""}<th class="r">Peso</th></tr>${g.cl.concat(g.pr || []).filter((r) => kS(r) === s).sort((a, b) => (a.z ?? 99) - (b.z ?? 99)).map((r) => `<tr class="${mio(r.c) || (!g.noio && r === im) ? "io" : ""}"><td class="r">${r.z != null ? n1(r.z) + "°" : ""}</td><td class="r">${r.p ?? ""}${(g.pr || []).includes(r) ? " T" : ""}</td>${g.cl.some((y) => y.c) ? `<td>${esc(r.c)}${r.q ? `<div class="sub">${esc(r.q)}</div>` : ""}</td>` : ""}<td class="r">${kg(r.g)}</td></tr>`).join("")}</table></div>${(g.pr || []).some((r) => kS(r) === s) ? `<p class="sub">Settore tecnico. T: concorrente del settore accanto, conta solo per i piazzamenti.</p>` : ""}</details>`).join("")}`; }
     h += `<div class="riga" style="margin-top:22px">${g.noio ? "" : `<button class="btn ${fatta(g) || g.data > isoG() ? "" : "pri"}" data-a="racconta">${g.nota ? "Aggiungi al resoconto" : "Racconta la gara"}</button>`}<button class="btn" data-a="clDi">${g.cl.length ? "Sostituisci classifica" : "Carica classifica"}</button><button class="btn" data-a="mod">Modifica</button>${!g.noio && fatta(g) && !g.cl.length && g.piazz == null ? `<button class="btn" data-a="inUscita" data-id="${esc(g.id)}">Era una pescata libera</button>` : ""}${c ? `<button class="btn" data-a="campo" data-id="${esc(c.id)}">Vai al campo</button>` : ""}</div>`;
   }
   $("#ov").innerHTML = `<div class="ov"><div class="sch" role="dialog" aria-modal="true" aria-label="Gara">${h}</div></div>`; document.body.classList.add("fermo"); caricaFoto();
@@ -774,8 +784,8 @@ function agSalva() {
       p.nota = es && es.nota && es.nota !== o.nota ? es.nota + "\n\n" + o.nota : o.nota;
     }
     if (AG.tipo === "cl") {
-      p.cl = o.cl.map((r) => Object.assign({}, r, o.clNum && !o.tieni ? { p: null } : {})); p.clNum = false; p.disc = o.disc; p.noio = !o.io; if (!es || !uguali(es.cl.map(chR), p.cl.map(chR))) { p.ver = null; p.anc = ""; } const io = norm({ items: { "gara:x": { campo: cid, data: o.data, cl: p.cl } } }).items["gara:x"].cl.find((r) => mio(r.c));
-      if (io && o.io) { p.zona = io.a; p.set = io.s; if (io.p != null) p.pic = io.p; if (io.g != null) p.peso = io.g; if (io.z != null) p.piazz = io.z; p.su = p.cl.filter((r) => String(r.s).toUpperCase() === io.s && String(r.a).toUpperCase() === io.a).length; }
+      p.cl = o.cl.map((r) => Object.assign({}, r, o.clNum && !o.tieni ? { p: null } : {})); p.pr = []; p.clNum = false; p.disc = o.disc; p.noio = !o.io; if (!es || !uguali(es.cl.map(chR), prestiti(p.cl).cl.map(chR))) { p.ver = null; p.anc = ""; } const io = norm({ items: { "gara:x": { campo: cid, data: o.data, cl: p.cl } } }).items["gara:x"].cl.find((r) => mio(r.c));
+      if (io && o.io) { p.zona = io.a; p.set = io.s; if (io.p != null) p.pic = io.p; if (io.g != null) p.peso = io.g; if (io.z != null) p.piazz = io.z; p.su = p.cl.filter((r) => String(r.s).trim().toUpperCase() === io.s && String(r.a).trim().toUpperCase() === io.a).length; }
     }
     metti(id, p); ult = id;
   }
@@ -786,7 +796,7 @@ function agSalva() {
 /* i pesi e i numeri del settore dalle classifiche: servono anche dove il verso dei picchetti non e' confermato */
 function numCampo(c, T) {
   T = T.filter(conPic); if (!T.length) return "nessuna classifica con i picchetti";
-  const pesi = (L) => { const S = L.flatMap((g) => [...gruppi(righeGara(c, g), (x) => x.r.a + "|" + x.r.s).values()].map((R) => R.map((x) => x.r.g).sort((a, b) => b - a))), m = (f, X) => Math.round(mediana((X || S).map(f)) || 0); return `${nGare(L.length)}, ${S.length} settori, primo ${m((x) => x[0])} g, terzo ${m((x) => x[2])} g, metà settore ${m((x) => mediana(x))} g`; };
+  const pesi = (L) => { const S = L.flatMap((g) => [...gruppi(righeGara(c, g), (x) => x.r.a + "|" + x.r.s).values()].filter((R) => R.length * 2 > R[0].su).map((R) => R.map((x) => x.r.g).sort((a, b) => b - a))), m = (f, X) => Math.round(mediana((X || S).map(f)) || 0); return `${nGare(L.length)}, ${S.length} settori, primo ${m((x) => x[0])} g, terzo ${m((x) => x[2])} g, metà settore ${m((x) => mediana(x))} g`; };
   const R = T.flatMap((g) => righeGara(c, g)), N = [...gruppi(R.filter((x) => x.r.p <= 12 && x.su <= 12), (x) => x.r.p)].sort((a, b) => a[0] - b[0]), K = riass(R.filter((x) => x.da === 1 || x.fine === 1)), V = [];
   for (const [d, n] of [["feeder", "Feeder"], ["colpo", "Colpo"]]) { const L = T.filter((g) => (g.disc || "feeder") === d); if (!L.length) continue; V.push(`${n}: ${pesi(L)}`); gruppi(L, (g) => stag(g.data)).forEach((X, k) => V.push(`${n}, ${STAG[k].toLowerCase()}: ${pesi(X)}`)); if (d === "feeder") gruppi(L.filter((g) => g.tr), (g) => g.tr).forEach((X, k) => V.push(`${n}, tratto ${k}: ${pesi(X)}`)); }
   return `${V.join("\n")}\nPeriodo delle classifiche: dal ${T[0].data} al ${T[T.length - 1].data}\nResa per numero di posto nel settore: ${N.map(([p, L]) => { const q = riass(L); return `${p}=${perc(q.resa)} (${q.gare})`; }).join(", ") || "nessun dato"}${K ? `\nI due capi del campo: resa ${perc(K.resa)} in ${nGare(K.gare)}` : ""}`;
@@ -838,7 +848,7 @@ const trattiDi = (c) => { const M = new Map(); gare(c).forEach((g) => { if (g.tr
 function righeGara(c, g) {
   if (g._r) return g._r; const I = indici(c, g), S = {}; g.cl.forEach((r) => { if (r.p != null && r.g != null) (S[r.a + "|" + r.s] = S[r.a + "|" + r.s] || []).push(r); });
   const N = Math.max(0, ...I.values()), zone = new Set(g.cl.map((r) => r.a)).size, R = [];
-  Object.values(S).forEach((L) => { const m = media(L.map((r) => r.g)), ord = L.slice().sort((a, b) => b.g - a.g); if (L.length < 3 || !(m > 0)) return; L.forEach((r) => R.push({ r, g, zone, resa: r.g / m, z: r.z ?? ord.indexOf(r) + 1, su: L.length, i: I.get(chR(r)), da: I.get(chR(r)), fine: N + 1 - I.get(chR(r)) })); });
+  Object.values(S).forEach((L) => { const T = L.concat((g.pr || []).filter((r) => r.g != null && r.a === L[0].a && r.s === L[0].s)), m = media(T.map((r) => r.g)), ord = T.slice().sort((a, b) => b.g - a.g); if (T.length < 3 || !(m > 0)) return; L.forEach((r) => R.push({ r, g, zone, resa: r.g / m, z: r.z ?? ord.indexOf(r) + 1, su: T.length, i: I.get(chR(r)), da: I.get(chR(r)), fine: N + 1 - I.get(chR(r)) })); });
   Object.defineProperty(g, "_r", { value: R, enumerable: false }); return R;
 }
 const riass = (L) => L.length ? { n: L.length, gare: new Set(L.map((x) => x.g.id)).size, resa: media(L.map((x) => x.resa)), peso: mediana(L.map((x) => x.r.g)), z: media(L.map((x) => x.z)), top: L.filter((x) => x.z <= 3).length } : null;
@@ -846,8 +856,8 @@ function numeri() {
   const c = item(ASS.campo); if (!c) return null;
   const conD = okData(ASS.data), T = gare(c.id).filter((g) => conPic(g) && (!ASS.tr || g.tr === ASS.tr)), F0 = T.filter((g) => g.disc !== "colpo"), mese = +(okData(ASS.data) ? ASS.data : isoG()).slice(5, 7), vic = (g) => { const d = Math.abs(+g.data.slice(5, 7) - mese); return Math.min(d, 12 - d) <= 1; };
   const Q = [["feeder, stesso periodo", F0.filter(vic)], ["feeder, tutto l'anno", F0], ["feeder e colpo, stesso periodo", T.filter(vic)], ["feeder e colpo, tutto l'anno", T]].filter((x) => conD || !x[0].includes("stesso")), q = Q.find((x) => x[1].length >= 3) || Q.find((x) => x[1].length) || Q[Q.length - 1];
-  const righe = T.flatMap((g) => righeGara(c, g)), S = new Map(); q[1].forEach((g) => righeGara(c, g).forEach((x) => { const k = g.id + chR(x.r).replace(/\|[^|]*$/, ""); if (!S.has(k)) S.set(k, []); S.get(k).push(x.r.g); }));
-  const sett = [...S.values()].map((L) => L.sort((a, b) => b - a)), o = { c, T, base: q[0], nBase: q[1].length, baseL: q[1], sett: sett.length, primo: mediana(sett.map((L) => L[0])), terzo: mediana(sett.filter((L) => L.length > 2).map((L) => L[2])), meta: mediana(sett.map((L) => mediana(L))), feeder: F0.length, colpo: T.length - F0.length, zone: T.filter((g) => new Set(g.cl.map((r) => r.a)).size > 1).length };
+  const righe = T.flatMap((g) => righeGara(c, g)), S = new Map(); q[1].forEach((g) => righeGara(c, g).forEach((x) => { const k = g.id + chR(x.r).replace(/\|[^|]*$/, ""); if (!S.has(k)) S.set(k, Object.assign([], { su: x.su })); S.get(k).push(x.r.g); }));
+  const sett = [...S.values()].filter((L) => L.length * 2 > L.su).map((L) => L.sort((a, b) => b - a)), o = { c, T, base: q[0], nBase: q[1].length, baseL: q[1], sett: sett.length, primo: mediana(sett.map((L) => L[0])), terzo: mediana(sett.filter((L) => L.length > 2).map((L) => L[2])), meta: mediana(sett.map((L) => mediana(L))), feeder: F0.length, colpo: T.length - F0.length, zone: T.filter((g) => new Set(g.cl.map((r) => r.a)).size > 1).length };
   const G10 = new Map(); righe.forEach((x) => { if (x.r.p <= 12 && x.su <= 12) { if (!G10.has(x.r.p)) G10.set(x.r.p, []); G10.get(x.r.p).push(x); } }); o.numeri = [...G10].sort((a, b) => a[0] - b[0]).map(([p, L]) => Object.assign({ p }, riass(L)));
   o.capi = riass(righe.filter((x) => x.da === 1 || x.fine === 1)); o.dentro = riass(righe.filter((x) => x.da > 1 && x.fine > 1));
   const P = leggiPosto(ASS.posto); o.posto = P; if (!P) return o;
@@ -1059,7 +1069,7 @@ function affAss(o) {
    Dove il numero di concorrenti non si sa (gare prese dalle note) si considera un settore da 10. */
 let REN = { a: "", c: "", d: "" }, RS = { and: "", peso: "", mese: 0 }, RP = {};
 const pos10 = (g) => g.piazz == null ? null : g.su > 1 ? 1 + 9 * (Math.min(Math.max(g.piazz, 1), g.su) - 1) / (g.su - 1) : Math.min(Math.max(g.piazz, 1), 10);
-function resaMia(g) { const m = rigaMia(g); if (!m || m.g == null) return null; const S = g.cl.filter((r) => r.a === m.a && r.s === m.s && r.g != null), x = media(S.map((r) => r.g)); return S.length > 2 && x > 0 ? { r: m.g / x, m: x, g: m.g } : null; }
+function resaMia(g) { const m = rigaMia(g); if (!m || m.g == null) return null; const S = nelSett(g, m).filter((r) => r.g != null), x = media(S.map((r) => r.g)); return S.length > 2 && x > 0 ? { r: m.g / x, m: x, g: m.g } : null; }
 const pMed = (G) => media(G.map(pos10)), gradi = (x) => n1(x) + "°";
 function rendDati() {
   const T = mie().filter(fatta), G = T.filter((g) => (!REN.a || g.data.startsWith(REN.a)) && (!REN.c || g.campo === REN.c) && (!REN.d || (g.disc || "feeder") === REN.d));
@@ -1217,7 +1227,7 @@ document.addEventListener("click", async (ev) => {
   else if (a === "viaFoto") { if (confirm("Eliminare questa foto?")) viaFoto(id, v); }
   else if (a === "mod") { MOD = true; disegnaGara(); }
   else if (a === "annullaMod") { MOD = false; disegnaGara(); }
-  else if (a === "salvaGara") { const p = { stima: false }; document.querySelectorAll("#mod [data-k]").forEach((e) => { const k = e.dataset.k; p[k] = k === "funz" || k === "non" ? e.value.split("\n") : k === "dist" ? e.value.split(/[;\s]+/) : e.value; }); if (!okData(p.data)) return toast("Scrivi una data valida"); if (p.nota !== item(APERTO).nota) p.rias = ""; { const k = item(APERTO), R = k.cl.filter((r) => r.p === num(p.pic) && (!p.set || r.s === p.set.trim().toUpperCase()) && (!p.zona || r.a === p.zona.trim().toUpperCase())); if (R.length === 1 && p.peso === "") { p.zona = R[0].a; p.set = R[0].s; p.peso = R[0].g; if (p.piazz === "") p.piazz = R[0].z; if (p.su === "") p.su = k.cl.filter((r) => r.a === R[0].a && r.s === R[0].s).length; } } metti(APERTO, p); MOD = false; disegnaGara(); toast("Salvato"); }
+  else if (a === "salvaGara") { const p = { stima: false }; document.querySelectorAll("#mod [data-k]").forEach((e) => { const k = e.dataset.k; p[k] = k === "funz" || k === "non" ? e.value.split("\n") : k === "dist" ? e.value.split(/[;\s]+/) : e.value; }); if (!okData(p.data)) return toast("Scrivi una data valida"); if (p.nota !== item(APERTO).nota) p.rias = ""; { const k = item(APERTO), R = k.cl.filter((r) => r.p === num(p.pic) && (!p.set || r.s === p.set.trim().toUpperCase()) && (!p.zona || r.a === p.zona.trim().toUpperCase())); if (R.length === 1 && p.peso === "") { p.zona = R[0].a; p.set = R[0].s; p.peso = R[0].g; if (p.piazz === "") p.piazz = R[0].z; if (p.su === "") p.su = nelSett(k, R[0]).length; } } metti(APERTO, p); MOD = false; disegnaGara(); toast("Salvato"); }
   else if (a === "togliGara") { if (confirm("Eliminare questa gara con resoconto e classifica?")) { togli(APERTO); chiudi(); } }
   else if (a === "racconta" || a === "clDi") { if (AG.busy || AG.L) { chiudi(); VISTA = "agg"; disegna(); return toast("Prima finisci la lettura in corso"); } const g = APERTO; chiudi(); pulisciAg({ tipo: a === "clDi" ? "cl" : "nota", per: g }); VISTA = "agg"; disegna(); scrollTo(0, 0); }
   else if (a === "perNo") { AG.per = ""; disegna(); }
