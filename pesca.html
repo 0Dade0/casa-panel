@@ -236,22 +236,26 @@ function daArc(r, campo) {
   const io = r.io, m = io && io.p != null ? io : null;
   return { id: "gara:f" + r.n, fn: r.n, arc: true, campo, data: r.data, nome: r.nome, disc: r.disc, tr: r.tr, dove: r.dove, noio: !io, zona: m ? m.a : "", set: m ? m.s : "", pic: m ? m.p : null, peso: m ? m.g : null, piazz: m ? m.z : null, su: m ? r.cl.filter((x) => x.a === m.a && x.s === m.s).length : null, ass: null, dist: [], esche: [], past: "", mont: "", cond: "", vinc: "", funz: [], non: [], rias: "", nota: "", foto: [], ver: null, anc: "", cl: r.cl };
 }
+/* gare ricavate dalle note (stima): dove c'e' il dato ufficiale della classifica, vale quello */
+const UFF = ["zona", "set", "pic", "peso", "piazz", "su"];
 function tutti() {
   if (MEM) return MEM; const M = new Map(), via = new Set(), G = new Map();
   for (const x of Object.values(DB.items)) { if (x.del) via.add(x.id); else M.set(x.id, x); }
-  const cam = [...M.values()].filter((x) => x.id.startsWith("campo:")), kd = (c, d) => c + "|" + d;
+  const visti = new Set(), cam = [...M.values()].filter((x) => x.id.startsWith("campo:")), kd = (c, d) => c + "|" + d;
   for (const x of M.values()) if (x.id.startsWith("gara:") && !/^gara:f\d+$/.test(x.id)) { const k = kd(x.campo, x.data); if (!G.has(k)) G.set(k, []); G.get(k).push(x.id); }
   for (const [key, A] of Object.entries(ARC.campi)) {
     const no = [pul(A.nome), ...A.alias], c = cam.find((x) => x.arc === key) || cam.find((x) => !x.arc && no.includes(pul(x.nome))) || cam.find((x) => !x.arc && no.some((n) => n.length > 4 && pul(x.nome).includes(n))), cid = c ? c.id : "campo:arc-" + key;
     if (via.has(cid)) continue;
     M.set(cid, Object.assign({ id: cid, nome: A.nome + (ARC.ind[key] && ARC.ind[key].dove && !A.alias.length && !pul(A.nome).includes(pul(ARC.ind[key].dove.split(" (")[0])) ? ", " + ARC.ind[key].dove : ""), num: "auto", note: "", foto: [] }, c || {}, { arc: key, alias: A.alias }));
     for (const r of A.L) {
+      // FIPSAS a volte carica lo stesso file per due prove: conta una volta sola
+      if (r.cl.length) { const f = r.data + JSON.stringify(r.cl.slice(0, 5)) + r.cl.length; if (visti.has(f) && !M.has("gara:f" + r.n)) continue; visti.add(f); }
       const id = "gara:f" + r.n, b = daArc(r, cid), ov = M.get(id); if (via.has(id)) continue;
       if (ov) { const o = Object.assign({}, b); for (const k in ov) if (pieno(ov[k]) && k !== "campo") o[k] = ov[k]; o.noio = ov.noio; if (o.noio) Object.assign(o, { zona: "", set: "", pic: null, peso: null, piazz: null, su: null }); M.set(id, o); continue; }
       const L = (G.get(kd(cid, r.data)) || []).map((i) => M.get(i));
       if (L.some((x) => x.cl.length && !x.viaArc && stessaCl(x.cl, r.cl))) continue;
       const v = b.noio ? null : L.find((x) => !x.cl.length && !x.noio && (x.pic == null || x.pic === b.pic));
-      if (v) { const o = Object.assign({}, b); for (const k in v) if (pieno(v[k])) o[k] = v[k]; Object.assign(o, { id: v.id, fn: r.n, cl: r.cl, noio: false, arc: false, viaArc: true }); M.set(v.id, o); continue; }
+      if (v) { const o = Object.assign({}, b); for (const k in v) if (pieno(v[k]) && !(v.stima && UFF.includes(k) && pieno(b[k]))) o[k] = v[k]; Object.assign(o, { id: v.id, fn: r.n, cl: r.cl, noio: false, arc: false, viaArc: true }); M.set(v.id, o); continue; }
       M.set(id, b);
     }
   }
@@ -1024,7 +1028,7 @@ document.addEventListener("click", async (ev) => {
   else if (a === "viaFoto") { if (confirm("Eliminare questa foto?")) viaFoto(id, v); }
   else if (a === "mod") { MOD = true; disegnaGara(); }
   else if (a === "annullaMod") { MOD = false; disegnaGara(); }
-  else if (a === "salvaGara") { const p = {}; document.querySelectorAll("#mod [data-k]").forEach((e) => { const k = e.dataset.k; p[k] = k === "funz" || k === "non" ? e.value.split("\n") : k === "dist" ? e.value.split(/[;\s]+/) : e.value; }); if (!okData(p.data)) return toast("Scrivi una data valida"); if (p.nota !== item(APERTO).nota) p.rias = ""; { const k = item(APERTO), R = k.cl.filter((r) => r.p === num(p.pic) && (!p.set || r.s === p.set.trim().toUpperCase()) && (!p.zona || r.a === p.zona.trim().toUpperCase())); if (R.length === 1 && p.peso === "") { p.zona = R[0].a; p.set = R[0].s; p.peso = R[0].g; if (p.piazz === "") p.piazz = R[0].z; if (p.su === "") p.su = k.cl.filter((r) => r.a === R[0].a && r.s === R[0].s).length; } } metti(APERTO, p); MOD = false; disegnaGara(); toast("Salvato"); }
+  else if (a === "salvaGara") { const p = { stima: false }; document.querySelectorAll("#mod [data-k]").forEach((e) => { const k = e.dataset.k; p[k] = k === "funz" || k === "non" ? e.value.split("\n") : k === "dist" ? e.value.split(/[;\s]+/) : e.value; }); if (!okData(p.data)) return toast("Scrivi una data valida"); if (p.nota !== item(APERTO).nota) p.rias = ""; { const k = item(APERTO), R = k.cl.filter((r) => r.p === num(p.pic) && (!p.set || r.s === p.set.trim().toUpperCase()) && (!p.zona || r.a === p.zona.trim().toUpperCase())); if (R.length === 1 && p.peso === "") { p.zona = R[0].a; p.set = R[0].s; p.peso = R[0].g; if (p.piazz === "") p.piazz = R[0].z; if (p.su === "") p.su = k.cl.filter((r) => r.a === R[0].a && r.s === R[0].s).length; } } metti(APERTO, p); MOD = false; disegnaGara(); toast("Salvato"); }
   else if (a === "togliGara") { if (confirm("Eliminare questa gara con resoconto e classifica?")) { togli(APERTO); chiudi(); } }
   else if (a === "racconta" || a === "clDi") { if (AG.busy || AG.L) { chiudi(); VISTA = "agg"; disegna(); return toast("Prima finisci la lettura in corso"); } const g = APERTO; chiudi(); pulisciAg({ tipo: a === "clDi" ? "cl" : "nota", per: g }); VISTA = "agg"; disegna(); scrollTo(0, 0); }
   else if (a === "perNo") { AG.per = ""; disegna(); }
