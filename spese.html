@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.coingecko.com https://api.anthropic.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
-<title>Cruscotto Finanze · v61</title>
+<title>Cruscotto Finanze · v62</title>
 
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
@@ -377,7 +377,7 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 <div class="topbar">
 <div class="topbar-in">
 <div class="brand">
-<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v61</small></h1>
+<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v62</small></h1>
 <span class="sub" id="srcLabel">archivio locale</span>
 </div>
 <span class="filemeta" id="fileMeta"></span><span class="syncbadge hidden" id="syncBadge"></span>
@@ -8547,6 +8547,14 @@ function wNota(q,a){
  DB.ia=DB.ia||{};DB.ia.note=JSON.stringify(n);save();toast(a?'Risposta salvata: vale dalla prossima analisi':'Risposta tolta');
 }
 function wNoteHtml(l){return l.map(function(x){return '<label style="display:block;margin-top:10px"><span class="w-dice">'+esc(x.q)+'</span><input type="text" maxlength="400" data-wq="'+esc(x.q)+'" value="'+esc(x.a)+'" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;font-size:16px;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px"></label>';}).join('');}
+/* domande dell'IA: al massimo 2, una volta sola ogni 6 mesi. Il limite sta qui, non nelle istruzioni al modello:
+   fuori da quel momento lo schema non ha proprio il campo. Chi ha già risposto conta come già interpellato. */
+function wDom(){
+ var d=null,u=wIAUltima();try{d=DB.ia&&DB.ia.dom?JSON.parse(DB.ia.dom):null;}catch(e){}
+ if(!d&&u&&(wNote().length||(u.d.mancano||[]).length))d={at:u.at,q:[]};
+ return d||{at:0,q:[]};
+}
+function wDomLibere(){return Date.now()-wDom().at>180*864e5;}
 function wIAHtml(){
  var u=wIAUltima(),h='',L=function(t,a){return a&&a.length?'<p class="w-dice" style="margin:14px 0 4px"><b>'+t+'</b></p><ul style="margin:0;padding-left:20px">'+a.map(function(x){return '<li class="w-dice" style="margin-top:4px">'+esc(x)+'</li>';}).join('')+'</ul>':'';},D=function(t,x){return x?'<details class="w-det"><summary>'+t+'</summary>'+x+'</details>':'';};
  if(IA.chiave)h+='<div class="hs-btn">'+(wIA.busy?'<span class="hs-sub" role="status" style="align-self:center">Analizzo, può servire un minuto…</span><button class="ghostbtn" type="button" id="wIAstop">Annulla</button>':'<button class="w-cta" type="button" id="wIAgo" style="border:0;cursor:pointer">'+(u?'Rifai l’analisi':'Analizza con l’IA')+'</button>')+'</div>'+(wIA.err?'<p class="hs-sub neg" role="alert" style="margin-top:8px">'+esc(wIA.err)+'</p>':'')+'<p class="hs-sub" style="margin-top:8px">Invia ad Anthropic il riassunto che vedi con «Vedi cosa invio»: totali, categorie, abbonamenti, patrimonio e le tue risposte, non i singoli movimenti.</p>';
@@ -8554,22 +8562,26 @@ function wIAHtml(){
   (u.d.azioni.length?'<p class="w-dice" style="margin:14px 0 4px"><b>Da cambiare subito</b></p>'+u.d.azioni.map(function(a){return '<div class="w-r"><span>'+esc(a.cosa)+'</span><b>'+(a.euro_anno===null?'non stimabile':v51E(a.euro_anno)+' l’anno')+'</b></div>';}).join(''):'')+
   D('Peggiorato e migliorato',L('Peggiorato in un anno',u.d.peggiorato)+L('Migliorato in un anno',u.d.migliorato))+D('Piano a 5 anni e rischi',L('Piano a 5 anni',u.d.piano)+L('Rischi',u.d.rischi))+D('Ipotesi e opinione',L('Ipotesi',u.d.ipotesi)+L('Opinione',u.d.opinione))+'</div>';
  var LIB='Altro che l’IA deve sapere',lib=wNote().find(function(x){return x.q===LIB;}),nt=wNote().filter(function(x){return x.q!==LIB;});
+ var dq=wDom().q.filter(function(q){return !nt.some(function(x){return x.q===q;});});
+ if(dq.length)h+='<p class="w-dice" style="margin:14px 0 4px"><b>Per essere più precisa</b></p><p class="hs-sub">Facoltativo: l’analisi vale anche senza. Dopo queste non arrivano altre domande per 6 mesi.</p>'+wNoteHtml(dq.map(function(q){return {q:q,a:''};}))+'<div class="hs-btn"><button class="ghostbtn" type="button" id="wDomNo">Non chiedermelo più</button></div>';
  if(nt.length)h+='<details style="margin-top:14px"><summary class="hs-sub" style="cursor:pointer">Le tue risposte ('+nt.length+')</summary><p class="hs-sub" style="margin-top:8px">Svuota una riga per toglierla.</p>'+wNoteHtml(nt)+'</details>';
  h+='<div style="margin-top:14px">'+'<label style="display:block"><span class="w-dice">'+LIB+'</span><textarea rows="4" maxlength="1000" data-wq="'+LIB+'" placeholder="Facoltativo. Per esempio un conto che non è nel cruscotto, o un’ipotesi da correggere" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;font:inherit;font-size:16px;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px">'+esc(lib?lib.a:'')+'</textarea></label><p class="hs-sub">Si salva da solo e vale per ogni analisi.</p></div>';
  return h;
 }
 function wIADisegna(){
  var b=el('wIAbox');if(!b)return;b.innerHTML=wIAHtml();b.querySelectorAll('[data-wq]').forEach(function(x){x.onchange=function(){wNota(x.dataset.wq,x.value);};});
+ if(el('wDomNo'))el('wDomNo').onclick=function(){DB.ia.dom=JSON.stringify({at:Date.now(),q:[]});save();wIADisegna();toast('Va bene: niente domande per 6 mesi');};
  if(el('wIAgo'))el('wIAgo').onclick=wIAVai;if(el('wIAstop'))el('wIAstop').onclick=function(){if(IA.ctrl)IA.ctrl.abort();};
  var a=el('wAI');if(a){a.className=IA.chiave?'ghostbtn':'w-cta';a.style.textDecoration='none';a.textContent=IA.chiave?'Copia e apri Claude':'Chiedi l’analisi a Claude';el('wNota').textContent=IA.chiave?'«Copia e apri Claude» usa il tuo abbonamento, senza costi aggiunti.':'Copia un riassunto dei tuoi numeri e apre Claude: tu incolli e invii. Usa il tuo account, senza costi aggiunti.';}
 }
 async function wIAVai(){
  wIA={busy:true,err:''};wIADisegna();
  try{
-  var T=iaLista(iaTx),r=await iaChiedi({contenuto:wRapporto(),schema:iaOgg({come:T,peggiorato:T,migliorato:T,azioni:iaLista(iaOgg({cosa:iaTx,euro_anno:iaNum})),piano:T,rischi:T,ipotesi:T,opinione:T}),
-   sistema:'Analizzi le finanze di una famiglia italiana partendo dal riassunto fornito. Il lettore è esperto e vuole numeri, non premesse. Ogni voce è una frase autonoma di 20 parole al massimo, al massimo 3 voci per campo, in italiano, senza Markdown.\n- "come": 3 voci con i fatti principali. "peggiorato" e "migliorato": confronto con i 12 mesi precedenti, con gli euro; vuoti se il confronto manca.\n- "azioni": al massimo 3, le più utili, solo su spese davvero modificabili. "euro_anno" è il risparmio annuo ricavato dai numeri forniti; null se non si può stimare. Non sommare due volte lo stesso risparmio.\n- "piano": se il piano a 5 anni regge e perché. "rischi": rischi concreti di questi dati. "ipotesi": ciò che hai assunto. "opinione": il tuo parere, al massimo 2 voci. Non fare domande e non elencare dati mancanti: se un dato manca usa un\'ipotesi prudente e scrivila in "ipotesi", solo se cambia una conclusione. Importi, frequenza e natura delle voci registrate si ricavano dallo storico: un\'entrata più alta che torna negli stessi mesi di più anni è probabilmente ricorrente, per esempio una mensilità aggiuntiva; se compare una volta sola trattala come una tantum. Non mettere in dubbio le spese dichiarate necessarie nelle precisazioni. Il nome di una voce di spesa non prova altro: non supporre mutui, prestiti, acquisti o progetti che non risultano dai dati.\n- Rifai i conti prima di scrivere un numero. Il mese in corso è parziale: non confrontarlo con mesi chiusi. Non presentare previsioni di mercato come certezze e non inventare dati.'});
+  var T=iaLista(iaTx),dl=wDomLibere(),sc={come:T,peggiorato:T,migliorato:T,azioni:iaLista(iaOgg({cosa:iaTx,euro_anno:iaNum})),piano:T,rischi:T,ipotesi:T,opinione:T};if(dl)sc.domande=T;
+  var r=await iaChiedi({contenuto:wRapporto(),schema:iaOgg(sc),
+   sistema:'Analizzi le finanze di una famiglia italiana partendo dal riassunto fornito. Il lettore è esperto e vuole numeri, non premesse. Ogni voce è una frase autonoma di 20 parole al massimo, al massimo 3 voci per campo, in italiano, senza Markdown.\n- "come": 3 voci con i fatti principali. "peggiorato" e "migliorato": confronto con i 12 mesi precedenti, con gli euro; vuoti se il confronto manca.\n- "azioni": al massimo 3, le più utili, solo su spese davvero modificabili. "euro_anno" è il risparmio annuo ricavato dai numeri forniti; null se non si può stimare. Non sommare due volte lo stesso risparmio.\n- "piano": se il piano a 5 anni regge e perché. "rischi": rischi concreti di questi dati. "ipotesi": ciò che hai assunto. "opinione": il tuo parere, al massimo 2 voci. '+(dl?'"domande": di norma vuoto. Al massimo 2, brevi, solo su dati che nel riassunto non esistono e senza i quali una conclusione sarebbe sbagliata; mai su importi, frequenza, natura o utilità di voci già registrate.':'Non fare domande e non elencare dati mancanti.')+' Se un dato manca usa un\'ipotesi prudente e scrivila in "ipotesi", solo se cambia una conclusione. Importi, frequenza e natura delle voci registrate si ricavano dallo storico: un\'entrata più alta che torna negli stessi mesi di più anni è probabilmente ricorrente, per esempio una mensilità aggiuntiva; se compare una volta sola trattala come una tantum. Non mettere in dubbio le spese dichiarate necessarie nelle precisazioni. Il nome di una voce di spesa non prova altro: non supporre mutui, prestiti, acquisti o progetti che non risultano dai dati.\n- Rifai i conti prima di scrivere un numero. Il mese in corso è parziale: non confrontarlo con mesi chiusi. Non presentare previsioni di mercato come certezze e non inventare dati.'});
   if(!DB)return;
-  r.dati.azioni=r.dati.azioni.slice(0,3);DB.ia=DB.ia||{};DB.ia.analisi=JSON.stringify({at:Date.now(),costo:r.costo,d:r.dati});save();wIA.busy=false;
+  r.dati.azioni=r.dati.azioni.slice(0,3);DB.ia=DB.ia||{};var dq=dl?(r.dati.domande||[]).map(function(q){return q.trim().slice(0,200);}).filter(Boolean).slice(0,2):[];delete r.dati.domande;if(dq.length)DB.ia.dom=JSON.stringify({at:Date.now(),q:dq});DB.ia.analisi=JSON.stringify({at:Date.now(),costo:r.costo,d:r.dati});save();wIA.busy=false;
  }catch(e){wIA={busy:false,err:e.message.replace(/^./,function(x){return x.toUpperCase();})};}
  if(DB)wIADisegna();
 }
