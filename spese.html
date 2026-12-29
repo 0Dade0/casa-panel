@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.coingecko.com https://api.anthropic.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
-<title>Cruscotto Finanze · v66</title>
+<title>Cruscotto Finanze · v67</title>
 
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
@@ -379,7 +379,7 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 <div class="topbar">
 <div class="topbar-in">
 <div class="brand">
-<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v66</small></h1>
+<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v67</small></h1>
 <span class="sub" id="srcLabel">archivio locale</span>
 </div>
 <span class="filemeta" id="fileMeta"></span><span class="syncbadge hidden" id="syncBadge"></span>
@@ -8192,6 +8192,7 @@ function renderHomeSemplice(){
  /* avvisi: solo quelli che chiedono di fare qualcosa */
  var av=v51Avvisi(p,o);
  if(av.length)h+='<div class="card w2"><h2>Da fare</h2><div class="hs-warn">'+av.map(function(a,i){return '<button class="ghostbtn" type="button" data-hsav="'+i+'">'+esc(a.t)+'</button>';}).join('')+'</div></div>';
+ h+=wCtrlHtml();
  var bu=budgetDi(p);
  h+='<div class="card"><h2>Budget di '+perLabel(p)+'</h2>'+(bu.length?bu.map(function(m){var s=haDett(m.id)?sommaDett(m.id):0,b=m.budget||0,r=b-s,q=b?Math.min(100,s/b*100):100;
   return '<button class="hs-row" type="button" data-hsbud="1"><span><b>'+esc((m.sub||m.cat).toLowerCase().replace(/^./,function(x){return x.toUpperCase();}))+'</b><em>'+v51E(s)+' di '+v51E(b)+' · '+(r>=0?'restano '+v51E(r):'<span class="neg" style="display:inline">oltre di '+v51E(-r)+'</span>')+'</em></span><div class="hs-tr"><i style="width:'+q+'%;background:'+(r<0?'var(--bad)':q>=85?'var(--s4)':'var(--good)')+'"></i></div></button>';}).join(''):'<p class="hs-sub" style="margin-top:8px">Nessun budget in questo mese.</p>')+'</div>';
@@ -8199,7 +8200,7 @@ function renderHomeSemplice(){
  if(L){var d=L.EURO,x=P?d.tot-P.EURO.tot:0;
   h+='<div class="card"><h2>Patrimonio · '+L.label+'</h2><div class="hs-mid">'+v51E(d.tot)+'</div>'+(P?'<p class="hs-sub"><b class="'+(x<0?'neg':'pos')+'">'+(x<0?'−':'+')+v51E(Math.abs(x))+'</b> rispetto a '+P.label+'</p>':'')+v51Barra([{n:'Conti',v:d.liq,c:'var(--s1)'},{n:'ETF e metalli',v:d.inv,c:'var(--s3)'},{n:'Crypto',v:d.cry,c:'var(--s4)'}])+'<div class="hs-btn"><button class="ghostbtn" type="button" data-hs="P">Aggiorna</button></div>'+'</div>';}
  h+='</div>';
- h=h.replace(/<\/div>$/,'')+wCome()+'</div>';box.innerHTML=h;wComeEventi();
+ h=h.replace(/<\/div>$/,'')+wCome()+'</div>';box.innerHTML=h;wComeEventi();wCtrlEventi(box);
  fillSelect(el('hsMese'),ps.slice().reverse().map(function(q){return {v:q,t:perLabel(q)};}),p);
  el('hsMese').onchange=function(){state.hMese=this.value;renderHomeSemplice();};
  box.querySelectorAll('[data-hs]').forEach(function(b){b.onclick=function(){setTab('inserisci');setMovPane(b.dataset.hs);};});
@@ -8460,6 +8461,42 @@ async function wIAVai(){
   r.dati.azioni=r.dati.azioni.slice(0,3);DB.ia=DB.ia||{};var dq=dl?(r.dati.domande||[]).map(function(q){return q.trim().slice(0,200);}).filter(Boolean).slice(0,2):[];delete r.dati.domande;if(dq.length)DB.ia.dom=JSON.stringify({at:Date.now(),q:dq});DB.ia.analisi=JSON.stringify({at:Date.now(),costo:r.costo,d:r.dati});save();wIA.busy=false;
  }catch(e){wIA={busy:false,err:e.message.replace(/^./,function(x){return x.toUpperCase();})};}
  if(DB)wIADisegna();
+}
+/* ---- v67: da controllare. Guarda solo i movimenti registrati, mai i saldi: niente cifra di soldi mancanti.
+   Pochi avvisi e solo su voci regolari; budget, accumulo, importi a zero e trading restano fuori. ---- */
+function wCtrl(){
+ var ch=mesiSenzaCorrente(0);if(ch.length<4)return [];
+ var ora=perIdx(perFromDate(new Date())),ult=perIdx(ch[ch.length-1]),ok=opt().ctrlOk||{},V={},out=[];
+ function med(l){var q=l.slice().sort(function(a,b){return a-b;}),n=q.length;return n%2?q[(n-1)/2]:(q[n/2-1]+q[n/2])/2;}
+ DB.movimenti.forEach(function(m){
+  if(m.k!=='S'||!/^\d\d_\d{4}$/.test(m.per||'')||isAccumulo(m.cat)||m.cat==='TRADING LUNGO TERMINE'||m.cat==='INVESTIMENTI')return;
+  var i=perIdx(m.per);if(i>ora)return;var k=chiaveVoce(m.cat,m.sub),v=V[k]||(V[k]={k:k,n:scNome(m.sub||m.cat),r:{},l:[]});
+  if(m.budget!==undefined&&m.budget!==null)v.bud=1;if(m.abb)v.abb=1;(v.r[i]=v.r[i]||[]).push(m);v.l.push(m);});
+ function add(id,t,p,imp){if(!ok[id])out.push({id:id,t:t,p:p,imp:imp});}
+ Object.keys(V).forEach(function(k){
+  var v=V[k],mm=Object.keys(v.r).map(Number).sort(function(a,b){return a-b;}),tot=function(i){return v.r[i].reduce(function(a,m){return a+m.imp;},0);},con=mm.filter(function(i){return tot(i)>0;});
+  if(!v.bud&&v.abb){
+   /* spesa attesa: stessa distanza nelle ultime volte e un turno saltato in un mese chiuso */
+   var c=con.filter(function(i){return i<=ult;}),u=c[c.length-1],d=[];for(var n=c.length-1;n>0&&d.length<4;n--)d.push(c[n]-c[n-1]);
+   var g=d[0],reg=d.length>=(g===1?4:2)&&d.every(function(x){return x===g;}),att=u+g,cu=c.slice(-5).map(tot),me=med(cu.length?cu:[0]);reg=reg&&cu.every(function(q){return Math.abs(q-me)<=.4*me;}); /* importi ballerini = non è una spesa fissa */
+   if(reg&&att<=ult&&ult-att<2&&!v.r[att]&&!(v.r[att+1]&&g>1))add('A|'+k+'|'+att,'<b>'+esc(v.n)+'</b>: '+(g===1?'la segni ogni mese':'la segni ogni '+g+' mesi')+', ma in '+perLabel(perDaIdx(att))+' non c’è.',att,tot(u));
+   /* importo insolito: le sei volte prima quasi uguali tra loro */
+   con.filter(function(i){return i>=ult-1;}).forEach(function(i){var b=con.filter(function(x){return x<i;}).slice(-6).map(tot);if(b.length<6)return;var e=med(b),x=tot(i);
+    if(b.every(function(q){return Math.abs(q-e)<=.15*e;})&&Math.abs(x-e)>=20&&Math.abs(x-e)>.4*e)add('I|'+k+'|'+i+'|'+x.toFixed(2),'<b>'+esc(v.n)+'</b>, '+perLabel(perDaIdx(i))+': '+eur2(x,'EURO')+', di solito circa '+eur2(e,'EURO')+'.',i,Math.abs(x-e));});
+  }
+  /* doppione: stessa voce, giorno, importo e nota; non se in quella voce capita spesso */
+  if(!v.bud){var vis={},dop=[],sp=0;v.l.forEach(function(m){if(!(m.imp>=5))return;var q=m.per+'|'+(m.giorno||0)+'|'+m.imp+'|'+up(m.note||'');if(vis[q]){sp++;if(perIdx(m.per)>=ult-1)dop.push(m);}vis[q]=1;});
+   if(sp<=2)dop.forEach(function(m){add('D|'+k+'|'+m.per+'|'+(m.giorno||0)+'|'+m.imp,'<b>'+esc(v.n)+'</b>, '+perLabel(m.per)+': due volte '+eur2(m.imp,'EURO')+' nello stesso giorno.',perIdx(m.per),m.imp);});}
+ });
+ /* dettagli dei budget: stessa riga scritta due volte */
+ DB.movimenti.forEach(function(m){if(m.k!=='S'||!haDett(m.id)||!m.per||perIdx(m.per)<ult-1||perIdx(m.per)>ora)return;var vis={};DB.dettagli[m.id].forEach(function(x){if(!(x.imp>=5))return;var q=[x.g,x.m,x.a,x.imp,up(x.note||'')].join('|');if(vis[q])add('T|'+m.id+'|'+q,'<b>'+esc(scNome(m.sub||m.cat))+'</b>, '+perLabel(m.per)+': nel budget c’è due volte '+eur2(x.imp,'EURO')+' il giorno '+(+x.g||'?')+'.',perIdx(m.per),x.imp);vis[q]=1;});});
+ return out.sort(function(a,b){return b.imp-a.imp;});
+}
+function wCtrlHtml(){var l=wCtrl();if(!l.length)return '';var n=l.slice(0,3);
+ return '<div class="card w2" id="wCtrlBox"><h2>Da controllare</h2><p class="hs-sub">Guardo solo quello che hai registrato, non i saldi.</p>'+n.map(function(x){return '<div class="w-r" style="align-items:center"><span style="grid-column:1/-1">'+x.t+'</span><small><button class="ghostbtn" type="button" data-ctok="'+esc(x.id)+'">Va bene così</button></small></div>';}).join('')+(l.length>3?'<p class="hs-sub" style="margin-top:8px">Altri '+(l.length-3)+' dopo questi.</p>':'')+'<div class="hs-btn"><button class="ghostbtn" type="button" id="wCtrlVai">Apri i movimenti</button></div></div>';}
+function wCtrlEventi(box){
+ box.querySelectorAll('[data-ctok]').forEach(function(b){b.onclick=function(){var o=opt();o.ctrlOk=o.ctrlOk||{};o.ctrlOk[b.dataset.ctok]=1;save();renderHomeSemplice();};});
+ var v=el('wCtrlVai');if(v)v.onclick=function(){setTab('registro');};
 }
 /* v66: contano solo i movimenti registrati; saldi e movimenti non si confrontano */
 var W66='Saldi e movimenti sono due letture separate e verificate: non sommarle, non confrontarle e non commentare, stimare o chiedere conto di differenze tra le due.';
