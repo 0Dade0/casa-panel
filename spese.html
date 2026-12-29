@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.coingecko.com https://api.anthropic.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
-<title>Cruscotto Finanze · v60</title>
+<title>Cruscotto Finanze · v61</title>
 
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
@@ -377,7 +377,7 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 <div class="topbar">
 <div class="topbar-in">
 <div class="brand">
-<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v60</small></h1>
+<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v61</small></h1>
 <span class="sub" id="srcLabel">archivio locale</span>
 </div>
 <span class="filemeta" id="fileMeta"></span><span class="syncbadge hidden" id="syncBadge"></span>
@@ -8542,21 +8542,20 @@ function iaPronta(){if(DB&&el('wIAbox'))wIADisegna();}
 function wIAUltima(){try{return DB.ia&&DB.ia.analisi?JSON.parse(DB.ia.analisi):null;}catch(e){return null;}}
 function wNote(){try{var n=DB.ia&&DB.ia.note?JSON.parse(DB.ia.note):[];return Array.isArray(n)?n:[];}catch(e){return [];}}
 function wNota(q,a){
- var n=wNote(),i=n.findIndex(function(x){return x.q===q;});a=a.replace(/\s+/g,' ').trim().slice(0,400);
+ var n=wNote(),i=n.findIndex(function(x){return x.q===q;});a=a.replace(/\s+/g,' ').trim().slice(0,1000);
  if(!a){if(i<0)return;n.splice(i,1);}else if(i<0)n.push({q:q,a:a});else if(n[i].a===a)return;else n[i].a=a;
  DB.ia=DB.ia||{};DB.ia.note=JSON.stringify(n);save();toast(a?'Risposta salvata: vale dalla prossima analisi':'Risposta tolta');
 }
-function wNoteHtml(l,ph){return l.map(function(x){return '<label style="display:block;margin-top:10px"><span class="w-dice">'+esc(x.q)+'</span><input type="text" maxlength="400" data-wq="'+esc(x.q)+'" value="'+esc(x.a)+'" placeholder="'+(ph||'Rispondi, oppure scrivi: non serve')+'" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;font-size:16px;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px"></label>';}).join('');}
+function wNoteHtml(l){return l.map(function(x){return '<label style="display:block;margin-top:10px"><span class="w-dice">'+esc(x.q)+'</span><input type="text" maxlength="400" data-wq="'+esc(x.q)+'" value="'+esc(x.a)+'" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;font-size:16px;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px"></label>';}).join('');}
 function wIAHtml(){
  var u=wIAUltima(),h='',L=function(t,a){return a&&a.length?'<p class="w-dice" style="margin:14px 0 4px"><b>'+t+'</b></p><ul style="margin:0;padding-left:20px">'+a.map(function(x){return '<li class="w-dice" style="margin-top:4px">'+esc(x)+'</li>';}).join('')+'</ul>':'';},D=function(t,x){return x?'<details class="w-det"><summary>'+t+'</summary>'+x+'</details>':'';};
  if(IA.chiave)h+='<div class="hs-btn">'+(wIA.busy?'<span class="hs-sub" role="status" style="align-self:center">Analizzo, può servire un minuto…</span><button class="ghostbtn" type="button" id="wIAstop">Annulla</button>':'<button class="w-cta" type="button" id="wIAgo" style="border:0;cursor:pointer">'+(u?'Rifai l’analisi':'Analizza con l’IA')+'</button>')+'</div>'+(wIA.err?'<p class="hs-sub neg" role="alert" style="margin-top:8px">'+esc(wIA.err)+'</p>':'')+'<p class="hs-sub" style="margin-top:8px">Invia ad Anthropic il riassunto che vedi con «Vedi cosa invio»: totali, categorie, abbonamenti, patrimonio e le tue risposte, non i singoli movimenti.</p>';
  if(u)h+='<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:2px"><p class="hs-sub" style="margin-top:12px">Analisi del '+new Date(u.at).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})+' · '+iaCosto(u.costo)+'</p>'+L('Come stai andando',u.d.come)+
   (u.d.azioni.length?'<p class="w-dice" style="margin:14px 0 4px"><b>Da cambiare subito</b></p>'+u.d.azioni.map(function(a){return '<div class="w-r"><span>'+esc(a.cosa)+'</span><b>'+(a.euro_anno===null?'non stimabile':v51E(a.euro_anno)+' l’anno')+'</b></div>';}).join(''):'')+
   D('Peggiorato e migliorato',L('Peggiorato in un anno',u.d.peggiorato)+L('Migliorato in un anno',u.d.migliorato))+D('Piano a 5 anni e rischi',L('Piano a 5 anni',u.d.piano)+L('Rischi',u.d.rischi))+D('Ipotesi e opinione',L('Ipotesi',u.d.ipotesi)+L('Opinione',u.d.opinione))+'</div>';
- var LIB='Altro che l’IA deve sapere',lib=wNote().find(function(x){return x.q===LIB;}),nt=wNote().filter(function(x){return x.q!==LIB;}),man=u&&u.v===2?u.d.mancano.filter(function(q){return !nt.some(function(x){return x.q===q;});}).map(function(q){return {q:q,a:''};}):[];
- if(man.length)h+='<p class="w-dice" style="margin:14px 0 4px"><b>Dati che mancano</b></p><p class="hs-sub">Rispondi una volta sola: la risposta resta nei tuoi dati cifrati e va in ogni analisi. Le spese future puoi metterle anche in «Piano a 5 anni».</p>'+wNoteHtml(man);
+ var LIB='Altro che l’IA deve sapere',lib=wNote().find(function(x){return x.q===LIB;}),nt=wNote().filter(function(x){return x.q!==LIB;});
  if(nt.length)h+='<details style="margin-top:14px"><summary class="hs-sub" style="cursor:pointer">Le tue risposte ('+nt.length+')</summary><p class="hs-sub" style="margin-top:8px">Svuota una riga per toglierla.</p>'+wNoteHtml(nt)+'</details>';
- h+='<div style="margin-top:14px">'+wNoteHtml([{q:LIB,a:lib?lib.a:''}],'Per esempio un conto che non è nel cruscotto')+'</div>';
+ h+='<div style="margin-top:14px">'+'<label style="display:block"><span class="w-dice">'+LIB+'</span><textarea rows="4" maxlength="1000" data-wq="'+LIB+'" placeholder="Facoltativo. Per esempio un conto che non è nel cruscotto, o un’ipotesi da correggere" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;font:inherit;font-size:16px;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px">'+esc(lib?lib.a:'')+'</textarea></label><p class="hs-sub">Si salva da solo e vale per ogni analisi.</p></div>';
  return h;
 }
 function wIADisegna(){
@@ -8567,10 +8566,10 @@ function wIADisegna(){
 async function wIAVai(){
  wIA={busy:true,err:''};wIADisegna();
  try{
-  var T=iaLista(iaTx),r=await iaChiedi({contenuto:wRapporto(),schema:iaOgg({come:T,peggiorato:T,migliorato:T,azioni:iaLista(iaOgg({cosa:iaTx,euro_anno:iaNum})),piano:T,rischi:T,ipotesi:T,opinione:T,mancano:T}),
-   sistema:'Analizzi le finanze di una famiglia italiana partendo dal riassunto fornito. Il lettore è esperto e vuole numeri, non premesse. Ogni voce è una frase autonoma di 20 parole al massimo, al massimo 3 voci per campo, in italiano, senza Markdown.\n- "come": 3 voci con i fatti principali. "peggiorato" e "migliorato": confronto con i 12 mesi precedenti, con gli euro; vuoti se il confronto manca.\n- "azioni": al massimo 3, le più utili, solo su spese davvero modificabili. "euro_anno" è il risparmio annuo ricavato dai numeri forniti; null se non si può stimare. Non sommare due volte lo stesso risparmio.\n- "piano": se il piano a 5 anni regge e perché. "rischi": rischi concreti di questi dati. "ipotesi": ciò che hai assunto. "opinione": il tuo parere, al massimo 2 voci. "mancano": al massimo 3 domande brevi, solo su dati che cambierebbero le conclusioni e che solo il lettore può conoscere; vuoto se nessuna. Non chiedere ciò che è già nel riassunto o nelle precisazioni, nemmeno con altre parole. Il nome di una voce di spesa non prova altro: non supporre mutui, prestiti, acquisti o progetti che non risultano dai dati, non farci domande e non metterli tra rischi o ipotesi.\n- Rifai i conti prima di scrivere un numero. Il mese in corso è parziale: non confrontarlo con mesi chiusi. Non presentare previsioni di mercato come certezze e non inventare dati.'});
+  var T=iaLista(iaTx),r=await iaChiedi({contenuto:wRapporto(),schema:iaOgg({come:T,peggiorato:T,migliorato:T,azioni:iaLista(iaOgg({cosa:iaTx,euro_anno:iaNum})),piano:T,rischi:T,ipotesi:T,opinione:T}),
+   sistema:'Analizzi le finanze di una famiglia italiana partendo dal riassunto fornito. Il lettore è esperto e vuole numeri, non premesse. Ogni voce è una frase autonoma di 20 parole al massimo, al massimo 3 voci per campo, in italiano, senza Markdown.\n- "come": 3 voci con i fatti principali. "peggiorato" e "migliorato": confronto con i 12 mesi precedenti, con gli euro; vuoti se il confronto manca.\n- "azioni": al massimo 3, le più utili, solo su spese davvero modificabili. "euro_anno" è il risparmio annuo ricavato dai numeri forniti; null se non si può stimare. Non sommare due volte lo stesso risparmio.\n- "piano": se il piano a 5 anni regge e perché. "rischi": rischi concreti di questi dati. "ipotesi": ciò che hai assunto. "opinione": il tuo parere, al massimo 2 voci. Non fare domande e non elencare dati mancanti: se un dato manca usa un\'ipotesi prudente e scrivila in "ipotesi", solo se cambia una conclusione. Non mettere in dubbio le spese dichiarate necessarie nelle precisazioni. Il nome di una voce di spesa non prova altro: non supporre mutui, prestiti, acquisti o progetti che non risultano dai dati.\n- Rifai i conti prima di scrivere un numero. Il mese in corso è parziale: non confrontarlo con mesi chiusi. Non presentare previsioni di mercato come certezze e non inventare dati.'});
   if(!DB)return;
-  r.dati.azioni=r.dati.azioni.slice(0,3);DB.ia=DB.ia||{};DB.ia.analisi=JSON.stringify({v:2,at:Date.now(),costo:r.costo,d:r.dati});save();wIA.busy=false;
+  r.dati.azioni=r.dati.azioni.slice(0,3);DB.ia=DB.ia||{};DB.ia.analisi=JSON.stringify({at:Date.now(),costo:r.costo,d:r.dati});save();wIA.busy=false;
  }catch(e){wIA={busy:false,err:e.message.replace(/^./,function(x){return x.toUpperCase();})};}
  if(DB)wIADisegna();
 }
@@ -8609,7 +8608,7 @@ function wCome(){
 }
 function wRapporto(){
  var ch=mesiSenzaCorrente(0),u=ch.slice(-12),pr=ch.length>=24?ch.slice(-24,-12):[],T=wAnno(u),O=wAnno(pr),ora=perFromDate(new Date()),N=v51Mese(ora),R=[],E=function(v){return Math.round(v)+' €';};
- R.push('Analizza come vanno le mie finanze familiari. Rispondi in italiano, massimo una pagina, con numeri concreti e senza premesse.','Voglio:','1. Come sto andando, in 3 righe.','2. Cosa è peggiorato e cosa è migliorato rispetto a un anno fa.','3. Le 3 cose da cambiare subito, con quanto valgono in euro all’anno.','4. Se il piano a 5 anni regge e quali rischi vedi.','Separa sempre fatti, ipotesi, rischi e opinione. Non presentare previsioni di mercato come certezze. Se un dato non basta, dillo.','');
+ R.push('Analizza come vanno le mie finanze familiari. Rispondi in italiano, massimo una pagina, con numeri concreti e senza premesse.','Voglio:','1. Come sto andando, in 3 righe.','2. Cosa è peggiorato e cosa è migliorato rispetto a un anno fa.','3. Le 3 cose da cambiare subito, con quanto valgono in euro all’anno.','4. Se il piano a 5 anni regge e quali rischi vedi.','Separa sempre fatti, ipotesi, rischi e opinione. Non presentare previsioni di mercato come certezze. Se un dato manca usa un’ipotesi prudente e dichiarala: non farmi domande.','');
  R.push('REGOLE DEI DATI','- Il mese va dal 27 al 26 e prende il nome dal mese in cui comincia ('+perLabel(ch[ch.length-1])+' = l’ultimo chiuso).','- Per prudenza conto il trading a lungo termine come spesa e i rientri come entrata.','- I soldi spostati sul conto risparmio non sono spese.','- I versamenti in trading escono dai conti ma restano nel patrimonio, tra investimenti e crypto.','- «Rimasti» conta il trading come spesa e i rientri come entrata. «Risparmio prima del trading» e «risparmiati (trading escluso)» del patrimonio tolgono entrambi: hanno la stessa definizione e differiscono solo per il periodo.','');
  R.push('ULTIMI 12 MESI ('+perLabel(u[0])+' - '+perLabel(u[u.length-1])+')'+(pr.length===12?' | tra parentesi i 12 precedenti':''));
  function c(a,b){return E(a)+(pr.length===12?' ('+E(b)+')':'');}
@@ -8629,7 +8628,7 @@ function wRapporto(){
   R.push('','PATRIMONIO ('+L.label+')','Totale '+E(e.tot)+': conti '+E(e.liq)+', ETF e metalli '+E(e.inv)+', crypto '+E(e.cry));
   if(w)R.push('Un anno fa '+E(Y.EURO.tot)+'. Cambiamento '+E(w.tot)+': risparmiati '+E(w.risp)+' (trading escluso), investimenti '+E(w.merc)+', differenza non spiegata tra saldi e movimenti '+E(w.no),'Qui il periodo va dalla fine di '+Y.label+' a '+(L.key===currentMonthKey()?'oggi':'fine '+L.label)+', in mesi di calendario. La differenza di '+E(w.risp-ord)+' rispetto al risparmio prima del trading dei 12 mesi chiusi viene dalle date diverse. La differenza non spiegata riguarda invece i saldi, per esempio un conto non inserito.');}
  try{var pc=pianoCalcola();R.push('','PIANO A 5 ANNI','Risparmio usato: '+E(pc.risp)+' al mese. Riserva da non toccare: '+E(pc.ris)+'.');R.push(pc.voci.length?'Spese previste: '+pc.voci.map(function(x){return x.nome+' '+E(x.imp)+' ('+(x.tipo==='U'?'una volta':x.tipo==='M'?'ogni mese':'ogni anno')+', da '+x.quando+')';}).join('; ')+'. '+(pc.manca>0?'Mancano '+E(pc.manca)+'.':'Il piano regge.'):'Nessuna spesa grossa inserita.');}catch(x){}
- if(nt.length)R.push('','PRECISAZIONI (risposte già date a domande precedenti: usale e non richiederle)');nt.forEach(function(n){R.push('- '+n.q+' Risposta: '+n.a);});
+ if(nt.length)R.push('','PRECISAZIONI (scritte dall’utente: valgono più delle tue ipotesi)');nt.forEach(function(n){R.push('- '+n.q+' Risposta: '+n.a);});
  return R.join('\n');
 }
 function wComeEventi(){
