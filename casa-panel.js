@@ -19,7 +19,7 @@
  *   ia_chiave: sk-ant-...                                            (facoltativa: chiave API di Claude per i pulsanti IA di Salute, Spese e
  *                                                                     Libreria; passata solo a quelle pagine e tenuta in memoria)
  */
-const CP_VERSION = '1.10.0';
+const CP_VERSION = '1.10.1';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -546,6 +546,8 @@ class CasaPanel extends HTMLElement {
       + `<span class="sp"></span>`
       + (lockIc ? `<button class="tb ico ${this._locked() ? '' : 'unl'}" data-a="${this._locked() ? 'unlock' : 'lock'}" title="${this._locked() ? 'Sblocca' : 'Blocca ora'}">${ic(lockIc)}</button>` : '')
       + `<button class="tb ico ${this._tab === 'avvisi' ? 'on' : ''}" data-a="tab" data-t="avvisi">${ic('mdi:bell-outline')}${alerts.length ? `<b class="badge ${alerts[0].l}">${alerts.length}</b>` : ''}</button>`;
+    // sul telefono la barra scorre: la scheda scelta resta visibile
+    if (this._navTab !== this._tab) { this._navTab = this._tab; const on = this._nav.querySelector('.tb.on'); if (on) this._nav.scrollLeft = on.offsetLeft - (this._nav.clientWidth - on.offsetWidth) / 2; }
     const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi, crypto: () => '', finanze: () => '', salute: () => '', libreria: () => '', frigate: this._vFrigate }[this._tab] || this._vCasa;
     this._main.innerHTML = `<section class="view v-${this._tab}">${fn.call(this, alerts)}</section>`;
     // tab esterni (Crypto, Spese): ogni pagina ha il suo iframe, creato una sola volta (i render periodici non lo ricaricano)
@@ -1374,6 +1376,15 @@ ha-icon.dlg-ic{--mdc-icon-size:40px;color:var(--acc)}
   .mus-g{grid-template-columns:minmax(0,1fr)} .clima-g,.aria-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .com-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .tm{font-size:72px}
 }
+/* barra delle schede: si adatta alla larghezza reale (anche con la barra laterale di HA aperta), senza schede nascoste */
+.nav{container-type:inline-size;container-name:barra}
+@container barra (max-width:1880px){
+  .tb:not(.ico){padding:7px 9px;flex-direction:column;gap:2px;font-size:12.5px;line-height:1.2} .tb:not(.ico) span{display:inline} .tb ha-icon{--mdc-icon-size:22px}
+}
+@container barra (max-width:960px){
+  .tb:not(.ico){padding:10px 8px;font-size:14px;flex-direction:row;gap:6px} .tb:not(.ico) span{display:none} .tb.ico{padding:10px}
+}
+@container barra (min-width:660px) and (max-width:960px){.tb.on:not(.ico) span{display:inline}}
 @media (max-width:700px){.mus-g{grid-template-columns:minmax(0,1fr)}.np{flex-direction:column;align-items:center}.art{width:100%;height:auto;aspect-ratio:1}}
 
 `;
