@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://image.tmdb.org https://covers.openlibrary.org https://archive.org https://*.archive.org https://books.google.com https://*.googleusercontent.com; connect-src https://wikimedia.org https://query.wikidata.org https://api.anthropic.com https://api.github.com https://api.themoviedb.org https://openlibrary.org https://www.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://image.tmdb.org https://covers.openlibrary.org https://archive.org https://*.archive.org https://books.google.com https://*.googleusercontent.com; connect-src 'self' https://wikimedia.org https://query.wikidata.org https://api.anthropic.com https://api.github.com https://api.themoviedb.org https://openlibrary.org https://www.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -105,7 +105,7 @@ ol{padding-left:20px}ol li{margin:4px 0}a{color:var(--acc)}
 /* Libreria: libri, film e serie. Pagina pubblica senza dati personali:
    elenco e chiavi stanno solo sul dispositivo e in libreria.json nel repository PRIVATO.
    Il token arriva da Casa Panel a ogni apertura e resta solo in memoria. */
-const VER = "1.8", FILE = "libreria.json", K_DB = "libreria-db-v1", K_SYNC = "libreria-sync-v1", K_CACHE = "libreria-cache-v1", K_FEED = "libreria-feed-v1";
+const VER = "1.9", FILE = "libreria.json", K_DB = "libreria-db-v1", K_SYNC = "libreria-sync-v1", K_CACHE = "libreria-cache-v1", K_FEED = "libreria-feed-v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const leggi = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -222,12 +222,19 @@ async function json(u, h) {
   if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
   return r.json();
 }
+/* al massimo 8 richieste insieme; se TMDB dice "troppe richieste" aspetta e riprova, così non si perdono titoli */
+let inVolo = 0; const inFila = [];
+async function conCalma(fn) {
+  if (inVolo >= 8) await new Promise((ok) => inFila.push(ok)); else inVolo++;
+  try { for (let g = 0; ; g++) { try { return await fn(); } catch (e) { if (g >= (e.status === 429 ? 5 : 1) || (e.status && e.status !== 429 && e.status < 500)) throw e; await new Promise((ok) => setTimeout(ok, 800 * (g + 1) + Math.random() * 400)); } } }
+  finally { const k = inFila.shift(); if (k) k(); else inVolo--; }
+}
 async function tmdb(p, q) {
   const k = DB.cfg.tmdb; if (!k) throw new Error("manca la chiave TMDB");
   const u = new URL("https://api.themoviedb.org/3" + p), lungo = k.length > 60;
   Object.entries(Object.assign({ language: "it-IT" }, q)).forEach(([a, b]) => u.searchParams.set(a, b));
   if (!lungo) u.searchParams.set("api_key", k);
-  try { return await json(u, lungo ? { Authorization: "Bearer " + k } : {}); } catch (e) { if (e.status === 401) throw new Error("chiave TMDB non valida"); throw e; }
+  try { return await conCalma(() => json(u, lungo ? { Authorization: "Bearer " + k } : {})); } catch (e) { if (e.status === 401) throw new Error("chiave TMDB non valida"); throw e; }
 }
 const okPath = (p) => (/^\/[\w.-]+$/.test(p || "") ? p : "");
 function urlImg(x, w) {
@@ -240,7 +247,7 @@ function urlImg(x, w) {
 const cop = (x, extra, w) => { const u = urlImg(x, w); return `<span class="cop"><span class="ph">${esc(x.tit)}</span>${u ? `<img loading="lazy" alt="" src="${esc(u)}">` : ""}${extra || ""}</span>`; };
 const daFilm = (r) => (votiDi("film:" + r.id, r), { id: "film:" + r.id, t: "film", tit: r.title || r.original_title, anno: anno(r.release_date), img: okPath(r.poster_path), data: r.release_date || "", g: r.genre_ids || [], sf: okPath(r.backdrop_path) });
 /* voti del pubblico, solo per filtrare: non finiscono nell'elenco salvato */
-const VOTI = {}, votiDi = (id, r) => { if (r.vote_count != null) VOTI[id] = [+r.vote_count || 0, +r.vote_average || 0]; };
+const VOTI = {}, votiDi = (id, r) => { if (r.vote_count != null) VOTI[id] = [+r.vote_count || 0, +r.vote_average || 0, (r.origin_country || []).includes("IT")]; };
 const daTv = (r) => (votiDi("tv:" + r.id, r), { id: "tv:" + r.id, t: "tv", tit: r.name || r.original_name, anno: anno(r.first_air_date), img: okPath(r.poster_path), data: r.first_air_date || "", g: r.genre_ids || [], sf: okPath(r.backdrop_path) });
 function daOL(r) {
   const e = (r.editions && r.editions.docs && r.editions.docs[0]) || {}, ita = (e.language || []).includes("ita"), c = (ita && e.cover_i) || r.cover_i;
@@ -381,7 +388,7 @@ function vHome() {
   const U = uscite().filter((u) => u.x.t === T && u.d >= isoG()).slice(0, 4), da = V.filter((x) => x.st === "da").sort((a, b) => b.add - a.add).slice(0, 12);
   setTimeout(() => caricaFeed(), 0); const rg = FEED.righe || {}, A = ["c-" + T].map((k) => ((rg[k] || {}).L || []).filter((x) => !escluso(x.id))), CS = [];
   for (let i = 0; i < 16; i++) A.forEach((l) => { if (l[i]) CS.push(l[i]); });
-  const h = CS[0], fila = (k, tit, date) => { const L = ((rg[k] || {}).L || []).filter((x) => !escluso(x.id)).slice(0, 20); return L.length ? `<h2>${tit}</h2>${striscia(L, false, "h-" + k, date)}` : ""; };
+  const h = CS[0], fila = (k, tit, date) => { const L = ((rg[k] || {}).L || []).filter((x) => x.id && x.img && !escluso(x.id)).slice(0, 20); return L.length ? `<h2>${tit}</h2>${striscia(L, false, "h-" + k, date)}` : ""; };
   const eroe = h ? `<div class="eroe"${!libro && (h.sf || h.img) ? ` style="background-image:url('https://image.tmdb.org/t/p/${h.sf ? "w1280" + okPath(h.sf) : "w780" + okPath(h.img)}')"` : ""}><div class="in${libro ? " lib" : ""}">${libro ? cop(h, "", 400) + "<div>" : ""}<div class="perche">Il consiglio per te</div><h1>${esc(h.tit)}</h1><div class="sub">${esc([(h.aut || [])[0], h.anno, h.perche].filter(Boolean).join(" · "))}</div>${pvTesto(h)}<div class="riga" style="margin-top:12px"><button class="btn pri" data-a="apri" data-id="${esc(h.id)}">Dettagli</button><button class="btn" data-a="voglio" data-id="${esc(h.id)}">${libro ? "Da leggere" : "Da vedere"}</button><button class="btn" data-a="nointeressa" data-id="${esc(h.id)}" aria-label="Non mi interessa">✕</button></div>${libro ? "</div>" : ""}</div></div>` : "";
   if (h) VISTI[h.id] = VISTI[h.id] || pulisci(Object.assign({}, h, { perche: "" }));
   const inv = (DB.cfg.tmdb || libro) && V.length ? `<div class="card" style="margin-top:14px"><b>Affina i tuoi gusti</b><p class="sub">${libro ? "Ti mostro un libro alla volta" : T === "film" ? "Ti mostro un film alla volta" : "Ti mostro una serie alla volta"}: un tocco per il giudizio e i consigli migliorano.</p><div class="riga"><button class="btn pri" data-a="vista" data-v="calibra">Inizia</button><button class="btn" data-a="vista" data-v="elenco">Incolla un elenco</button></div></div>` : "";
@@ -390,7 +397,7 @@ function vHome() {
     + (CS.length > 1 ? `<h2>${libro ? "Cosa leggere adesso" : "Cosa guardare adesso"}</h2>${striscia(CS.slice(1, 13), true, "h-c")}` : "")
     + (U.length ? `<h2>Prossime uscite che segui</h2><div class="ora">${U.map(rigaU).join("")}</div>` : "") + (eroe ? inv : "")
     + (da.length ? `<h2>La mia lista</h2>${striscia(da, false, "h-da")}` : "")
-    + ({ tv: [["t-tv", "Più popolari adesso"], ["e-tv", "Tornano le serie famose", true], ["u-tv", "Novità molto attese", true], ["nf-tv", "Popolari su Netflix"], ["pv-tv", "Popolari su Prime Video"], ["dp-tv", "Popolari su Disney+"]],
+    + ({ tv: [["t-tv", "Più popolari adesso"], ["e-tv", "Tornano le serie famose", true], ["u-tv", "Nuove serie in arrivo", true], ["nf-tv", "Popolari su Netflix"], ["pv-tv", "Popolari su Prime Video"], ["dp-tv", "Popolari su Disney+"]],
       film: [["t-film", "Più popolari adesso"], ["u-film", "Film in arrivo", true], ["nf-film", "Popolari su Netflix"], ["pv-film", "Popolari su Prime Video"], ["dp-film", "Popolari su Disney+"]],
       libro: [["t-libro", "Libri del momento"], ["n-libro", "Usciti di recente"]] }[T]).map((k) => fila(...k)).join("");
 }
@@ -447,13 +454,18 @@ function uscite() {
 }
 const quando = (d) => { const g = Math.round((new Date(d + "T12:00:00") - new Date(isoG() + "T12:00:00")) / 864e5); return g === 0 ? "Oggi" : g === 1 ? "Domani" : g === -1 ? "Ieri" : dataIt(d, { weekday: "long", day: "numeric", month: "long" }); };
 const rigaU = (u, q) => `<div class="pro">${cop(u.x)}<button class="mid" data-a="apri" data-id="${esc(u.x.id)}"><b>${esc(u.x.tit)}</b><span class="sub">${esc(u.tx)}</span><span class="sub">${q || quando(u.d)}</span>${u.x.t === "film" && !(u.d && u.d <= isoG()) ? "" : pvTesto(u.x)}</button></div>`;
+/* ciò che è in libreria sta già sopra, se TMDB ne conosce la data; altrimenti resta qui */
+const giaSopra = (x) => { if (!x.id) return false; const m = DB.items[x.id]; return !!m && (m.no || (!m.del && (m.st === "stop" || uscite().concat(annunciati()).some((u) => u.x.id === x.id)))); };
+const soloTesto = (L) => L.length ? `<p class="sub small" style="margin:8px 0 0">Anche: ${L.map((x) => esc(x.tit + " (" + [x.qtx || (x.quando ? gma(x.quando) : ""), x.perche].filter(Boolean).join(", ") + ")")).join("; ")}</p>` : "";
+const blocco = (L, k) => { const A = L.filter((x) => x.id && x.img), B = L.filter((x) => !(x.id && x.img)); return (A.length ? striscia(A, false, k, true) : "") + soloTesto(B); };
 function mesi(k) {
-  const og = isoG(), M = {}; (((FEED.righe || {})[k] || {}).L || []).forEach((x) => { const d = x.quando || x.data; if (d >= og && !escluso(x.id)) (M[d.slice(0, 7)] = M[d.slice(0, 7)] || []).push(x); });
-  return Object.keys(M).sort().map((m) => `<h3 class="mese">${esc(dataIt(m + "-15", { month: "long", year: "numeric" }).replace(/^./, (c) => c.toUpperCase()))}</h3>${striscia(M[m].sort((a, b) => (a.quando || a.data) < (b.quando || b.data) ? -1 : 1), false, "m-" + k + m, true)}`).join("");
+  const og = isoG(), M = {}; (((FEED.righe || {})[k] || {}).L || []).forEach((x) => { const d = x.quando || x.data; if (d >= og && !giaSopra(x)) (M[d.slice(0, 7)] = M[d.slice(0, 7)] || []).push(x); });
+  return Object.keys(M).sort().map((m) => `<h3 class="mese">${esc(dataIt(m + "-15", { month: "long", year: "numeric" }).replace(/^./, (c) => c.toUpperCase()))}</h3>${blocco(M[m].sort((a, b) => (a.quando || a.data) < (b.quando || b.data) ? -1 : 1), "m-" + k + m)}`).join("");
 }
 function prossimiMesi() {
-  setTimeout(() => caricaFeed(), 0); const z = (t, sub, h) => h ? `<h2 style="margin-top:34px">${t}</h2><p class="sub small" style="margin:-6px 0 0">${sub}</p>${h}` : "";
-  return T === "film" ? z("Al cinema e in streaming", "Seguiti e titoli molto noti, in Italia nei prossimi 6 mesi", mesi("u-film")) : z("Tornano le serie famose", "Nuove stagioni di serie molto votate, nei prossimi 6 mesi", mesi("e-tv")) + z("Novità molto attese", "Poche serie nuove, legate a opere che conosci già", mesi("u-tv"));
+  setTimeout(() => caricaFeed(), 0); const z = (t, sub, h) => h ? `<h2 style="margin-top:34px">${t}</h2><p class="sub small" style="margin:-6px 0 0">${sub}</p>${h}` : "", an = (((FEED.righe || {})["a-tv"] || {}).L || []).filter((x) => !giaSopra(x));
+  return (T === "film" ? z("Al cinema e in streaming", "Le uscite italiane dei prossimi 6 mesi", mesi("u-film")) : z("Tornano le serie famose", "Nuove stagioni nei prossimi 6 mesi", mesi("e-tv")) + z("Nuove serie in arrivo", "Le novità annunciate dalle principali piattaforme", mesi("u-tv")) + (an.length ? z("Annunciate, data da definire", "Ritorni e novità già annunciati, senza un giorno", blocco(an, "m-a-tv")) : ""))
+    + (S.busy ? `<p class="sub">Sto ancora caricando il calendario…</p>` : S.err.length ? `<p class="sub" style="color:var(--warn)">Alcuni dati non si sono caricati: ${esc(S.err[0])}</p>` : "");
 }
 function vCal() {
   if (T === "film") setTimeout(() => aggiornaSeguiti(), 0);
@@ -464,7 +476,7 @@ function vCal() {
   const gia = V7.length ? `<h2>Seguiti già usciti</h2><div class="ora">${V7.map((u) => rigaU(u, "Uscito il " + dataIt(u.d, { day: "numeric", month: "long", year: "numeric" }))).join("")}</div>` : "";
   if (T === "libro") { setTimeout(() => caricaFeed(), 0); const L = (((FEED.righe || {})["n-libro"] || {}).L || []).filter((x) => !escluso(x.id)); return `<div class="vuoto">Per i libri non c'è una fonte gratuita e affidabile con le prossime uscite italiane.</div>${L.length ? `<h2>Usciti di recente</h2>${striscia(L, false, "m-libro")}` : ""}`; }
   const gen = prossimiMesi(); return avvisoChiave() + `<h2>${T === "tv" ? "Le tue serie" : "I tuoi film"}</h2>` + (h ? h + "</div>" : "") + att + (h || att ? "" : `<div class="vuoto">${T === "tv" ? "Nessun nuovo episodio in programma per le serie che segui o hai finito." : "Nessun seguito in programma per i film che hai visto."}</div>`) + gia + gen
-    + `<p class="note">${T === "film" ? "Date italiane quando TMDB le ha, altrimenti quelle originali." : "Le date partono dalla messa in onda originale: in Italia l'episodio può arrivare dopo."}</p><button class="btn" data-a="ricarica">Aggiorna le date</button>`;
+    + `<p class="note">${T === "film" ? "Date italiane dagli annunci di stampa e da TMDB; dove manca quella italiana è scritto «data originale». Possono cambiare." : "Date dagli annunci in Italia e da TMDB: possono cambiare, e a volte l'episodio arriva in Italia dopo."}</p><button class="btn" data-a="ricarica">Aggiorna le date</button>`;
 }
 function vLib() {
   const V = vivi().filter((x) => x.t === T), n = (st) => V.filter((x) => x.st === st).length, q = F.q.toLowerCase();
@@ -688,11 +700,11 @@ function rispondi(come, voto) {
 
 /* ---------- scopri: popolari e consigli ---------- */
 const CAMPI_OL = "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,editions,editions.key,editions.title,editions.language,editions.cover_i";
-let FEED = leggi(K_FEED, {}); if (!/\|5$/.test(FEED.firma || "")) FEED = {}; /* righe di versioni senza filtro */
+let FEED = leggi(K_FEED, {}); if (!/\|6$/.test(FEED.firma || "")) FEED = {}; /* righe di versioni senza filtro */
 let S = { tipo: T, busy: false, err: [] };
 const escluso = (id) => { const x = DB.items[id]; return !!x && (!x.del || x.no); };
 const piaciuti = () => vivi().filter((x) => (x.voto || 0) >= 7).sort((a, b) => b.voto - a.voto || b.upd - a.upd);
-const firma = () => piaciuti().map((x) => x.id + x.voto).join() + "|" + vivi().filter((x) => (x.voto && x.voto < 6) || x.st === "stop").map((x) => x.id).join() + "|" + !!DB.cfg.tmdb + "|5";
+const firma = () => piaciuti().map((x) => x.id + x.voto).join() + "|" + vivi().filter((x) => (x.voto && x.voto < 6) || x.st === "stop").map((x) => x.id).join() + "|" + !!DB.cfg.tmdb + "|6";
 /* punteggio: voto dato al titolo di partenza, posizione tra i simili, piu' titoli di partenza in comune, generi graditi, voto del pubblico */
 async function consigliVideo(t) {
   const semi = piaciuti().filter((x) => x.t === t).slice(0, 12), via = t === "film" ? "/movie/" : "/tv/", conv = t === "film" ? daFilm : daTv, P = new Map(), gen = {};
@@ -744,18 +756,19 @@ const GRANDI = /^(netflix|(amazon )?prime video|disney ?(\+|plus)|apple tv( ?\+|
 const RETI = [[/^netflix$/i, "Netflix"], [/^(amazon )?prime video$|^amazon$/i, "Prime Video"], [/^(disney ?(\+|plus)|hulu|fxx?|fx on hulu)$/i, "Disney+"], [/^apple tv( ?\+)?$/i, "Apple TV+"], [/^(hbo( max)?|max)$/i, "HBO Max"], [/^paramount ?\+/i, "Paramount+"], [/^sky( |$)/i, "Sky"], [/^rai( ?\d| ?play|$)/i, "RaiPlay"], [/^(canale 5|italia 1|mediaset infinity)$/i, "Mediaset Infinity"]];
 const latino = (t) => /\p{Script=Latin}|\d/u.test(t || "") && !/(?!\p{Script=Latin})\p{L}/u.test(t || "");
 const nuovo = (x, g) => !!x.data && x.data >= isoG(new Date(Date.now() - g * 864e5));
-/* buon voto dato da molte persone; per chi è uscito da meno di 4 mesi ne bastano meno */
-const votato = (x) => { const [n, m] = VOTI[x.id] || [0, 0], f = x.t === "film", r = nuovo(x, 120); return latino(x.tit) && !!x.img && n >= (f ? (r ? 200 : 1000) : r ? 100 : 300) && m >= (f ? 6.5 : 7); };
+/* buon voto dato da molte persone; ne bastano meno per chi è uscito da meno di 4 mesi e per le serie italiane, che su TMDB vota poca gente */
+const votato = (x) => { const [n, m, it] = VOTI[x.id] || [0, 0], f = x.t === "film", r = nuovo(x, 120); return latino(x.tit) && !!x.img && n >= (it && !f ? 15 : f ? (r ? 200 : 1000) : r ? 100 : 300) && m >= (f ? 6.5 : 7); };
 /* controlla a gruppi, in ordine, e si ferma quando ne ha abbastanza */
 async function scelti(L, quanti, ok) { const o = []; let ko = 0, e1; for (let i = 0; i < L.length && o.length < quanti; i += 8) { const G = L.slice(i, i + 8), es = await Promise.allSettled(G.map(ok)); es.forEach((e, k) => { if (e.status === "rejected") { ko++; e1 = e.reason; } else if (e.value) o.push(G[k]); }); } if (ko && !o.length) throw e1; return o.slice(0, quanti); }
 /* scheda ridotta di un titolo: piattaforma, prossima stagione, saga. Cache 5 giorni */
-const K_SCH = "libreria-schede-v1"; let SCH = leggi(K_SCH, {}), tSch;
+const K_SCH = "libreria-schede-v2"; let SCH = leggi(K_SCH, {}), tSch;
 async function scheda5(x) {
   const c = SCH[x.id]; if (c && Date.now() - c.at < 5 * 864e5) return c;
   const d = await tmdb((x.t === "film" ? "/movie/" : "/tv/") + x.id.split(":")[1], { append_to_response: "watch/providers" }), it = ((d["watch/providers"] || {}).results || {}).IT || {};
   const pv = (it.flatrate || []).concat(it.free || [], it.ads || []).map((k) => k.provider_name).find((n) => GRANDI.test(n)), re = (d.networks || []).map((k) => (RETI.find((z) => z[0].test(k.name)) || [])[1]).find(Boolean);
   const n = d.next_episode_to_air, l = d.last_episode_to_air, S = (n && n.episode_number === 1 ? [[n.season_number, n.air_date]] : []).concat((d.seasons || []).filter((s) => s.season_number > (l ? l.season_number : 0)).map((s) => [s.season_number, s.air_date])).filter((s) => s[1] && precisa(s[1])).sort((a, b) => a[1] < b[1] ? -1 : 1)[0];
-  SCH[x.id] = { at: Date.now(), p: pv ? pv.replace(/ (Standard )?with Ads$| Amazon Channel$/i, "").replace(/^Amazon /, "").replace(/ Plus$/, "+").replace(/^Now( TV)?$/i, "NOW") : "", r: re || "", s: S ? [S[0], dataIta(S[1], piuDi(d))] : null, c: (d.belongs_to_collection || {}).id || 0 };
+  SCH[x.id] = { at: Date.now(), p: pv ? pv.replace(/ (Standard )?with Ads$| Amazon Channel$/i, "").replace(/^Amazon /, "").replace(/ Plus$/, "+").replace(/^Now( TV)?$/i, "NOW") : "", r: re || "", s: S ? [S[0], dataIta(S[1], piuDi(d))] : null, c: (d.belongs_to_collection || {}).id || 0,
+    u: l ? l.season_number : 0, f: (d.seasons || []).some((k) => k.season_number > (l ? l.season_number : 0) && !(k.air_date && precisa(k.air_date))) ? (l ? l.season_number : 0) + 1 : 0, o: d.release_date || "", g: (d.genres || []).map((k) => k.id), v: d.overview ? 1 : 0, jp: (d.origin_country || []).includes("JP") ? 1 : 0 };
   mettiProv(x.id, d["watch/providers"]);
   clearTimeout(tSch); tSch = setTimeout(() => { SCH = Object.fromEntries(Object.entries(SCH).sort((a, b) => b[1].at - a[1].at).slice(0, 900)); scrivi(K_SCH, SCH); }, 1500); return SCH[x.id];
 }
@@ -775,10 +788,37 @@ async function legami(t, L) {
   return M;
 }
 const gma = (d) => dataIt(d, { day: "numeric", month: "long" });
+/* anime poco conosciuti: restano solo quelli molto votati */
+const strano = (x, c) => c.jp && c.g.includes(16) && (VOTI[x.id] || [0])[0] < 1500;
+/* rinnovate ma senza una data */
+async function annunciate(L) { return (await scelti(L.filter((x) => latino(x.tit) && x.img), 30, async (x) => { const c = await scheda5(x), w = c.p || c.r; if (!w || strano(x, c) || !c.f || c.s) return false; Object.assign(x, { qtx: "Data da annunciare", perche: "Stagione " + c.f + " · " + w }); return true; })); }
+/* calendario italiano compilato dalle date annunciate (uscite-it.json, stesso sito della pagina): TMDB le riceve spesso solo a ridosso dell'uscita */
+let CALIT = null; const K_RIS = "libreria-risolti-v1";
+const calIT = () => (CALIT = CALIT || fetch("uscite-it.json", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error("calendario italiano non trovato (" + r.status + ")"); return r.json(); }).catch((e) => { CALIT = null; throw e; }));
+const liscio = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+async function daCal(t) {
+  const L = ((await calIT())[t] || []), og = isoG(), RIS = leggi(K_RIS, {}), via = t === "film" ? "movie" : "tv", conv = t === "film" ? daFilm : daTv, o = [];
+  await Promise.all(L.map(async (e) => {
+    const giorno = /^\d{4}-\d\d-\d\d$/.test(e.d), mese = /^\d{4}-\d\d$/.test(e.d), k = t + "|" + e.n + "|" + (e.s || ""); if (giorno ? e.d < og : mese ? e.d < og.slice(0, 7) : e.d && e.d.slice(0, 4) < og.slice(0, 4)) return;
+    let x = RIS[k] && Date.now() - RIS[k].at < (RIS[k].x ? 14 : 2) * 864e5 ? RIS[k].x : undefined;
+    if (x === undefined) { x = null; try { let j = null;
+      if (e.id) j = await tmdb("/" + via + "/" + (+e.id)).catch((q) => { if (q.status === 404) return null; throw q; });
+      if (!j) { const N = [liscio(e.n), liscio(e.o)].filter(Boolean); for (const q of [e.o, e.n].filter(Boolean)) { j = ((await tmdb("/search/" + via, { query: q })).results || []).find((c) => { const d = c.release_date || c.first_air_date || ""; return N.some((z) => z === liscio(c.title || c.name) || z === liscio(c.original_title || c.original_name)) && (e.s > 1 || !d || d >= "2026-01"); }) || null; if (j) break; } }
+      if (j) { j.genre_ids = j.genre_ids || (j.genres || []).map((g) => g.id); x = conv(j); delete x.sf; }
+      RIS[k] = { at: Date.now(), x }; } catch (q) { /* senza rete resta il solo testo */ } }
+    let c = null; if (x && t === "tv") { c = await scheda5(x).catch(() => null); if (c && e.s > 1 && c.u >= e.s) return; }
+    x = x ? Object.assign({}, x) : { id: "", t, solo: true }; x.tit = e.n; const sta = c && c.s && c.s[0] === e.s ? c.s[1] : ""; let d = giorno || mese ? e.d : ""; if (!giorno && sta >= og) d = sta;
+    x.quando = d.length === 7 ? d + "-28" : d; if (d.length === 7) x.qtx = dataIt(d + "-15", { month: "long" }) + ", giorno da annunciare"; if (!d) x.qtx = e.d ? (/ /.test(e.d) ? e.d.slice(5).replace(/^./, (z) => z.toUpperCase()) + " " + e.d.slice(0, 4) : "Nel " + e.d) : "Data da annunciare";
+    x.perche = [t === "tv" ? (e.s > 1 ? "Stagione " + e.s : "Nuova serie") : e.p ? "In streaming" : "Al cinema", e.p, e.nota].filter(Boolean).join(" · "); x.ns = e.s || 0; o.push(x);
+  }));
+  scrivi(K_RIS, Object.fromEntries(Object.entries(RIS).filter(([, v]) => Date.now() - v.at < 60 * 864e5))); return o;
+}
+/* le date annunciate in Italia vincono; TMDB aggiunge ciò che manca */
+const fondi = (A, B) => { const v = new Set(A.filter((x) => x.id).map((x) => x.id)), n = new Set(A.map((x) => liscio(x.tit))); return A.concat(B.filter((x) => !v.has(x.id) && !n.has(liscio(x.tit)))).sort((a, b) => (a.quando || "9") < (b.quando || "9") ? -1 : 1); };
 /* serie già famose che tornano con una nuova stagione */
 async function tornano(L) {
   const da = isoG(), a = isoG(new Date(Date.now() + 183 * 864e5)), o = [];
-  await scelti(L.filter((x) => latino(x.tit) && x.img), 99, async (x) => { const c = await scheda5(x), w = c.p || c.r; if (!w || !c.s || c.s[1] < da || c.s[1] > a) return false; o.push(Object.assign(x, { quando: c.s[1], perche: "Stagione " + c.s[0] + " · " + w })); return true; });
+  await scelti(L.filter((x) => latino(x.tit) && x.img), 99, async (x) => { const c = await scheda5(x), w = c.p || c.r; if (!w || strano(x, c) || !c.s || c.s[1] < da || c.s[1] > a) return false; o.push(Object.assign(x, { quando: c.s[1], perche: "Stagione " + c.s[0] + " · " + w })); return true; });
   return o.sort((x, y) => x.quando < y.quando ? -1 : 1);
 }
 /* serie nuove: poche, di una grande piattaforma e legate a un'opera molto nota */
@@ -787,14 +827,14 @@ async function attese(L) {
   await scelti(L.filter((x) => (M.get(x.id) || {}).os), 99, async (x) => { const c = await scheda5(x), w = c.p || c.r; if (!w) return false; o.push(Object.assign(x, { quando: x.data, perche: M.get(x.id).da + " · " + w, os: M.get(x.id).os })); return true; });
   return o.sort((x, y) => y.os - x.os).slice(0, 6).map((x) => { delete x.os; return x; }).sort((x, y) => x.quando < y.quando ? -1 : 1);
 }
-/* film in arrivo in Italia: seguiti di film molto visti, tratti da opere molto note, più qualche titolo molto atteso */
-async function filmAttesi(L) {
-  L = L.filter((x) => latino(x.tit) && x.img); const M = await legami("film", L).catch(() => new Map()), C = {};
-  return (await scelti(L.map((x, i) => [x, i]), 99, async ([x, i]) => {
-    const c = await scheda5(x), m = M.get(x.id) || {}; let tx = "";
+/* film in arrivo: quasi tutte le uscite italiane (cin = true); dagli altri paesi solo saghe, opere e titoli molto noti */
+async function filmAttesi(L, cin) {
+  L = L.filter((x) => latino(x.tit) && x.img); const M = await legami("film", L).catch(() => new Map()), C = {}, vecchio = isoG(new Date(Date.now() - 730 * 864e5));
+  return (await scelti(L, 99, async (x) => {
+    const c = await scheda5(x), m = M.get(x.id) || {}; let tx = ""; if ((c.o && c.o < vecchio) || c.g.some((g) => g === 99 || g === 10402)) return false; /* riedizioni, documentari, concerti */
     if (c.c) { C[c.c] = C[c.c] || tmdb("/collection/" + c.c); const og = isoG(), P = ((await C[c.c]).parts || []).filter((k) => "film:" + k.id !== x.id && k.release_date && k.release_date < og && k.vote_count >= 1500 && latino(k.title)).sort((a, b) => a.release_date < b.release_date ? 1 : -1)[0]; if (P) tx = "Dalla saga di " + P.title; }
-    if (!tx && m.os >= 40) tx = m.da; if (!tx && m.it && (i < 10 || (i < 20 && m.n >= 35))) tx = "Molto atteso"; if (!tx) return false;
-    x.quando = x.data; x.perche = tx + (c.p ? " · " + c.p : ""); return true; })).map((k) => k[0]);
+    if (!tx && m.os) tx = m.da; if (!tx && !(cin ? c.v || m.it || m.n >= 8 : m.n >= 20)) return false;
+    x.quando = x.data; x.perche = [tx, c.p, cin ? "" : "data originale"].filter(Boolean).join(" · "); return true; }));
 }
 
 /* ---------- più popolari: tre classifiche unite ----------
@@ -805,7 +845,7 @@ const POP_SOTTO = "Unisce i più cercati in Italia (Wikipedia, 7 giorni), le ten
 async function cercatiIT() {
   const V = new Map(); let ok = 0;
   for (let g = 1; g <= 8 && ok < 7; g++) { /* uno alla volta: Wikimedia limita le richieste ravvicinate */
-    try { const j = await json("https://wikimedia.org/api/rest_v1/metrics/pageviews/top/it.wikipedia/all-access/" + new Date(Date.now() - g * 864e5).toISOString().slice(0, 10).replace(/-/g, "/")); j.items[0].articles.forEach((a) => { const n = String(a.article).replace(/_/g, " "); V.set(n, (V.get(n) || 0) + (+a.views || 0)); }); ok++; } catch (e) { if (g > 2 && !ok) break; /* giorno non ancora pubblicato */ }
+    try { const j = await conCalma(() => json("https://wikimedia.org/api/rest_v1/metrics/pageviews/top/it.wikipedia/all-access/" + new Date(Date.now() - g * 864e5).toISOString().slice(0, 10).replace(/-/g, "/"))); j.items[0].articles.forEach((a) => { const n = String(a.article).replace(/_/g, " "); V.set(n, (V.get(n) || 0) + (+a.views || 0)); }); ok++; } catch (e) { if (g > 2 && !ok) break; /* giorno non ancora pubblicato */ }
   }
   if (ok < 3) throw new Error("Wikipedia non risponde");
   const q = "SELECT ?n ?tv ?f WHERE{VALUES ?n{" + [...V.keys()].map((n) => JSON.stringify(n) + "@it").join(" ") + "} ?a schema:name ?n; schema:isPartOf <https://it.wikipedia.org/>; schema:about ?i. OPTIONAL{?i wdt:P4983 ?tv} OPTIONAL{?i wdt:P4947 ?f} FILTER(BOUND(?tv)||BOUND(?f))}";
@@ -829,16 +869,28 @@ async function caricaFeed(forza) {
   if (S.busy) return; const f = firma(), eta = Date.now() - (FEED.at || 0);
   if (!forza && FEED.firma === f && eta < 12 * 36e5) return;
   S.busy = true; S.err = []; const N = { at: Date.now(), firma: f, righe: {} }, G = [];
-  const riga = (k, tipo, tit, sotto, fn) => G.push(fn().then((L) => { if (L.length) N.righe[k] = { tipo, tit, sotto, L }; }).catch((e) => { S.err.push(tit + ": " + e.message); if (FEED.righe && FEED.righe[k]) N.righe[k] = FEED.righe[k]; }));
+  const riga = (k, tipo, tit, sotto, fn) => G.push(fn().then((L) => { if (L.length) { N.righe[k] = { tipo, tit, sotto, L }; FEED = Object.assign({}, FEED, { righe: Object.assign({}, FEED.righe, { [k]: N.righe[k] }) }); if (VISTA === "cal" && !APERTO) disegna(true); } }).catch((e) => { S.err.push(tit + ": " + e.message); if (FEED.righe && FEED.righe[k]) N.righe[k] = FEED.righe[k]; }));
   if (DB.cfg.tmdb) {
     if (piaciuti().some((x) => x.t === "tv")) riga("c-tv", "tv", "Serie per te", "", () => consigliVideo("tv"));
     if (piaciuti().some((x) => x.t === "film")) riga("c-film", "film", "Film per te", "", () => consigliVideo("film"));
     const wk = cercatiIT(); wk.catch((e) => S.err.push("Classifica senza i più cercati in Italia: " + e.message));
     ["tv", "film"].forEach((t) => riga("t-" + t, t, t === "tv" ? "Serie più popolari adesso" : "Film più popolari adesso", POP_SOTTO, () => popolari(t, wk)));
     const og = isoG(), fra = (g) => isoG(new Date(Date.now() + g * 864e5)), futuri = (L) => L.filter((x) => x.data >= og).sort((a, b) => a.data < b.data ? -1 : 1), pagine = (n, p, q) => Promise.all(Array.from({ length: n }, (_, i) => tmdb(p, Object.assign({ page: i + 1 }, q)))).then((j) => { const v = new Set(); return j.flatMap((k) => k.results || []).filter((k) => !v.has(k.id) && v.add(k.id)); });
-    riga("u-film", "film", "Film in arrivo", "In Italia nei prossimi 6 mesi: seguiti e titoli molto noti", () => pagine(4, "/discover/movie", { region: "IT", "release_date.gte": fra(1), "release_date.lte": fra(183), with_release_type: "2|3|4", sort_by: "popularity.desc", include_adult: false }).then((L) => filmAttesi(L.map(daFilm).filter((x) => x.data >= og))).then(futuri));
-    riga("e-tv", "tv", "Tornano le serie famose", "Nuove stagioni nei prossimi 6 mesi, solo serie molto votate", () => pagine(4, "/discover/tv", { "air_date.gte": fra(0), "air_date.lte": fra(183), "first_air_date.lte": og, "vote_count.gte": 500, "vote_average.gte": 7, without_genres: "10767,10763,10766,10764", sort_by: "vote_count.desc", include_adult: false }).then((L) => tornano(L.map(daTv))));
-    riga("u-tv", "tv", "Novità molto attese", "Serie nuove legate a opere molto note, sulle grandi piattaforme", () => pagine(5, "/discover/tv", { "first_air_date.gte": fra(1), "first_air_date.lte": fra(183), with_type: "2|4", sort_by: "popularity.desc", include_adult: false }).then((L) => attese(L.map(daTv).filter((x) => x.data >= og && precisa(x.data)))));
+    const cal = (t) => daCal(t).catch((e) => { S.err.push("Calendario italiano: " + e.message); return []; }), dopo = (L) => L.filter((x) => x.quando && x.quando >= og && x.quando <= fra(190)), calTv = cal("tv");
+    riga("u-film", "film", "Film in arrivo", "Al cinema e in streaming in Italia nei prossimi 6 mesi", async () => {
+      const w = { sort_by: "popularity.desc", include_adult: false }, [A, B, D] = await Promise.all([cal("film"),
+        pagine(5, "/discover/movie", Object.assign({ region: "IT", "release_date.gte": fra(1), "release_date.lte": fra(183), with_release_type: "2|3|4" }, w)).then((L) => filmAttesi(L.map(daFilm).filter((x) => x.data >= og), true)),
+        pagine(3, "/discover/movie", Object.assign({ "primary_release_date.gte": fra(1), "primary_release_date.lte": fra(183) }, w)).then((L) => filmAttesi(L.map(daFilm).filter((x) => x.data >= og), false))]);
+      return dopo(fondi(fondi(A, B), D)); });
+    riga("e-tv", "tv", "Tornano le serie famose", "Nuove stagioni nei prossimi 6 mesi", async () => {
+      const w = { "air_date.gte": fra(0), "air_date.lte": fra(183), "first_air_date.lte": og, "vote_average.gte": 6.5, without_genres: "10767,10763,10766,10764", sort_by: "vote_count.desc", include_adult: false };
+      const [A, B, D] = await Promise.all([calTv, pagine(5, "/discover/tv", Object.assign({ "vote_count.gte": 250 }, w)), pagine(2, "/discover/tv", Object.assign({ with_origin_country: "IT", "vote_count.gte": 5 }, w))]);
+      const v = new Set(), Q = B.concat(D).filter((k) => !v.has(k.id) && v.add(k.id)); return dopo(fondi(A.filter((x) => x.ns > 1), await tornano(Q.map(daTv)))); });
+    riga("u-tv", "tv", "Nuove serie in arrivo", "Le novità annunciate dalle principali piattaforme in Italia", async () => {
+      const [A, B] = await Promise.all([calTv, pagine(5, "/discover/tv", { "first_air_date.gte": fra(1), "first_air_date.lte": fra(183), with_type: "2|4", sort_by: "popularity.desc", include_adult: false }).then((L) => attese(L.map(daTv).filter((x) => x.data >= og && precisa(x.data))))]); return dopo(fondi(A.filter((x) => x.ns === 1), B)); });
+    riga("a-tv", "tv", "Annunciate, data da definire", "Ritorni e novità già annunciati, senza un giorno", async () => {
+      const [A, B] = await Promise.all([calTv, grandi("tv").then((g) => pagine(4, "/discover/tv", { with_status: 0, watch_region: "IT", with_watch_providers: g, with_watch_monetization_types: "flatrate", "vote_count.gte": 1000, "vote_average.gte": 7.5, sort_by: "vote_count.desc", include_adult: false })).then((L) => annunciate(L.map(daTv)))]);
+      const lon = fra(190); return fondi(A.filter((x) => !x.quando || x.quando > lon).map((x) => x.quando ? Object.assign({}, x, { qtx: x.qtx || dataIt(x.quando, { day: "numeric", month: "long", year: "numeric" }) }) : x), B.filter((x) => !A.some((k) => k.id === x.id))); });
     let prov = null; const id = (t, re) => (prov = prov || {}, prov[t] = prov[t] || tmdb("/watch/providers/" + (t === "film" ? "movie" : "tv"), { watch_region: "IT" })).then((j) => (j.results.find((k) => re.test(k.provider_name)) || {}).provider_id);
     [["nf", "Netflix", /^netflix$/i], ["pv", "Prime Video", /^amazon prime video$/i], ["dp", "Disney+", /^disney ?(\+|plus)$/i]].forEach(([k, nome, re]) => ["tv", "film"].forEach((t) =>
       riga(k + "-" + t, t, (t === "tv" ? "Serie" : "Film") + " popolari su " + nome, "I più popolari tra i ben votati nel catalogo italiano, dati TMDB: non è la classifica ufficiale", async () => { const p = await id(t, re); return p ? (await tmdb(t === "tv" ? "/discover/tv" : "/discover/movie", { watch_region: "IT", with_watch_providers: p, with_watch_monetization_types: "flatrate", "vote_count.gte": t === "tv" ? 300 : 1000, "vote_average.gte": t === "tv" ? 7 : 6.5, sort_by: "popularity.desc", include_adult: false })).results.map(t === "tv" ? daTv : daFilm).filter((x) => latino(x.tit)) : []; })));
@@ -850,7 +902,7 @@ async function caricaFeed(forza) {
   if (["scopri", "home", "cal"].includes(VISTA)) disegna(true);
   await Promise.all(G); S.busy = false; if (S.err.length) N.at = Date.now() - 11.5 * 36e5; FEED = N; scrivi(K_FEED, FEED); if (["scopri", "home", "cal"].includes(VISTA)) disegna(true);
 }
-const striscia = (L, cons, k, date) => { L.forEach((x) => { VISTI[x.id] = VISTI[x.id] || pulisci(Object.assign({}, x, { perche: "", quando: "" })); }); return `<div class="striscia" data-k="${esc(k || (L[0] || {}).id)}">${L.map((x) => `<div class="el">${tessera(x)}${date && (x.quando || x.data) ? `<div class="quando">${esc(gma(x.quando || x.data))}</div>` : ""}${x.perche ? `<div class="perche">${esc(x.perche)}</div>` : ""}${cons ? `<button class="nop" data-a="nointeressa" data-id="${esc(x.id)}">Non mi interessa</button>` : ""}</div>`).join("")}</div>`; };
+const striscia = (L, cons, k, date) => { L.forEach((x) => { VISTI[x.id] = VISTI[x.id] || pulisci(Object.assign({}, x, { perche: "", quando: "", qtx: "", ns: 0 })); }); return `<div class="striscia" data-k="${esc(k || (L[0] || {}).id)}">${L.map((x) => `<div class="el">${tessera(x)}${date && (x.qtx || x.quando || x.data) ? `<div class="quando">${esc(x.qtx || gma(x.quando || x.data))}</div>` : ""}${x.perche ? `<div class="perche">${esc(x.perche)}</div>` : ""}${cons ? `<button class="nop" data-a="nointeressa" data-id="${esc(x.id)}">Non mi interessa</button>` : ""}</div>`).join("")}</div>`; };
 /* ---------- IA con chiave (Claude) ----------
    La chiave arriva da Casa Panel (ia_chiave) a ogni apertura e resta solo in memoria: mai salvata, mai sincronizzata.
    Niente parte da solo: ogni richiesta nasce da un pulsante. In streaming, così Safari non chiude le richieste lunghe. */
@@ -974,7 +1026,7 @@ async function copia(t) {
 function vScopri() {
   setTimeout(() => caricaFeed(), 0);
   const O = ["c-tv", "c-film", "c-libro", "u-film", "e-tv", "u-tv", "t-tv", "t-film", "t-libro", "nf-tv", "nf-film", "pv-tv", "pv-film", "dp-tv", "dp-film", "n-libro"], righe = FEED.righe || {}, n = piaciuti().filter((x) => x.t === T).length;
-  const h = O.filter((k) => righe[k] && (S.tipo === "tutti" || righe[k].tipo === S.tipo)).map((k) => { const g = righe[k], L = g.L.filter((x) => !escluso(x.id)).slice(0, 20); if (!L.length) return "";
+  const h = O.filter((k) => righe[k] && (S.tipo === "tutti" || righe[k].tipo === S.tipo)).map((k) => { const g = righe[k], L = g.L.filter((x) => x.id && x.img && !escluso(x.id)).slice(0, 20); if (!L.length) return "";
     return `<h2>${esc(g.tit)}</h2>${g.sotto ? `<p class="sub small" style="margin:-6px 0 10px">${esc(g.sotto)}</p>` : ""}${striscia(L, k[0] === "c", k, k[0] === "u" || k === "e-tv")}`; }).join("");
   return `<button class="btn" data-a="vista" data-v="calibra" style="width:100%">Affina i miei gusti</button>` + (S.tipo === "libro" ? "" : avvisoChiave())
     + (n < 3 ? `<div class="card" style="margin-top:12px"><b>${n ? "Aggiungi altri titoli che ti sono piaciuti" : "I consigli partono dai tuoi gusti"}</b><p class="sub">Con una decina di giudizi diventano più precisi.</p><button class="btn pri" data-a="vista" data-v="rapido">Segna cosa hai già ${T === "libro" ? "letto" : "visto"}</button></div>` : "") + bloccoIA(n)
@@ -1088,7 +1140,7 @@ document.addEventListener("click", async (ev) => {
   else if (a === "mano") apriMano();
   else if (a === "foto") $("#fcop").click();
   else if (a === "salvaMano") { const t = $("#mt").value.trim(); if (!t) return toast("Scrivi il titolo"); const k = "libro:man:" + Date.now().toString(36); aggiungi({ id: k, t: "libro", tit: t, aut: [$("#ma").value.trim()].filter(Boolean), anno: anno($("#my").value), pagTot: +$("#mp").value || 0, img: "" }, "da"); apri(k); }
-  else if (a === "ricarica") { b.disabled = true; await Promise.all([aggiornaSerie(true), aggiornaSeguiti(true)]); toast("Date aggiornate"); disegna(); }
+  else if (a === "ricarica") { b.disabled = true; CALIT = null; await Promise.all([aggiornaSerie(true), aggiornaSeguiti(true), caricaFeed(true)]); toast("Date aggiornate"); disegna(); }
   else if (a === "sync") { await sincronizza(); toast(SYNC.err ? "Non sincronizzato: " + SYNC.err : scfg() ? "Sincronizzato" : "Sincronizzazione non collegata"); }
   else if (a === "salvaChiavi") { DB.cfg = { tmdb: $("#ktmdb").value.trim(), gbooks: $("#kgb").value.trim(), upd: Date.now() }; salva(); DET = {}; R.giro = 0; R.L = null;
     const es = []; if (DB.cfg.tmdb) try { await tmdb("/configuration"); es.push("TMDB ok"); } catch (x) { es.push("TMDB: " + x.message); }
