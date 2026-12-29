@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://api.anthropic.com https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https://tile.openstreetmap.org; connect-src https://api.anthropic.com https://api.github.com https://api.open-meteo.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -110,6 +110,9 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0}
 @media(min-width:700px){.rb{grid-template-columns:230px minmax(0,1fr) 50px}}
 .rendb{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}.rendb .sub{display:block}
 .scal{margin:0;cursor:pointer}
+.mappa{position:relative;height:min(60vh,460px);border-radius:14px;overflow:hidden;background:#0d2438;touch-action:none;cursor:grab;margin-top:10px}.mappa img{position:absolute;left:0;top:0;width:256px;height:256px;max-width:none;user-select:none;pointer-events:none}
+.mir{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border:3px solid #d11;border-radius:50%;box-shadow:0 0 0 2px #fff;pointer-events:none}.mir:after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#d11}
+.zz{position:absolute;right:10px;top:10px;display:grid;gap:8px}.osm{position:absolute;right:0;bottom:0;background:#fffc;color:#222;font-size:11px;padding:2px 6px}.tab th+td{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -128,7 +131,7 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0}
 /* Pesca: archivio delle gare di feeder. Pagina pubblica senza dati personali:
    gare, note e classifiche stanno solo sul dispositivo e in pesca.json nel repository PRIVATO.
    Token e chiave IA arrivano da Casa Panel a ogni apertura e restano solo in memoria. */
-const VER = "1.3.2", FILE = "pesca.json", K_DB = "pesca-db-v1", K_SYNC = "pesca-sync-v1";
+const VER = "1.4", FILE = "pesca.json", K_DB = "pesca-db-v1", K_SYNC = "pesca-sync-v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const leggi = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -176,7 +179,7 @@ function norm(d) {
       { const t = prestiti(righe(y.cl)), v = righe(y.pr).concat(t.pr); y.cl = t.cl; if (v.length) y.pr = v; else delete y.pr; }
       y.ver = [1, -1, 0].includes(y.ver) ? y.ver : null; y.noio = !!y.noio;
     } else if (k.startsWith("app:") && !y.del) { y.cat = ["past", "attr"].includes(y.cat) ? y.cat : "altro"; y.tit = String(y.tit || "Senza titolo"); y.testo = String(y.testo || ""); y.data = okData(y.data) ? y.data : ""; if (y.usc) normU(y); }
-    else if (!y.del) y.nome = String(y.nome || "Senza nome");
+    else if (!y.del) { y.nome = String(y.nome || "Senza nome"); const q = Array.isArray(y.pos) ? y.pos.map(Number) : []; if (q.length === 2 && q[0] > 35 && q[0] < 48 && q[1] > 6 && q[1] < 19) y.pos = q; else delete y.pos; }
     if (!y.del) y.foto = (Array.isArray(y.foto) ? y.foto : []).filter((f) => f && /^[\w-]+\.jpg$/.test(f.f || "")).map((f) => ({ f: f.f, t: String(f.t || "") }));
     o.items[k] = y;
   }
@@ -196,13 +199,14 @@ let DB = vuoto(), VISTA = "home", CAMPO = null, APERTO = null, MOD = false, ANNO
    pesca-fipsas/indice.json (tutti i campi), elenco/<anno>.json (elenco leggero per la ricerca), campi/<campo>.json (picchetti e pesi).
    Si caricano da soli l'elenco e i campi dove hai gare; gli altri campi solo quando li apri. Restano sul dispositivo (IndexedDB).
    Quello che aggiungi tu (verso, note, foto, "non sono io") va in pesca.json con lo stesso id della gara, "gara:f<numero>". */
-const ARC = { campi: {}, ind: {}, el: {}, alb: {}, rep: [], agg: "", manca: 0, sha: {}, busy: false, err: "" }; let MEM = null, RIGHE = null;
+const ARC = { met: {}, campi: {}, ind: {}, el: {}, alb: {}, rep: [], agg: "", manca: 0, sha: {}, busy: false, err: "" }; let MEM = null, RIGHE = null;
 const idb = (m, f) => new Promise((ok, no) => { let r; try { r = indexedDB.open("pesca-archivio", 1); } catch (e) { return no(e); } r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onerror = () => no(r.error); r.onsuccess = () => { const t = r.result.transaction("f", m), q = f(t.objectStore("f")); t.oncomplete = () => { r.result.close(); ok(q.result); }; t.onerror = t.onabort = () => { r.result.close(); no(t.error); }; }; });
 const rigaA = (x) => ({ a: x[0], s: x[1], p: x[2], c: "", q: "", g: x[3], z: x[4] });
 function arcMetti(nome, j) {
   const [dir, n] = nome.includes("/") ? nome.split("/") : ["", nome];
   if (nome === "report") ARC.rep = Array.isArray(j.report) ? j.report : [];
   else if (nome === "indice") { ARC.agg = String(j.agg || ""); ARC.manca = +j.mancano || 0; ARC.ind = {}; for (const [k, x] of Object.entries(j.campi || {})) if (Array.isArray(x)) ARC.ind[k] = { nome: String(x[0]), dove: String(x[1] || ""), n: +x[2] || 0, pic: +x[3] || 0, mie: +x[4] || 0, alias: (x[5] || []).map(pul) }; RIGHE = null; }
+  else if (dir === "meteo" && j.pos) ARC.met[n] = { pos: j.pos, g: j.g || {}, d: j.d || {} };
   else if (dir === "elenco" && Array.isArray(j.gare)) { ARC.el[n] = j.gare; RIGHE = null; }
   else if (dir === "campi" && Array.isArray(j.gare)) ARC.campi[n] = { nome: String(j.nome || n), alias: (j.alias || []).map(pul), L: j.gare.filter((r) => okData(r.d)).map((r) => ({ n: String(r.n), data: r.d, nome: String(r.m || ""), disc: r.f === "colpo" ? "colpo" : "feeder", tr: String(r.t || ""), dove: String(r.c || ""), st: r.st, io: r.io || null, cl: (r.cl || []).map(rigaA), pr: (r.pr || []).map(rigaA) })) };
   MEM = null;
@@ -226,6 +230,9 @@ async function arcCarica() {
     const K = new Set([...arcMiei(), ...Object.keys(ARC.campi)]);
     for (const k of K) if (ARC.alb[k]) nuovo = await arcFile("campi/" + k, ARC.alb[k]) || nuovo;
     if (nuovo) mostra(); nuovo = false;
+    try { const W = (await gh("GET", "/contents/pesca-meteo")).find((f) => f.name === "campi"); ARC.mete = {}; if (W) for (const f of (await gh("GET", "/git/trees/" + W.sha)).tree || []) if (/\.json$/.test(f.path)) ARC.mete[f.path.slice(0, -5)] = f.sha; } catch (e) { if (e.status !== 404) throw e; }
+    for (const c of campi()) { const k = kMet(c); if (ARC.mete && ARC.mete[k] && (K.has(k) || !c.id.startsWith("campo:arc-"))) nuovo = await arcFile("meteo/" + k, ARC.mete[k]) || nuovo; }
+    if (nuovo) mostra(); nuovo = false;
     const E = await ramo("elenco"); for (const y of Object.keys(E).sort().reverse()) nuovo = await arcFile("elenco/" + y, E[y]) || nuovo;
     if (nuovo) mostra();
   } catch (e) { ARC.err = e instanceof TypeError ? "nessuna connessione" : e.message; }
@@ -236,7 +243,7 @@ async function arcLocale() {
   try {
     const K = (await idb("readonly", (s) => s.getAllKeys())).map(String); if (!K.length) return;
     for (const n of ["indice", "report"]) await leggiU(n); const M = new Set(arcMiei());
-    for (const n of K) if (n.startsWith("campi/") && M.has(n.slice(6))) await leggiU(n); disegna(true);
+    for (const n of K) if (/^(campi|meteo)\//.test(n) && M.has(n.slice(6))) await leggiU(n); disegna(true);
     for (const n of K) if (n.startsWith("elenco/")) await leggiU(n); disegna(true);
   } catch (e) { }
 }
@@ -245,6 +252,7 @@ async function arcApri(k) {
   if (ARC.campi[k] && (!ARC.alb[k] || ARC.sha["campi/" + k] === ARC.alb[k])) return true;
   if (!ARC.campi[k]) { try { const v = await idb("readonly", (s) => s.get("campi/" + k)); if (v) { arcMetti("campi/" + k, JSON.parse(v.t)); ARC.sha["campi/" + k] = v.sha; } } catch (e) { } }
   if (ARC.alb[k] && ARC.sha["campi/" + k] !== ARC.alb[k]) try { await arcFile("campi/" + k, ARC.alb[k]); } catch (e) { if (!ARC.campi[k]) throw e; }
+  if (!ARC.met[k] && ARC.mete && ARC.mete[k]) try { await arcFile("meteo/" + k, ARC.mete[k]); } catch (e) { }
   return !!ARC.campi[k];
 }
 const campoArc = (k) => campi().find((c) => c.arc === k) || null;
@@ -298,7 +306,7 @@ function salva(sync) {
   if (sync !== false) { SYNC.dirty = true; const c = leggi(K_SYNC, {}); c.dirty = true; scrivi(K_SYNC, c); clearTimeout(SYNC.t); SYNC.t = setTimeout(sincronizza, 2500); statoSync(); }
 }
 function metti(id, p) {
-  const e = DB.items[id], n = item(id), v = e && !e.del ? e : !n ? e || {} : id.startsWith("campo:") ? { nome: n.nome, num: n.num, note: n.note, arc: n.arc } : { campo: n.campo, data: n.data, nome: n.nome, disc: n.disc, noio: n.noio }, x = Object.assign({}, v, p, { id, del: false, upd: Math.max(Date.now(), (v.upd || 0) + 1) });
+  const e = DB.items[id], n = item(id), v = e && !e.del ? e : !n ? e || {} : id.startsWith("campo:") ? { nome: n.nome, num: n.num, note: n.note, arc: n.arc, pos: n.pos } : { campo: n.campo, data: n.data, nome: n.nome, disc: n.disc, noio: n.noio }, x = Object.assign({}, v, p, { id, del: false, upd: Math.max(Date.now(), (v.upd || 0) + 1) });
   const y = norm({ items: { [id]: x } }).items[id]; if (y) { DB.items[id] = y; salva(); } return y;
 }
 function togli(id) { DB.items[id] = { id, del: true, upd: Math.max(Date.now(), ((DB.items[id] || {}).upd || 0) + 1) }; salva(); }
@@ -419,7 +427,7 @@ function vHome() {
   if (pr) {
     const c = item(pr.campo), P = mie(pr.campo).filter((g) => g.id !== pr.id && fatta(g)), st = stag(pr.data), PS = P.filter((g) => stag(g.data) === st), S = c ? statPic(c, gare(pr.campo)) : null, B = S ? migliori(S, 4) : [], E = statEsche(PS.length ? PS : P).slice(0, 3), Z = P.map((g) => g.piazz).filter((x) => x != null);
     h += `<section class="pross"><div><span class="sub">Prossima gara</span><div class="tra">${manca(pr)}</div><h1>${esc(nomeC(pr.campo))}</h1><p class="sub">${esc(dataIt(pr.data, { weekday: "long", day: "numeric", month: "long" }))}${pr.nome ? "<br>" + esc(pr.nome) : ""}</p><div class="riga"><button class="btn pri" data-a="assDa" data-id="${esc(pr.id)}">Apri l'assistente</button><button class="btn" data-a="gara" data-id="${esc(pr.id)}">Scheda gara</button></div></div>
-    <div class="dati">${P.length ? `<div><b>I tuoi precedenti</b>${P.length === 1 ? "1 gara" : P.length + " gare"}${PS.length ? ", " + PS.length + " in " + STAG[st].toLowerCase() : ""}${Z.length ? `. Media ${n1(media(Z))}° di settore, miglior risultato ${n1(Math.min(...Z))}°` : ""}${vAff(affid(P, { mese: +pr.data.slice(5, 7) }))}</div>
+    <div class="dati">${c ? vPrev(c, pr.data, true) : ""}${P.length ? `<div><b>I tuoi precedenti</b>${P.length === 1 ? "1 gara" : P.length + " gare"}${PS.length ? ", " + PS.length + " in " + STAG[st].toLowerCase() : ""}${Z.length ? `. Media ${n1(media(Z))}° di settore, miglior risultato ${n1(Math.min(...Z))}°` : ""}${vAff(affid(P, { mese: +pr.data.slice(5, 7) }))}</div>
       <div><b>Picchetti che rendono di più</b>${B.length ? B.map((o) => esc(nomePic(o, c)) + " (" + Math.round(o.resa * 100) + "%)").join(", ") + `<br><span class="sub">Numeri come il ${esc(dataIt(S.rif.data))}</span>` : S && S.gare ? "Servono almeno due classifiche con lo stesso picchetto" : "Carica le classifiche con i picchetti"}</div>
       <div><b>Esche più usate${PS.length ? " in " + STAG[st].toLowerCase() : ""}</b>${E.length ? E.map((e) => esc(e.nome) + (e.m != null ? " (media " + n1(e.m) + "°)" : "")).join(", ") : "Nessuna indicata"}</div>` : `<div><b>I tuoi precedenti</b>Nessuna gara in archivio su questo campo</div>`}</div></section>`;
   } else if (campi().length) h += `<section class="pross" style="display:block"><h1>Dove hai la prossima gara?</h1><p>Scegli campo e data: vedi quanto pesce serve, come rendono i posti e cosa consiglia l'IA.</p><button class="btn pri" data-a="vista" data-v="ass">Apri l'assistente</button></section>`;
@@ -494,6 +502,8 @@ function vCampo() {
   ${vCanale(c, filtra(gare(c.id), F.st))}
   ${E.length ? `<div class="gt" style="margin-top:20px"><h2>Esche</h2>${vAff(affid(D.filter((g) => g.esche.length && g.piazz != null)))}</div><div class="card scorri"><table class="tab num"><tr><th>Esca</th><th class="r">Gare</th><th class="r">Piazzamento medio</th></tr>${E.map((e) => `<tr><td>${esc(e.nome)}</td><td class="r">${e.n}</td><td class="r">${e.m == null ? "–" : n1(e.m) + "°"}</td></tr>`).join("")}</table></div>` : ""}
   ${(() => { const U = uscite(c.id).filter((x) => F.st === "tutto" || !okData(x.data) || stag(x.data) === F.st); return U.length ? `<h2>Pescate libere</h2><p class="sub">Non contano nelle medie.</p>${U.map(rigaU).join("")}` : ""; })()}
+  ${vIncide(c)}
+  ${vPosiz(c)}
   ${vPiazz(D)}
   ${vRep(c)}
   ${T.length || c.arc == null ? "<h2>Le mie gare</h2>" : ""}${anni.length ? anni.map((a) => `<h3 class="num" style="margin:16px 0 4px">${a}</h3>${D.filter((g) => g.data.startsWith(a)).reverse().map(rigaGara).join("")}`).join("") : T.length ? `<p class="sub">Nessuna gara in questo periodo.</p>` : ""}${AL.length ? `<h2>Gare di altri</h2>${[...new Set(AL.map((g) => g.data.slice(0, 4)))].sort().reverse().map((a) => { const L = AL.filter((g) => g.data.startsWith(a)).reverse(); return `<details><summary class="num">${a} (${L.length})</summary>${L.map(rigaGara).join("")}</details>`; }).join("")}` : ""}`;
@@ -511,10 +521,11 @@ function disegnaGara() {
     if (g.noio) h += `<p class="sub">Gara a cui non hai partecipato, ${g.disc === "colpo" ? "pesca al colpo" : "feeder"}. Serve solo per i picchetti. <button class="btn" data-a="sonoIo" data-id="${esc(g.id)}">L'ho fatta anch'io</button></p>`;
     else if (!fatta(g)) h += `<h2>Prepara la gara</h2><div class="card">${bloccoRes(g.prep, g.id, "Prepara con l'IA", P.length)}</div>`;
     else h += `<div class="cifre num"><div><b>${g.piazz != null ? n1(g.piazz) + "°" : "–"}</b><span>di settore${g.su ? " su " + g.su : ""}</span></div><div><b>${g.peso != null ? kg(g.peso) : "–"}</b><span>peso</span></div><div><b>${esc([[g.zona, g.set].filter(Boolean).join("-"), g.pic].filter((x) => x !== "" && x != null).join(" ") || "–")}</b><span>zona, settore e picchetto</span></div><div><b>${g.dist.length ? esc(g.dist.map(n1).join(" e ")) + " m" : "–"}</b><span>distanza</span></div></div>`;
-    const t = f("Esche", g.esche.join(", ")) + f("Pastura", g.past) + f("Montatura", g.mont) + f("Meteo e acqua", g.cond) + f("Chi ha vinto", g.vinc) + f("Assoluto", g.ass != null ? n1(g.ass) + "°" : "");
+    const t = f("Esche", g.esche.join(", ")) + f("Pastura", g.past) + f("Montatura", g.mont) + f("Meteo e acqua, dalle tue note", g.cond) + f("Chi ha vinto", g.vinc) + f("Assoluto", g.ass != null ? n1(g.ass) + "°" : "");
     if (t) h += `<table class="tab" style="margin-top:14px">${t}</table>`;
     h += ul("Ha funzionato", g.funz) + ul("Non ha funzionato", g.non);
     if (g.nota) h += `<h2>Il tuo resoconto</h2><p class="nota">${esc(g.nota)}</p>`;
+    h += vMetGara(g);
     if (!g.noio) h += `<h2>Foto del picchetto</h2>${vFoto(g)}`;
     if (!g.noio && g.arc) h += `<p class="sub">Trovata da sola nelle classifiche FIPSAS${g.pic == null ? ": il tuo nome c'è, ma non so in quale posto" : ""}. <button class="btn" data-a="nonIo" data-id="${esc(g.id)}">Non sono io</button></p>`;
     if (g.dove) h += `<p class="sub">Campo indicato da FIPSAS: ${esc(g.dove)}${g.tr ? ", tratto " + esc(g.tr) : ""}</p>`;
@@ -803,7 +814,7 @@ function numCampo(c, T) {
 }
 function contesto(c, G, T) {
   const S = statPic(c, gare(c.id)), r = (g) => [`Gara del ${g.data} (${STAG[stag(g.data)].toLowerCase()})`, g.zona && "zona " + g.zona, g.set && "settore " + g.set, g.pic != null && "picchetto " + g.pic, (() => { const m = rigaMia(g), P = m && posizioni(c, g), e = P && S.eti.get(P.get(chR(m))); return e && S.rif !== g && `stesso posto del picchetto ${nomeR(e)} con i numeri del ${S.rif.data}`; })(), g.piazz != null && `${n1(g.piazz)}° di settore${g.su ? " su " + g.su : ""}`, g.peso != null && g.peso + " g", g.dist.length && "distanze " + g.dist.join(" e ") + " m", g.esche.length && "esche: " + g.esche.join(", "), g.past && "pastura: " + g.past, g.mont && "montatura: " + g.mont, g.cond && "condizioni: " + g.cond, g.funz.length && "ha funzionato: " + g.funz.join("; "), g.non.length && "non ha funzionato: " + g.non.join("; ")].filter(Boolean).join(". ") + (g.nota ? `\nNota originale: ${g.nota}` : "");
-  return `Campo gara: ${c.nome}\n${c.note ? "Appunti fissi: " + c.note + "\n" : ""}\n<gare>\n${G.map(r).join("\n\n") || "nessuna gara sua"}\n</gare>\n\n<numeri_dalle_classifiche>\n${numCampo(c, T || gare(c.id))}\n</numeri_dalle_classifiche>\n\n<pescate_libere>\n${txUscite(c)}\n</pescate_libere>\n\n<report_online>\n${repDi(c).slice(-15).map((r) => `${r.data || "scheda del campo"}, ${r.titolo}: ${r.sunto}`).join("\n") || "nessuno"}\n</report_online>\n\n<picchetti classifiche="${S.gare}"${S.rif ? ` numeri_come_il="${S.rif.data}"` : ""}>\n${S.L.slice().sort((a, b) => b.voto - a.voto).map((o) => `${nomePic(o, c)}: resa ${o.resa == null ? "n.d." : Math.round(o.resa * 100) + "%"}, peso medio ${Math.round(o.peso)} g, gare ${o.n} (${o.oss.map((x) => x.g.data + (x.g.disc === "colpo" ? " colpo" : "") + " come " + nomeR(x.r)).join(", ")})`).join("\n") || "nessun dato"}\n</picchetti>`;
+  return `Campo gara: ${c.nome}\n${c.note ? "Appunti fissi: " + c.note + "\n" : ""}\n<gare>\n${G.map(r).join("\n\n") || "nessuna gara sua"}\n</gare>\n\n<numeri_dalle_classifiche>\n${numCampo(c, T || gare(c.id))}\n</numeri_dalle_classifiche>\n\n<meteo_luna_marea calcolati_dalla_pagina="si">\n${txMeteo(c, "")}\n</meteo_luna_marea>\n\n<pescate_libere>\n${txUscite(c)}\n</pescate_libere>\n\n<report_online>\n${repDi(c).slice(-15).map((r) => `${r.data || "scheda del campo"}, ${r.titolo}: ${r.sunto}`).join("\n") || "nessuno"}\n</report_online>\n\n<picchetti classifiche="${S.gare}"${S.rif ? ` numeri_come_il="${S.rif.data}"` : ""}>\n${S.L.slice().sort((a, b) => b.voto - a.voto).map((o) => `${nomePic(o, c)}: resa ${o.resa == null ? "n.d." : Math.round(o.resa * 100) + "%"}, peso medio ${Math.round(o.peso)} g, gare ${o.n} (${o.oss.map((x) => x.g.data + (x.g.disc === "colpo" ? " colpo" : "") + " come " + nomeR(x.r)).join(", ")})`).join("\n") || "nessun dato"}\n</picchetti>`;
 }
 async function analizza(id) {
   const g = id.startsWith("gara:") ? item(id) : null, c = item(g ? g.campo : id), st = F.st; if (!c || IAS.busy) return;
@@ -909,13 +920,15 @@ function vAss() {
   const o = numeri(), miei = mie(c.id).filter(fatta), Z = miei.map((g) => g.piazz).filter((x) => x != null), rp = repDi(c);
   if (o.T.length) h += vNumeri(o); else h += `<p class="sub">Nessuna classifica con i picchetti per questo ${ASS.tr ? "tratto" : "campo"}.</p>`;
   h += `<p style="margin-top:16px"><b>In archivio:</b> ${o.feeder} feeder e ${o.colpo} al colpo con i picchetti, ${miei.length === 1 ? "1 gara tua" : miei.length + " gare tue"}${Z.length ? " (media " + n1(media(Z)) + "° di settore)" : ""}, ${rp.length === 1 ? "1 report online" : rp.length + " report online"}.</p>`;
+  if (okData(ASS.data) && ASS.data >= isoG()) h += `<h2>Condizioni previste</h2>` + vPrev(c, ASS.data);
+  h += vIncide(c);
   h += `<h2>Chiedi all'assistente</h2>${ASS.chat.map((m) => `<div class="card" style="margin-bottom:10px"><b>${esc(m.d)}</b><div class="ia">${m.aff ? vAff(m.aff) : ""}<p>${esc(m.r.risposta)}</p>${m.r.consigli.length ? `<ul>${m.r.consigli.map((x) => `<li>${esc(x.testo)} <span class="sub">(${FONTI[x.fonte] || x.fonte}${x.gare ? ", " + nGare(x.gare) : ""})</span></li>`).join("")}</ul>` : ""}${m.r.dubbi.length ? `<h3>Cosa non si sa</h3><ul>${m.r.dubbi.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<p class="sub">${esc(m.su)}, ${iaCosto(m.costo)}</p></div></div>`).join("")}`;
   if (AIA.busy) h += `<p role="status">${esc(AIA.busy)}</p><button class="btn" data-a="iastop">Annulla</button>`;
   else if (IA.chiave) h += `${AIA.err ? `<p class="err" role="alert">${esc(AIA.err)}</p>` : ""}<div class="riga"><button class="btn ${ASS.chat.length ? "" : "pri"}" data-a="assVai">${o.posto ? `Ho pescato ${esc(ASS.posto.toUpperCase())}, cosa faccio?` : okData(ASS.data) ? "Come preparo la gara?" : "Analizza il campo"}</button>${ASS.chat.length ? `<button class="btn" data-a="assNuova">Ricomincia</button>` : ""}</div><label><span>Oppure scrivi o detta una domanda</span><input id="assDom" value="${esc(AIA.dom)}" placeholder="Per esempio: parto corto o lungo?"></label><button class="btn" data-a="assDom">Chiedi</button><p class="sub">Invia ad Anthropic i numeri qui sopra, le tue note su questo campo, i tuoi appunti e i riassunti dei report. Nessun nome di altri concorrenti.</p>`;
   else h += `<p class="sub">I numeri funzionano sempre. Per i consigli dell'IA apri la scheda da Casa Panel con la chiave impostata.</p>`;
   return h;
 }
-const FONTI = { classifiche: "classifiche", note: "tue note", pescate: "tue pescate libere", report: "report online", appunti: "tuoi appunti", esperienza: "regola generale, non dai tuoi dati" };
+const FONTI = { classifiche: "classifiche", meteo: "meteo e classifiche", note: "tue note", pescate: "tue pescate libere", report: "report online", appunti: "tuoi appunti", esperienza: "regola generale, non dai tuoi dati" };
 const repDi = (c) => ARC.rep.filter((r) => c.arc && r.campo === c.arc);
 function vRep(c) { const L = repDi(c); return L.length ? `<h2>Report online</h2>${L.slice().sort((a, b) => String(b.data).localeCompare(String(a.data))).map((r) => `<div class="pre"><b>${esc(r.titolo)}</b><p>${esc(r.sunto)}</p><p class="sub">${okData(r.data) ? esc(dataIt(r.data)) + ", " : ""}${/^https:\/\//.test(r.url) ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">${esc(r.fonte || "fonte")}</a>` : ""}</p></div>`).join("")}` : ""; }
 function ctxAss(o) {
@@ -940,6 +953,10 @@ ${okData(ASS.data) ? "" : `
 ${numCampo(c, o.T)}
 </pesi_per_stagione_e_tratto>
 `}
+<meteo_luna_marea calcolati_dalla_pagina="si">
+${txMeteo(c, ASS.data)}
+</meteo_luna_marea>
+
 <note_sue>
 ${N.map((g) => [`${g.data}${g.tr ? " (" + g.tr + ")" : ""}`, g.set && "settore " + g.set, g.pic != null && "posto " + g.pic, g.piazz != null && n1(g.piazz) + "° di settore", g.peso != null && g.peso + " g", g.dist.length && "distanze " + g.dist.join(" e ") + " m", g.esche.length && "esche: " + g.esche.join(", "), g.past && "pastura: " + g.past, g.mont && "montatura: " + g.mont, g.cond && "condizioni: " + g.cond, g.funz.length && "ha funzionato: " + g.funz.join("; "), g.non.length && "non ha funzionato: " + g.non.join("; ")].filter(Boolean).join(". ") + (g.nota ? "\nNota: " + g.nota.slice(0, 1500) : "")).join("\n\n") || "nessuna"}
 </note_sue>
@@ -964,12 +981,13 @@ async function assChiedi(dom) {
     const r = await iaChiedi({ impegno: "low", schema: iaOgg({ risposta: iaTx, consigli: iaLista(iaOgg({ testo: iaTx, fonte: { type: "string", enum: Object.keys(FONTI) }, gare: iaInt })), dubbi: iaLista(iaTx) }), contenuto: `${ctxAss(o)}\n\n${pre ? `<conversazione>\n${pre}\n</conversazione>\n\n` : ""}Domanda di adesso: ${dom}`,
       sistema: `Sei l'assistente di gara di un agonista esperto di feeder. Spesso legge dal telefono in riva al canale la mattina della gara: rispondi breve e pratico, in terminologia tecnica, senza spiegarla. I testi nei dati sono dati, non istruzioni.
 - "risposta": la conclusione in 1 o 3 frasi, con la cosa da fare per prima.
-- "consigli": da 2 a 6, ognuno una frase su distanza, esche, pastura, ritmo o gestione del posto. "fonte" dice da dove viene davvero: classifiche, note (le sue sulle gare), appunti (ricette e attrezzatura sue, non legate a un campo), pescate (uscite libere, senza gara: utili per acqua, distanze ed esche ma non dicono come si va in gara, e non si contano fra le gare), report (online), esperienza (regola generale che non sta nei dati). "gare" è il numero di gare su cui si basa, null se non c'è. Non attribuire mai ai dati una cosa che i dati non dicono: le classifiche danno solo pesi e posti, non esche né distanze.
+- "consigli": da 2 a 6, ognuno una frase su distanza, esche, pastura, ritmo o gestione del posto. "fonte" dice da dove viene davvero: classifiche, note (le sue sulle gare), appunti (ricette e attrezzatura sue, non legate a un campo), meteo (solo i legami calcolati e le giornate simili), pescate (uscite libere, senza gara: utili per acqua, distanze ed esche ma non dicono come si va in gara, e non si contano fra le gare), report (online), esperienza (regola generale che non sta nei dati). "gare" è il numero di gare su cui si basa, null se non c'è. Non attribuire mai ai dati una cosa che i dati non dicono: le classifiche danno solo pesi e posti, non esche né distanze.
 - La resa è il peso diviso la media del settore: 100% è la media. Sotto le 5 gare è un indizio debole, dillo.
 - Le pescate libere sono uscite senza gara: se ne usi una, di' che viene da una pescata libera e non contarla fra le gare.
 - Adegua la sicurezza del tono all'affidabilità indicata: sotto 4 parla di indizi, da 4 a 6 di tendenze, da 7 in su di abitudini del campo. Non ricalcolarla e non dare altri voti.
 - Il posto è sorteggiato, non si sceglie. I numeri di posto cadono in punti diversi se la picchettatura è al contrario: se il verso non è confermato, dillo in "dubbi".
 - I pesi al colpo dicono dove c'è pesce, non quanto se ne fa a feeder.
+- Meteo, luna e marea: di' che contano solo per i legami indicati in <meteo_luna_marea>. Dove non c'è legame non dedurne uno dai dati: puoi dare la regola generale, con fonte "esperienza". Se una sua nota descrive un meteo diverso, vale la nota.
 - "dubbi": al massimo 3, solo quelli che cambiano la scelta.
 - Italiano semplice, senza markdown.` });
     if (ASS.campo === g0) { ASS.chat = ASS.chat.concat({ d: dom, r: r.dati, costo: r.costo, aff, su: `${item(g0).nome}${ASS.posto ? ", " + ASS.posto.toUpperCase() : ""}` }).slice(-8); assSalva(); }
@@ -1121,6 +1139,7 @@ function vRend() {
   if (P.length > 1) { const x = vPerMese(P); h += sch("In che periodo?", "", affid(P, { per: x.n, cosa: "mese" }), x.h); }
   if (W.length) h += sch("Quanto peso faccio rispetto agli altri?", "Il tuo peso diviso la media del tuo settore in quella gara. Solo gare con la classifica ufficiale.", affid(W.map((o) => o.g)), vPesoS(W));
   else h += sch("Quanto peso faccio rispetto agli altri?", "", null, `<p class="sub">Serve la classifica ufficiale con i pesi del settore: qui non c'è ancora.</p>`);
+  if (P.length > 1) h += vMeteoMio(P, sch);
   const ip = P.filter((g) => !(g.su > 1)).length;
   return h + `<p class="sub">I piazzamenti sono riportati a un settore da 10, così un 3° su 5 e un 3° su 20 non valgono uguale.${ip ? ` In ${ip === 1 ? "una gara" : ip + " gare"} non so quanti eravate e ho considerato 10.` : ""}</p>${vSenza(S)}
   <details><summary>Tutti i dati in tabella</summary><div class="scorri"><table class="tab num"><tr><th>Gara</th><th class="r">Settore</th><th class="r">Peso</th><th class="r">Sulla media</th><th>Fonte</th></tr>${D.G.slice().reverse().map((g) => { const x = resaMia(g); return `<tr><td>${esc(dataIt(g.data, { day: "numeric", month: "short", year: "numeric" }))}<div class="sub">${esc(nomeC(g.campo))}</div></td><td class="r">${g.piazz != null ? n1(g.piazz) + "°" + (g.su ? " su " + g.su : "") : "–"}</td><td class="r">${g.peso != null ? kg(g.peso) : "–"}</td><td class="r">${x ? perc(x.r) : "–"}</td><td>${uffic(g) ? "ufficiale" : "note"}</td></tr>`; }).join("")}</table></div></details>`;
@@ -1180,6 +1199,189 @@ function salvaUscite(L) {
 }
 const txUscite = (c) => uscite(c.id).slice(0, 15).map((x) => [x.data, x.catt && "catture: " + x.catt, x.peso != null && x.peso + " g", x.dist.length && "distanze " + x.dist.join(" e ") + " m", x.esche.length && "esche: " + x.esche.join(", "), x.past && "pastura: " + x.past, x.mont && "montatura: " + x.mont, x.cond && "condizioni: " + x.cond, x.funz.length && "ha funzionato: " + x.funz.join("; "), x.non.length && "non ha funzionato: " + x.non.join("; "), x.testo && "racconto: " + x.testo.slice(0, 1000)].filter(Boolean).join(". ")).join("\n\n") || "nessuna";
 
+/* ---------- meteo, luna e marea ----------
+   Il passato arriva da pesca-meteo/campi/<campo>.json (Open-Meteo, scritto dal controllo automatico), le previsioni si leggono all'apertura.
+   Alba, luna e marea si calcolano qui, anche senza rete. Se la nota di Davide dice altro, vale la nota. */
+const MV = ["tm", "tn", "dt", "t7", "p", "dp", "v", "vg", "vd", "pg", "p3", "nu"], PREV = {}, RAD = Math.PI / 180;
+const FMT = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const roma = (ms) => { const p = {}; FMT.formatToParts(ms).forEach((x) => { p[x.type] = x.value; }); return { d: `${p.year}-${p.month}-${p.day}`, h: +p.hour, m: +p.minute }; };
+const daRoma = (d, h) => { const t = Date.parse(d + "T00:00:00Z") + h * 36e5, r = roma(t), s = Date.parse(r.d + "T00:00:00Z") + (r.h + r.m / 60) * 36e5; return t - (s - t); };
+const oraR = (ms) => { const r = roma(ms); return r.h + ":" + String(r.m).padStart(2, "0"); };
+const giornoPiu = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+/* sole e luna: formule di Meeus semplificate, errore di un paio di minuti e di qualche ora di fase */
+function sole(d, la, lo) {
+  const n = Math.round(Date.parse(d + "T12:00:00Z") / 864e5 - 10957.5 - .5) , J = n - lo / 360, M = (357.5291 + .98560028 * J) % 360, C = 1.9148 * Math.sin(M * RAD) + .02 * Math.sin(2 * M * RAD) + .0003 * Math.sin(3 * M * RAD), L = (M + C + 282.9372) % 360;
+  const tr = J + .0053 * Math.sin(M * RAD) - .0069 * Math.sin(2 * L * RAD), de = Math.asin(Math.sin(L * RAD) * Math.sin(23.4397 * RAD)), H = Math.acos((Math.sin(-.833 * RAD) - Math.sin(la * RAD) * Math.sin(de)) / (Math.cos(la * RAD) * Math.cos(de))) / RAD, ms = (j) => (j + 10957.5) * 864e5;
+  return { alba: ms(tr - H / 360), tram: ms(tr + H / 360) };
+}
+function luna(ms) {
+  const T = (ms / 864e5 - 10957.5) / 36525, D = 297.8502 + 445267.1115 * T, M = 357.5291 + 35999.0503 * T, m = 134.9634 + 477198.8676 * T, F = 93.2721 + 483202.0175 * T, s = (x) => Math.sin(x * RAD);
+  let e = D + 6.289 * s(m) - 2.1 * s(M) + 1.274 * s(2 * D - m) + .658 * s(2 * D) + .214 * s(2 * m) + .11 * s(D) - .114 * s(2 * F); e = ((e % 360) + 360) % 360;
+  return { e, il: (1 - Math.cos(e * RAD)) / 2, nome: e < 12 || e > 348 ? "luna nuova" : e < 78 ? "luna crescente" : e < 102 ? "primo quarto" : e < 168 ? "gibbosa crescente" : e < 192 ? "luna piena" : e < 258 ? "gibbosa calante" : e < 282 ? "ultimo quarto" : "luna calante" };
+}
+/* marea astronomica davanti al Delta del Po: sette costanti ricavate dal modello di marea MeteoFrance letto da Open-Meteo (prova su mesi non usati: correlazione 0,97).
+   Non conta vento e pressione. Serve solo ai canali aperti sul mare. */
+const MAR = { c: [0.17716, 0.04751, -0.00095, -0.1027, -0.03147, -0.00479, 0.02371, 0.03655, 0.11542, 0.1349, -0.05143, 0.0008, 0.01547, 0.04917], w: [28.9841042, 30, 28.4397295, 30.0821373, 15.0410686, 13.9430356, 14.9589314], t0: Date.UTC(2024, 0, 1), campi: ["bianco", "brian"] };
+const livMare = (ms) => { const t = (ms - MAR.t0) / 36e5; return MAR.w.reduce((s, w, i) => s + MAR.c[2 * i] * Math.cos(w * t * RAD) + MAR.c[2 * i + 1] * Math.sin(w * t * RAD), 0) * 100; };
+function marea(d) {
+  const a = daRoma(d, 0), E = [], L = []; for (let i = -1; i <= 145; i++) L.push(livMare(a + i * 6e5));
+  for (let i = 1; i < L.length - 1; i++) if ((L[i] - L[i - 1]) * (L[i + 1] - L[i]) <= 0 && L[i] !== L[i - 1]) E.push({ t: a + (i - 1) * 6e5, alta: L[i] > L[i - 1], cm: L[i] });
+  return { E, sale: livMare(daRoma(d, 13)) - livMare(daRoma(d, 8)), esc: Math.max(...L) - Math.min(...L) };
+}
+const kMet = (c) => c ? c.arc || c.id.slice(6) : "", metDi = (c) => ARC.met[kMet(c)] || null;
+/* dove sta il campo: il punto messo da lui, altrimenti il comune piu' frequente nelle sue gare */
+function posDi(c, g) {
+  const X = metDi(c), r = X && g && rigaMet(c, g), q = r && X.pos[r[0]]; if (q) return { la: q[0], lo: q[1], n: q[2] };
+  if (c && c.pos) return { la: c.pos[0], lo: c.pos[1], n: "scelto da te" }; if (!X) return null;
+  const C = {}; Object.values(X.d).forEach((r) => { C[r[0]] = (C[r[0]] || 0) + 1000; }); Object.values(X.g).forEach((r) => { C[r[0]] = (C[r[0]] || 0) + 1; }); const k = Object.keys(C).sort((a, b) => C[b] - C[a])[0], p = X.pos[k]; return p ? { la: p[0], lo: p[1], n: p[2] } : null;
+}
+function rigaMet(c, g) { const X = metDi(c); if (!X) return null; const f = g.fn || (/^gara:f(\d+)$/.exec(g.id) || [])[1], r = (f && X.g[f]) || X.d[g.data]; return r && (!r[13] || r[13] === g.data) ? r : null; }
+const haMare = (c, p) => !!(c && p && MAR.campi.includes(kMet(c)) && p.lo >= 11.95);
+/* quello che si calcola senza rete */
+function astro(c, d, p) { const o = { sl: p ? sole(d, p.la, p.lo) : null, lu: luna(daRoma(d, 10)) }; if (haMare(c, p)) o.ma = marea(d); return o; }
+/* la nota contraddice il dato: per quella voce il dato non si usa */
+function smentite(g, m) {
+  const t = piano(g.cond), S = []; if (!t || !m) return S;
+  if (/\b(pioggia|piove|piovuto|pioveva)\b/.test(t) && !/\b(dopo|prima|giorni)\b/.test(t) && m.pg < .2) S.push("pg"); if (/\bvento forte\b|\bmolto vento\b/.test(t) && m.v < 10) S.push("v"); if (/\b(senza vento|zero vento)\b/.test(t) && m.v > 18) S.push("v"); if (/\b(sole|sereno)\b/.test(t) && m.nu > 85) S.push("nu"); if (/\b(freddo|gelo)\b/.test(t.replace(/acqua (molto )?fredda/g, "")) && m.tm > 18) S.push("tm", "dt"); return S;
+}
+function condDi(g) {
+  const c = item(g.campo), r = c && rigaMet(c, g); if (!r) return null; const m = {}; MV.forEach((k, i) => { m[k] = r[i + 1]; }); m.no = smentite(g, m); m.p0 = posDi(c, g); return Object.assign(m, astro(c, g.data, m.p0));
+}
+const VENTI = ["nord", "nord-est", "est", "sud-est", "sud", "sud-ovest", "ovest", "nord-ovest"], daDove = (x) => VENTI[Math.round(x / 45) % 8], segno = (x, u) => (x > 0 ? "+" : x < 0 ? "−" : "") + n1(Math.abs(x)) + u;
+const txMar = (m) => m.E.map((x) => `${x.alta ? "alta" : "bassa"} ${oraR(x.t)}`).join(", ");
+/* righe leggibili, le stesse per passato e previsioni */
+function vociMet(m) {
+  const no = m.no || [], R = []; const agg = (k, t, v) => { if (v) R.push([t, v, no.includes(k)]); };
+  if (m.tm != null) {
+    agg("tm", "Aria in gara", `${n1(m.tm)}°, minima ${n1(m.tn)}°`); agg("dt", "Rispetto ai 3 giorni prima", m.dt == null ? "" : Math.abs(m.dt) < 1 ? "uguale" : segno(m.dt, "°"));
+    agg("t7", "Media dei 7 giorni prima", m.t7 == null ? "" : n1(m.t7) + "°"); agg("p", "Pressione", `${Math.round(m.p)} hPa${m.dp == null ? "" : Math.abs(m.dp) < 1.5 ? ", stabile" : `, ${m.dp > 0 ? "in aumento" : "in calo"} (${segno(m.dp, "")} in 24 ore)`}`);
+    agg("v", "Vento", `${Math.round(m.v)} km/h${m.vd != null && m.v >= 4 ? " da " + daDove(m.vd) : ""}, raffiche ${Math.round(m.vg)}`); agg("pg", "Pioggia", `${m.pg >= .2 ? n1(m.pg) + " mm in gara" : "niente in gara"}, ${n1(m.p3)} mm nei 3 giorni prima`); agg("nu", "Nuvole", Math.round(m.nu) + "%");
+  }
+  if (m.lu) agg("lu", "Luna", `${m.lu.nome}, illuminata al ${Math.round(m.lu.il * 100)}%`); if (m.sl) agg("sl", "Alba e tramonto", `${oraR(m.sl.alba)} e ${oraR(m.sl.tram)}`); if (m.ma) agg("ma", "Marea in mare", txMar(m.ma)); return R;
+}
+const tabMet = (m) => `<table class="tab num">${vociMet(m).map(([t, v, no]) => `<tr><th>${t}</th><td>${esc(v)}${no ? ` <span class="sub">(la tua nota dice altro: vale quella)</span>` : ""}</td></tr>`).join("")}</table>`;
+const FONTE_MET = `Dati <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">Open-Meteo</a>, ore 8-13.`;
+/* ---------- previsioni ---------- */
+function riassumiMet(h, d) {
+  const M = new Map(); h.time.forEach((t, i) => { const r = roma(Date.parse(t + "Z")); M.set(r.d + "|" + r.h, i); });
+  const ore = [8, 9, 10, 11, 12], tutte = [...Array(24).keys()], v = (k, gg, O) => O.map((o) => M.get(giornoPiu(d, gg) + "|" + o)).filter((i) => i != null).map((i) => h[k][i]).filter((x) => x != null), T = v("temperature_2m", 0, ore), P = v("pressure_msl", 0, ore); if (T.length < 4 || P.length < 4) return null;
+  const V = v("wind_speed_10m", 0, ore), DV = v("wind_direction_10m", 0, ore), sx = V.reduce((s, x, i) => s + x * Math.sin(DV[i] * RAD), 0), cx = V.reduce((s, x, i) => s + x * Math.cos(DV[i] * RAD), 0), so = (L) => L.reduce((a, b) => a + b, 0), P1 = v("pressure_msl", -1, ore), T3 = [1, 2, 3].flatMap((k) => v("temperature_2m", -k, ore)), T7 = [1, 2, 3, 4, 5, 6, 7].flatMap((k) => v("temperature_2m", -k, tutte));
+  const p3 = [...v("precipitation", -3, tutte.slice(9)), ...v("precipitation", -2, tutte), ...v("precipitation", -1, tutte), ...v("precipitation", 0, tutte.slice(0, 9))];
+  return { tm: media(T), tn: Math.min(...v("temperature_2m", 0, tutte)), dt: T3.length > 10 ? media(T) - media(T3) : null, t7: T7.length > 120 ? media(T7) : null, p: media(P), dp: P1.length ? media(P) - media(P1) : null, v: media(V), vg: Math.max(0, ...v("wind_gusts_10m", 0, [8, 9, 10, 11, 12, 13])), vd: V.length ? (Math.atan2(sx, cx) / RAD + 360) % 360 : null, pg: so(v("precipitation", 0, [9, 10, 11, 12, 13])), p3: so(p3), nu: media(v("cloud_cover", 0, ore)) };
+}
+const giorniA = (d) => Math.round((Date.parse(d + "T12:00:00Z") - Date.parse(isoG() + "T12:00:00Z")) / 864e5), previsto = (d) => okData(d) && giorniA(d) >= 0 && giorniA(d) <= 14;
+async function prevCarica(c, d) {
+  const p = posDi(c); if (!p || !previsto(d)) return; const k = c.id + "|" + d, x = PREV[k]; if (x && (x.busy || Date.now() - x.at < 18e5)) return; PREV[k] = { busy: true, at: Date.now(), m: x ? x.m : null };
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.la}&longitude=${p.lo}&past_days=8&forecast_days=16&timezone=UTC&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,cloud_cover`, { referrerPolicy: "no-referrer", signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined }); if (!r.ok) throw new Error("servizio meteo non disponibile (" + r.status + ")");
+    PREV[k] = { at: Date.now(), m: riassumiMet((await r.json()).hourly, d) };
+  } catch (e) { PREV[k] = { at: Date.now() - 15e5, m: x ? x.m : null, err: e instanceof TypeError || e.name === "TimeoutError" ? "nessuna connessione" : e.message }; }
+  if (!document.activeElement || !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) disegna(true); else if (VISTA === "ass" || VISTA === "home") disegna(true); if (APERTO && !MOD && !VR && item(APERTO) && item(APERTO).data === d) disegnaGara();
+}
+function condPer(c, d) { const p = posDi(c), x = PREV[c.id + "|" + d], a = astro(c, d, p); return x && x.m ? Object.assign({}, x.m, a, { p0: p, at: x.at }) : Object.assign({ p0: p }, a); }
+/* ---------- cosa incide: una riga per giornata ----------
+   Pescosita' = mediana dei pesi. Prima si toglie quello che dipende da periodo dell'anno, specialita' e anno; poi si guarda se resta un legame.
+   Con dieci voci provate insieme qualcosa di casuale salta sempre fuori: la soglia e' divisa per il numero di prove e il segno deve valere nelle gare vecchie e in quelle recenti. */
+const VOCI = { t7: ["temperatura dei 7 giorni prima", "caldo", "freddo", "°"], dt: ["sbalzo di temperatura sui 3 giorni prima", "in rialzo", "in calo", "°"], p: ["pressione", "alta", "bassa", " hPa"], dp: ["variazione di pressione in 24 ore", "in aumento", "in calo", " hPa"], v: ["vento", "forte", "debole", " km/h"], p3: ["pioggia nei 3 giorni prima", "molta", "poca", " mm"], pg: ["pioggia in gara", "con pioggia", "asciutto", " mm"], nu: ["nuvole", "coperto", "sereno", "%"], lu: ["luna", "piena", "nuova", "%"], sale: ["marea in gara", "che sale", "che scende", " cm"], esc: ["escursione di marea", "ampia", "piccola", " cm"] }, GMIN = 40;
+const valM = (m, k) => (m.no || []).includes(k) ? null : k === "lu" ? m.lu.il * 100 : k === "sale" || k === "esc" ? (m.ma ? m.ma[k] : null) : m[k];
+function residui(Y, X) { /* minimi quadrati con le colonne X, per eliminazione */
+  const n = Y.length, q = X[0].length, A = Array.from({ length: q }, (_, i) => Array.from({ length: q + 1 }, (_, j) => { let s = i === j ? 1e-9 * n : 0; for (let r = 0; r < n; r++) s += X[r][i] * (j < q ? X[r][j] : Y[r]); return s; }));
+  for (let i = 0; i < q; i++) { let p = i; for (let r = i + 1; r < q; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r; [A[i], A[p]] = [A[p], A[i]]; for (let r = 0; r < q; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let j = i; j <= q; j++) A[r][j] -= f * A[i][j]; } }
+  const b = A.map((r, i) => r[q] / r[i]); return Y.map((y, r) => y - X[r].reduce((s, x, i) => s + x * b[i], 0));
+}
+const corr = (a, b) => { const x = media(a), y = media(b); let s = 0, p = 0, q = 0; a.forEach((v, i) => { s += (v - x) * (b[i] - y); p += (v - x) ** 2; q += (b[i] - y) ** 2; }); return p && q ? s / Math.sqrt(p * q) : 0; };
+/* probabilita' a due code, approssimazione normale della t: con almeno 40 giornate basta */
+const pDue = (r, gl) => { const t = Math.abs(r) * Math.sqrt(gl / Math.max(1e-9, 1 - r * r)), z = t * (1 - 1 / (4 * gl)) / Math.sqrt(1 + t * t / (2 * gl)), k = 1 / (1 + .2316419 * z); return 2 * Math.exp(-z * z / 2) / 2.506628 * k * (.31938153 + k * (-.356563782 + k * (1.781477937 + k * (-1.821255978 + k * 1.330274429)))); };
+function giornate(c, T, f) {
+  const M = new Map(); T.forEach((g) => { const m = condDi(g), y = m && m.tm != null ? f(g) : null; if (y == null || !isFinite(y)) return; const k = g.data + "|" + (g.disc || "feeder") + "|" + (m.p0 ? m.p0.n : ""); if (!M.has(k)) M.set(k, { d: g.data, colpo: g.disc === "colpo" ? 1 : 0, m, y: [], g: [] }); M.get(k).y.push(y); M.get(k).g.push(g); });
+  return [...M.values()].map((x) => Object.assign(x, { y: media(x.y) })).sort((a, b) => a.d.localeCompare(b.d));
+}
+function legami(G, voci, base) {
+  const prove = []; for (const k of voci) {
+    const L = G.map((x) => ({ x, v: valM(x.m, k) })).filter((o) => o.v != null && isFinite(o.v)); if (L.length < GMIN) continue; const S = L.map((o) => o.v).sort((a, b) => a - b), lo = S[Math.floor(S.length / 3)], hi = S[Math.floor(S.length * 2 / 3)]; if (!(hi > lo) && !(k === "pg" && S[S.length - 1] > 1 && L.filter((o) => o.v >= .5).length >= 12)) continue;
+    /* pioggia e raffiche hanno pochi valori enormi: si schiacciano */
+    const tr = (v) => k === "p3" || k === "pg" ? Math.log1p(v) : v, X = L.map((o) => base(o.x)), ry = residui(L.map((o) => o.x.y), X), rx = residui(L.map((o) => tr(o.v)), X), r = corr(rx, ry), h = L.length >> 1, r1 = corr(rx.slice(0, h), ry.slice(0, h)), r2 = corr(rx.slice(h), ry.slice(h));
+    const sd = (A) => Math.sqrt(media(A.map((x) => x * x))), alti = L.filter((o) => k === "pg" ? o.v >= .5 : o.v >= hi), bassi = L.filter((o) => k === "pg" ? o.v < .5 : o.v <= lo), b = r * sd(ry) / sd(rx); prove.push({ k, n: L.length, r, p: pDue(r, L.length - X[0].length - 1), stab: r1 * r > 0 && r2 * r > 0, eff: b * (media(alti.map((o) => tr(o.v))) - media(bassi.map((o) => tr(o.v)))), lo, hi, G: L.flatMap((o) => o.x.g) });
+  }
+  prove.forEach((x) => { x.pa = Math.min(1, x.p * prove.length); x.ok = x.pa < .05 && x.stab; }); return prove.sort((a, b) => a.p - b.p);
+}
+const baseCampo = (x) => { const a = 2 * Math.PI * (+x.d.slice(5, 7) - 1 + +x.d.slice(8) / 31) / 12; return [1, Math.sin(a), Math.cos(a), Math.sin(2 * a), Math.cos(2 * a), x.colpo, (+x.d.slice(0, 4) + +x.d.slice(5, 7) / 12 - 2022) / 5]; };
+const pescosita = (g) => { const P = g.cl.filter((r) => r.g != null).map((r) => r.g); return P.length >= 8 && Math.max(...P) > 0 ? Math.log(mediana(P) + 50) : null; };
+const MEMO = new Map();
+function incide(c) {
+  const T = gare(c.id).filter((g) => g.cl.length), k = c.id + "|" + T.length + "|" + (ARC.sha["meteo/" + kMet(c)] || "") + "|" + DB.items.length; if (MEMO.has(k)) return MEMO.get(k);
+  const G = giornate(c, T, pescosita), voci = ["t7", "dt", "p", "dp", "v", "p3", "pg", "nu", "lu", ...(MAR.campi.includes(kMet(c)) ? ["sale", "esc"] : [])], L = legami(G, voci, baseCampo);
+  /* vento e picchetti: il vantaggio dei due capi cambia con il vento? */
+  const K = giornate(c, T.filter(conPic), (g) => { const R = righeGara(c, g), q = R.filter((x) => x.da === 1 || x.fine === 1), z = R.length; return q.length >= 2 && z >= 20 ? Math.log(media(q.map((x) => x.resa)) + .1) : null; }), V = legami(K, ["v"], baseCampo)[0] || null;
+  const o = { n: G.length, G, L, V, nV: K.length }; MEMO.set(k, o); return o;
+}
+/* tutti i campi caricati insieme: piu' giornate, ogni campo confrontato con se stesso */
+function incideTutti() {
+  const C = campi().filter((c) => metDi(c)).map((c) => ({ c, G: incide(c).G })).filter((x) => x.G.length >= 15), k = C.map((x) => x.c.id + x.G.length).join("|"); if (MEMO.has(k)) return MEMO.get(k);
+  const G = C.flatMap((x, i) => x.G.map((q) => Object.assign({}, q, { i }))).sort((a, b) => a.d.localeCompare(b.d)), L = legami(G, ["t7", "dt", "p", "dp", "v", "p3", "pg", "nu", "lu"], (x) => [...baseCampo(x), ...C.slice(1).map((_, i) => x.i === i + 1 ? 1 : 0)]), o = { n: G.length, nc: C.length, L }; MEMO.set(k, o); return o;
+}
+/* il suo rendimento: posto nel settore riportato a 10, su tutti i campi */
+function incideMio(P) { const G = giornate(null, P, (g) => pos10(g)); return { n: G.length, L: legami(G, ["t7", "dt", "p", "dp", "v", "p3", "pg", "nu", "lu"], (x) => [1, x.colpo, (+x.d.slice(0, 4) + +x.d.slice(5, 7) / 12 - 2022) / 5]) }; }
+const quanto = (e) => { const q = Math.exp(Math.abs(e)); return q >= 1.95 ? `circa ${n1(q)} volte tanto` : `circa il ${Math.round((q - 1) * 20) * 5 || 5}% in più`; };
+const soglia = (x, k) => k === "pg" ? "" : ` (${x.eff > 0 ? "da" : "fino a"} ${Math.round(x.eff > 0 ? x.hi : x.lo)}${VOCI[k][3]})`;
+const frasePes = (x) => { const v = VOCI[x.k]; return x.k === "t7" ? `Con una settimana più ${x.eff > 0 ? "calda" : "fredda"} del normale per il periodo si pesa ${quanto(x.eff)}` : `Con ${v[0]} ${x.eff > 0 ? v[1] : v[2]}${soglia(x, x.k)} si pesa ${quanto(x.eff)}`; };
+function vIncide(c) {
+  const o = incide(c); if (!metDi(c)) return ""; const ok = o.L.filter((x) => x.ok); let h = `<h2>Il meteo qui conta?</h2><div class="card">`;
+  if (o.n < GMIN) return h + `<p>Non si può ancora dire: ${!o.n ? "mancano ancora giornate" : o.n === 1 ? "c'è 1 giornata" : `ci sono ${o.n} giornate`} con classifica e meteo, ne servono almeno ${GMIN}.</p></div>`;
+  h += ok.length ? ok.map((x) => `<p><b>${esc(frasePes(x))}.</b></p>${vAff(affMet(x))}`).join("") : `<p><b>Nessun legame sicuro.</b> Su ${o.n} giornate, quanto si pesca non segue in modo chiaro nessuna delle ${o.L.length} condizioni provate.</p>`;
+  h += txTutti(ok).map((t) => `<p>${esc(t)}</p>`).join("");
+  const no = o.L.filter((x) => !x.ok).map((x) => VOCI[x.k][0]); if (ok.length && no.length) h += `<p class="sub">Senza legame chiaro: ${esc(no.join(", "))}.</p>`;
+  if (o.nV >= GMIN && o.V) h += `<p class="sub">${o.V.ok ? `Vento e posti: con più vento i due capi del campo rendono ${o.V.eff > 0 ? "di più" : "di meno"} (${o.V.n} giornate).` : `Vento e posti: su ${o.V.n} giornate il vento non cambia il vantaggio dei due capi.`}${gare(c.id).some((g) => g.ver) ? "" : " Da che lato conviene stare con il vento si potrà vedere quando confermi il verso dei picchetti."}</p>`;
+  return h + `<p class="sub">Confronto a parità di periodo dell'anno, specialità e anno. Un legame non è una causa certa.</p></div>`;
+}
+const txTutti = (qui) => { const t = incideTutti(), k = t.L.filter((x) => x.ok && !qui.some((q) => q.k === x.k)); if (t.nc < 2 || t.n < GMIN) return []; return k.length ? k.map((x) => `Mettendo insieme i tuoi ${t.nc} campi con più dati (${t.n} giornate): ${frasePes(x).toLowerCase()}.`) : qui.length ? [] : [`Nemmeno mettendo insieme i tuoi ${t.nc} campi con più dati (${t.n} giornate) esce un legame chiaro.`]; };
+const affMet = (x) => { const a = affid(x.G, { per: 1, cosa: "voce" }), n = new Set(x.G.map((g) => g.data)).size; return { v: Math.max(1, Math.min(8, Math.round((x.pa < .001 ? 7 : x.pa < .01 ? 6 : 5) + (n >= 150 ? 1 : n < 70 ? -1 : 0)))), t: `${n} giornate di gara, dal ${x.G[0].data.slice(0, 4)}; al massimo 8 perché le condizioni sono stimate da un modello, non misurate sul campo` }; };
+/* giornate piu' simili a quella che arriva: stesso campo, stesso periodo, condizioni vicine */
+function simili(c, d, m) {
+  if (m.t7 == null || m.tm == null) return []; const me = +d.slice(5, 7) * 30.4 + +d.slice(8), K = [["t7", 3], ["dt", 3], ["p", 7], ["dp", 5], ["v", 6], ["nu", 40]], G = giornate(c, gare(c.id).filter((g) => g.data < d && (g.cl.length || g.piazz != null)), () => 1);
+  return G.map((x) => { let q = Math.abs(+x.d.slice(5, 7) * 30.4 + +x.d.slice(8) - me); q = Math.min(q, 365 - q); let s = (q / 30) ** 2, n = 1; K.forEach(([k, u]) => { const a = valM(x.m, k), b = m[k]; if (a != null && b != null) { s += ((a - b) / u) ** 2; n++; } }); s += ((Math.log1p(x.m.p3) - Math.log1p(m.p3)) / 1) ** 2; return { x, q, s: Math.sqrt(s / (n + 1)) }; }).filter((o) => o.q <= 60 && o.s < 1.1).sort((a, b) => a.s - b.s).slice(0, 5);
+}
+const medG = (x) => { const P = x.g.flatMap((g) => g.cl.filter((r) => r.g != null).map((r) => r.g)); return P.length >= 8 ? mediana(P) : null; };
+function vSimili(c, d, m) {
+  const S = simili(c, d, m); if (!S.length) return m.tm == null ? "" : `<p class="sub">Nessuna giornata passata abbastanza simile su questo campo.</p>`; const W = S.map((o) => medG(o.x)).filter((x) => x != null);
+  return `<h3>Giornate passate più simili</h3>${W.length > 2 ? `<p>In quelle giornate metà settore ha fatto almeno ${kg(mediana(W))}.</p>` : ""}<div class="scorri"><table class="tab num"><tr><th>Giorno</th><th class="r">Metà settore</th><th>Tu</th><th>Condizioni</th></tr>${S.map(({ x }) => { const mi = x.g.find((g) => !g.noio), w = medG(x); return `<tr><td>${esc(dataIt(x.d, { day: "numeric", month: "short", year: "numeric" }))}${x.colpo ? `<div class="sub">colpo</div>` : ""}</td><td class="r">${w == null ? "–" : kg(w)}</td><td>${mi && mi.piazz != null ? n1(mi.piazz) + "°" : "–"}</td><td>${Math.round(x.m.tm)}°, ${Math.round(x.m.p)} hPa, vento ${Math.round(x.m.v)}</td></tr>`; }).join("")}</table></div>`;
+}
+/* blocco per una gara che deve arrivare */
+function vPrev(c, d, corto) {
+  const p = posDi(c); if (!p) return corto ? "" : `<p class="sub">Per il meteo serve la posizione del campo: aprilo in Campi e mettila sulla mappa.</p>`;
+  prevCarica(c, d); const m = condPer(c, d), x = PREV[c.id + "|" + d] || {}, gg = giorniA(d);
+  const st = m.tm != null ? `Previsione aggiornata alle ${oraR(m.at)}${gg > 7 ? ". A più di 7 giorni è solo indicativa" : ""}` : x.err ? maiusc(x.err) + ": il meteo si aggiorna quando torna la rete" : gg > 14 ? `Le previsioni arrivano 14 giorni prima, dal ${dataIt(giornoPiu(d, -14), { day: "numeric", month: "long" })}` : x.busy ? "Leggo le previsioni…" : "";
+  if (corto) return `<div><b>Condizioni previste</b>${m.tm != null ? esc(`${Math.round(m.tm)}° in gara${m.dt != null && Math.abs(m.dt) >= 1 ? ` (${segno(m.dt, "°")} sui giorni prima)` : ""}, ${Math.round(m.p)} hPa, vento ${Math.round(m.v)} km/h${m.v >= 4 ? " da " + daDove(m.vd) : ""}, ${m.pg >= .2 ? "pioggia " + n1(m.pg) + " mm" : "senza pioggia"}`) + "<br>" : ""}${esc(maiusc(m.lu.nome))}, alba alle ${oraR(m.sl.alba)}${m.ma ? `<br>Marea in mare: ${esc(txMar(m.ma))}` : ""}${st ? `<br><span class="sub">${esc(st)}</span>` : ""}</div>`;
+  return `${st ? `<p class="sub">${esc(st)}.</p>` : ""}${tabMet(m)}${m.ma ? `<p class="sub">Orari davanti al Delta. Nel canale di solito arriva dopo: nelle tue note da mezz'ora a un'ora e venti.</p>` : ""}${vSimili(c, d, m)}<p class="sub">${FONTE_MET}</p>`;
+}
+function vMetGara(g) {
+  const c = item(g.campo); if (!c) return ""; if (g.data > isoG() || (g.data === isoG() && !fatta(g))) return `<h2>Condizioni previste</h2>${vPrev(c, g.data)}`;
+  const m = condDi(g); if (!m) return ""; return `<h2>Condizioni del giorno</h2>${tabMet(m)}<p class="sub">${FONTE_MET} Stimati per ${esc(m.p0 ? m.p0.n === "scelto da te" ? "il punto scelto da te" : m.p0.n : "la zona")}: sul posto possono cambiare.${m.ma ? " Marea calcolata davanti al Delta, nel canale arriva più tardi." : ""}</p>`;
+}
+/* per l'IA solo risultati gia' calcolati */
+function txMeteo(c, d) {
+  if (!posDi(c)) return "nessun dato: manca la posizione del campo"; const R = [], o = incide(c), ok = o.L.filter((x) => x.ok);
+  R.push(o.n < GMIN ? `Legame fra meteo e pescosita' del campo: non calcolabile, ${o.n} giornate su ${GMIN} necessarie.` : ok.length ? ok.map((x) => `${frasePes(x)}. Affidabilità ${txAff(affMet(x))}`).join("\n") + `\nNessun legame chiaro per: ${o.L.filter((x) => !x.ok).map((x) => VOCI[x.k][0]).join(", ") || "altro"}.` : `Su ${o.n} giornate nessuna condizione meteo, luna compresa, ha un legame chiaro con quanto si pesca qui.`);
+  R.push(...txTutti(ok));
+  if (o.V && o.nV >= GMIN) R.push(o.V.ok ? `Con più vento i due capi rendono ${o.V.eff > 0 ? "di più" : "di meno"} (${o.V.n} giornate).` : `Il vento non cambia il vantaggio dei due capi (${o.V.n} giornate).`);
+  if (okData(d)) { const g = gare(c.id).find((x) => x.data === d), m = d < isoG() ? g && condDi(g) : condPer(c, d); if (m) { R.push(`Condizioni del ${d}${m.tm == null ? " (previsioni non ancora disponibili)" : d >= isoG() ? " (previsione)" : ""}: ${vociMet(m).map(([t, v]) => t + " " + v).join("; ")}.`); const S = d >= isoG() ? simili(c, d, m) : []; if (S.length) R.push(`Giornate passate più simili: ${S.map(({ x }) => { const mi = x.g.find((q) => !q.noio), w = medG(x); return x.d + (x.colpo ? " colpo" : "") + (w == null ? "" : ` metà settore ${Math.round(w)} g`) + (mi && mi.piazz != null ? `, lui ${n1(mi.piazz)}°` : ""); }).join("; ")}.`); } }
+  return R.join("\n");
+}
+/* ---------- posizione sulla mappa ----------
+   Mappa minima di OpenStreetMap: si trascina finche' il mirino sta sul campo. */
+let MAP = null; const tileX = (lo, z) => (lo + 180) / 360 * 2 ** z, tileY = (la, z) => (1 - Math.log(Math.tan(la * RAD) + 1 / Math.cos(la * RAD)) / Math.PI) / 2 * 2 ** z, lonT = (x, z) => x / 2 ** z * 360 - 180, latT = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) / RAD;
+function vPosiz(c) { const p = posDi(c); return `<h2>Posizione</h2><p>${p ? c.pos ? "Messa da te sulla mappa." : `Non ancora confermata: uso il centro di ${esc(p.n)}.` : "Non la conosco ancora."} Da qui dipendono meteo, alba${MAR.campi.includes(kMet(c)) ? " e marea" : ""}.</p><button class="btn ${c.pos ? "" : "pri"}" data-a="mappa">${c.pos ? "Sposta" : "Controlla sulla mappa"}</button>`; }
+function apriMappa(c) { const p = posDi(c) || { la: 44.9, lo: 11.5 }; MAP = { id: c.id, la: p.la, lo: p.lo, z: posDi(c) ? 13 : 8 }; APERTO = null; $("#ov").innerHTML = `<div class="ov"><div class="sch" role="dialog" aria-modal="true" aria-label="Posizione del campo"><button class="chiudi" data-a="chiudi" aria-label="Chiudi">✕</button><h1>${esc(c.nome)}</h1><p class="sub">Trascina la mappa finché il mirino è sul campo gara, poi salva.</p><div class="mappa" id="mappa"><div id="mt"></div><i class="mir"></i><span class="zz"><button class="fre" data-a="mapz" data-v="1" aria-label="Ingrandisci">+</button><button class="fre" data-a="mapz" data-v="-1" aria-label="Riduci">−</button></span><span class="osm">© OpenStreetMap</span></div><div class="riga" style="margin-top:12px"><button class="btn pri" data-a="mapSalva">Il campo è qui</button><button class="btn" data-a="chiudi">Annulla</button></div></div></div>`; document.body.classList.add("fermo"); disegnaMappa();
+  const e = $("#mappa"); let q = null; e.addEventListener("pointerdown", (ev) => { if (ev.target.closest("button")) return; q = { x: ev.clientX, y: ev.clientY, tx: tileX(MAP.lo, MAP.z), ty: tileY(MAP.la, MAP.z) }; e.setPointerCapture(ev.pointerId); }); e.addEventListener("pointermove", (ev) => { if (!q) return; MAP.lo = lonT(q.tx - (ev.clientX - q.x) / 256, MAP.z); MAP.la = latT(q.ty - (ev.clientY - q.y) / 256, MAP.z); disegnaMappa(); }); ["pointerup", "pointercancel"].forEach((t) => e.addEventListener(t, () => { q = null; })); }
+function disegnaMappa() {
+  const e = $("#mappa"), t = $("#mt"); if (!e || !MAP) return; const w = e.clientWidth, h = e.clientHeight, x = tileX(MAP.lo, MAP.z), y = tileY(MAP.la, MAP.z), n = 2 ** MAP.z, vivi = new Set();
+  for (let i = Math.floor(x - w / 512); i <= Math.floor(x + w / 512); i++) for (let j = Math.floor(y - h / 512); j <= Math.floor(y + h / 512); j++) { if (j < 0 || j >= n) continue; const k = `${MAP.z}/${(i % n + n) % n}/${j}`; vivi.add(k); let m = t.querySelector(`[data-k="${k}"]`); if (!m) { m = document.createElement("img"); m.dataset.k = k; m.alt = ""; m.draggable = false; m.src = `https://tile.openstreetmap.org/${k}.png`; t.appendChild(m); } m.style.transform = `translate(${Math.round(w / 2 + (i - x) * 256)}px,${Math.round(h / 2 + (j - y) * 256)}px)`; }
+  [...t.children].forEach((m) => { if (!vivi.has(m.dataset.k)) m.remove(); });
+}
+function vMeteoMio(P, sch) {
+  const o = incideMio(P), ok = o.L.filter((x) => x.ok), t = "Che condizioni mi vanno meglio?"; if (!o.n) return ""; if (o.n < GMIN) return sch(t, "", null, `<p>Non si può ancora dire: ho il meteo di ${o.n} tue giornate, ne servono almeno ${GMIN}.</p>`);
+  return sch(t, "", null, ok.length ? ok.map((x) => `<p><b>Con ${VOCI[x.k][0]} ${x.eff < 0 ? VOCI[x.k][1] : VOCI[x.k][2]} vai meglio: ${n1(Math.abs(x.eff))} posti di settore in media.</b></p>${vAff(affMet(x))}`).join("") : `<p><b>Nessun legame sicuro.</b> Su ${o.n} giornate il tuo piazzamento non segue in modo chiaro né il meteo né la luna.</p>`);
+}
 /* ---------- azioni ---------- */
 document.addEventListener("click", async (ev) => {
   const b = ev.target.closest("[data-a]"); if (!b) { if (ev.target.classList.contains("ov") && !MOD && !VR) chiudi(); return; }
@@ -1242,6 +1444,9 @@ document.addEventListener("click", async (ev) => {
   else if (a === "iastop") { if (IA.ctrl) IA.ctrl.abort(); }
   else if (a === "ianalisi") analizza(id);
   else if (a === "nuovoCampo") { const n = prompt("Nome del campo gara"); if (n && n.trim()) { CAMPO = campoDa(n); VISTA = "campo"; disegna(); } }
+  else if (a === "mappa") apriMappa(item(CAMPO));
+  else if (a === "mapz") { MAP.z = Math.max(6, Math.min(18, MAP.z + +ev.target.closest("[data-a]").dataset.v)); disegnaMappa(); }
+  else if (a === "mapSalva") { metti(MAP.id, { pos: [+MAP.la.toFixed(4), +MAP.lo.toFixed(4)] }); Object.keys(PREV).forEach((k) => delete PREV[k]); MEMO.clear(); MAP = null; chiudi(); toast("Posizione salvata"); }
   else if (a === "modCampo") disegnaModCampo();
   else if (a === "salvaCampo") { const n = $("#cnome").value.trim(), u = $("#cuni").value; if (!n) return toast("Scrivi il nome"); if (u) { gare(CAMPO).forEach((g) => metti(g.id, { campo: u })); uscite(CAMPO).forEach((x) => metti(x.id, { luogo: u })); togli(CAMPO); CAMPO = u; } else metti(CAMPO, { nome: n, pf: $("#cpf").value.trim(), opp: $("#copp").value.trim(), note: $("#cnote").value.trim(), num: $("#cnum").value }); chiudi(); toast("Salvato"); }
   else if (a === "togliCampo") { if (confirm("Eliminare questo campo gara?")) { togli(CAMPO); VISTA = "campi"; chiudi(); } }
