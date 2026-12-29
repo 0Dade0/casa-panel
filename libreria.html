@@ -79,6 +79,11 @@ details.sta summary{padding:13px 14px;font-weight:600;cursor:pointer;display:fle
 .perche{color:var(--acc);font-size:12px;margin-top:3px}.nop{background:none;border:0;color:var(--sub);font-size:12px;padding:8px 0;min-height:36px}
 .rap{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px;margin-bottom:10px}.rap .su{display:flex;gap:12px;align-items:center;margin-bottom:10px}.rap .cop{width:46px;flex:none;border-radius:8px}.rap .cop .ph{font-size:8px;padding:2px}
 .giu{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.giu button{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 2px;font-size:12.5px;font-weight:600;min-height:44px}.giu button.on{background:var(--acc);color:#05202a;border-color:var(--acc)}
+.el-dub{border-color:var(--warn)}.alt{display:flex;gap:8px;overflow-x:auto;margin:0 0 10px;padding:2px}.alt button{flex:none;width:76px;background:none;border:2px solid transparent;border-radius:10px;padding:2px;text-align:left}.alt button.on{border-color:var(--acc)}.alt .cop{width:100%}.alt .small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fondo{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.fondo .btn{width:100%}
+.eroe{position:relative;border-radius:20px;overflow:hidden;min-height:300px;display:flex;align-items:flex-end;margin-top:8px;background:var(--card2) center 20%/cover;border:1px solid var(--line)}.eroe:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 15%,rgba(8,14,26,.94) 78%)}.eroe .in{position:relative;padding:16px;width:100%}.eroe h1{margin:0 0 2px;font-size:26px;line-height:1.15}@media(min-width:700px){.eroe{min-height:380px}.eroe .in{padding:24px}.eroe h1{font-size:34px}}
+.pv{position:absolute;left:6px;bottom:6px;display:flex;gap:4px;z-index:1}.pv img{position:static;width:24px;height:24px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.6)}.pv i{font:600 10px/1 inherit;font-style:normal;font-size:10px;background:rgba(8,14,26,.85);color:var(--mut);padding:5px 6px;border-radius:6px}.quando{color:var(--warn);font-size:12px;margin-top:3px;font-weight:600}
+.cal{max-width:420px;margin:0 auto;text-align:center}.cal .cop{width:min(56vw,230px);margin:0 auto 12px}.cal h1{font-size:22px;margin:0 0 2px;line-height:1.2}.cal .giu{grid-template-columns:1fr 1fr;margin:14px 0 8px}.cal .giu button{min-height:50px;font-size:14px}.cal .tre{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.cal .tre .btn{padding:12px 2px;font-size:13px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2a44;border:1px solid #36507d;padding:10px 16px;border-radius:12px;z-index:90;max-width:90vw;font-size:14px}
 .note{font-size:12px;color:var(--sub);margin-top:22px}.note a{color:var(--acc)}
 ol{padding-left:20px}ol li{margin:4px 0}a{color:var(--acc)}
@@ -96,7 +101,7 @@ ol{padding-left:20px}ol li{margin:4px 0}a{color:var(--acc)}
 /* Libreria: libri, film e serie. Pagina pubblica senza dati personali:
    elenco e chiavi stanno solo sul dispositivo e in libreria.json nel repository PRIVATO.
    Il token arriva da Casa Panel a ogni apertura e resta solo in memoria. */
-const VER = "1.1", FILE = "libreria.json", K_DB = "libreria-db-v1", K_SYNC = "libreria-sync-v1", K_CACHE = "libreria-cache-v1", K_FEED = "libreria-feed-v1";
+const VER = "1.2", FILE = "libreria.json", K_DB = "libreria-db-v1", K_SYNC = "libreria-sync-v1", K_CACHE = "libreria-cache-v1", K_FEED = "libreria-feed-v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const leggi = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -112,7 +117,7 @@ const STATI = {
 };
 
 /* ---------- dati ----------
-   items[id] = { id, t, tit, anno, img, aut[], gen[], st, voto, note, add, fin, pag, pagTot, data, ep{"1x3": +ms visto | -ms tolto}, upd, del, no (non interessa), tutti (serie finita: episodi da segnare) } */
+   items[id] = { id, t, tit, anno, img, aut[], gen[], st, voto, note, add, fin, pag, pagTot, data, ep{"1x3": +ms visto | -ms tolto}, upd, del, no (non interessa), nv (calibrazione: non visto), g[] (generi TMDB), tutti (serie finita: episodi da segnare) } */
 const vuoto = () => ({ v: 1, items: {}, cfg: { tmdb: "", gbooks: "", upd: 0 } });
 function norm(d) {
   const o = vuoto(); if (!d || typeof d !== "object") return o;
@@ -147,7 +152,8 @@ function cambia(id, p) {
 }
 function aggiungi(b, st) {
   const v = DB.items[b.id], ora = Date.now();
-  DB.items[b.id] = Object.assign({}, v || {}, b, { st: st || "da", add: v && !v.del ? v.add : ora, upd: Math.max(ora, ((v && v.upd) || 0) + 1), del: false, no: false });
+  DB.items[b.id] = Object.assign({}, v || {}, b, { st: st || "da", add: v && !v.del ? v.add : ora, upd: Math.max(ora, ((v && v.upd) || 0) + 1), del: false, no: false, nv: false });
+  delete DB.items[b.id].sf;
   salva();
 }
 
@@ -225,8 +231,8 @@ function urlImg(x, w) {
   return "https://image.tmdb.org/t/p/w" + (w > 300 ? 500 : 342) + okPath(i);
 }
 const cop = (x, extra, w) => { const u = urlImg(x, w); return `<span class="cop"><span class="ph">${esc(x.tit)}</span>${u ? `<img loading="lazy" alt="" src="${esc(u)}">` : ""}${extra || ""}</span>`; };
-const daFilm = (r) => ({ id: "film:" + r.id, t: "film", tit: r.title || r.original_title, anno: anno(r.release_date), img: okPath(r.poster_path), data: r.release_date || "" });
-const daTv = (r) => ({ id: "tv:" + r.id, t: "tv", tit: r.name || r.original_name, anno: anno(r.first_air_date), img: okPath(r.poster_path), data: r.first_air_date || "" });
+const daFilm = (r) => ({ id: "film:" + r.id, t: "film", tit: r.title || r.original_title, anno: anno(r.release_date), img: okPath(r.poster_path), data: r.release_date || "", g: r.genre_ids || [], sf: okPath(r.backdrop_path) });
+const daTv = (r) => ({ id: "tv:" + r.id, t: "tv", tit: r.name || r.original_name, anno: anno(r.first_air_date), img: okPath(r.poster_path), data: r.first_air_date || "", g: r.genre_ids || [], sf: okPath(r.backdrop_path) });
 function daOL(r) {
   const e = (r.editions && r.editions.docs && r.editions.docs[0]) || {}, ita = (e.language || []).includes("ita"), c = (ita && e.cover_i) || r.cover_i;
   return { id: "libro:" + String(r.key).split("/").pop(), t: "libro", tit: ita && e.title ? e.title : r.title, anno: String(r.first_publish_year || ""), img: c ? "ol:" + c : "", aut: (r.author_name || []).slice(0, 3), pagTot: r.number_of_pages_median || 0 };
@@ -318,14 +324,22 @@ function segna(id, lista, si) {
 }
 
 /* ---------- viste ---------- */
-const tessera = (x) => { const m = item(x.id); return `<button class="tit" data-a="apri" data-id="${esc(x.id)}">${cop(m || x, (m ? `<span class="st">${STATI[m.t][m.st]}</span>` : "") + (m && m.voto ? `<span class="vt">${m.voto}</span>` : ""))}<div class="nm">${esc(x.tit)}</div><div class="sub small">${esc([x.anno, (x.aut || [])[0]].filter(Boolean).join(" · "))}</div></button>`; };
+/* dove si vede: chiesto a TMDB (dati JustWatch) solo per i titoli visibili, cache 7 giorni */
+const K_PROV = "libreria-prov-v1"; let PROV = leggi(K_PROV, {}), codaP = [], attiviP = 0, tP;
+function mettiProv(id, d) { const p = ((d || {}).results || {}).IT || {}, m = new Map((p.flatrate || []).concat(p.free || [], p.ads || []).map((k) => [k.provider_name.replace(/ (Standard )?with Ads$| con pubblicità$/i, ""), okPath(k.logo_path)])); PROV[id] = { at: Date.now(), p: [...m].slice(0, 4) }; clearTimeout(tP); tP = setTimeout(() => { const v = Object.entries(PROV).sort((a, b) => b[1].at - a[1].at).slice(0, 800); PROV = Object.fromEntries(v); scrivi(K_PROV, PROV); }, 1500); }
+function mostraProv(e) { const c = PROV[e.dataset.pv]; if (!c) return; e.innerHTML = e.dataset.testo ? (c.p.length ? "Su " + c.p.slice(0, 2).map((k) => esc(k[0])).join(", ") : "Streaming: non disponibile") : !c.p.length ? (e.dataset.fut ? "" : "<i>Streaming n.d.</i>") : c.p.filter((k) => k[1]).slice(0, 2).map((k) => `<img alt="${esc(k[0])}" title="${esc(k[0])}" src="https://image.tmdb.org/t/p/w92${k[1]}">`).join(""); }
+async function giraP() { while (codaP.length && attiviP < 4) { const e = codaP.shift(), id = e.dataset.pv; if (!e.isConnected) continue; if (PROV[id] && Date.now() - PROV[id].at < 7 * 864e5) { mostraProv(e); continue; } attiviP++; tmdb((id[0] === "f" ? "/movie/" : "/tv/") + id.split(":")[1] + "/watch/providers").then((d) => { mettiProv(id, d); document.querySelectorAll("[data-pv]").forEach((k) => { if (k.dataset.pv === id) mostraProv(k); }); }).catch(() => {}).finally(() => { attiviP--; giraP(); }); } }
+const occhio = new IntersectionObserver((L) => { L.forEach((k) => { if (k.isIntersecting) { occhio.unobserve(k.target); codaP.push(k.target); } }); giraP(); }, { rootMargin: "80px" });
+const guardaProv = () => { if (DB.cfg.tmdb) document.querySelectorAll("[data-pv]").forEach((e) => { mostraProv(e); occhio.observe(e); }); };
+const pvLoghi = (x) => x.t === "libro" ? "" : `<span class="pv" data-pv="${esc(x.id)}"${x.data > isoG() ? ' data-fut="1"' : ""}></span>`, pvTesto = (x) => x.t === "libro" ? "" : `<span class="sub" data-testo="1" data-pv="${esc(x.id)}"></span>`;
+const tessera = (x) => { const m = item(x.id); return `<button class="tit" data-a="apri" data-id="${esc(x.id)}">${cop(m || x, (m ? `<span class="st">${STATI[m.t][m.st]}</span>` : "") + (m && m.voto ? `<span class="vt">${m.voto}</span>` : "") + pvLoghi(x))}<div class="nm">${esc(x.tit)}</div><div class="sub small">${esc([x.anno, (x.aut || [])[0]].filter(Boolean).join(" · "))}</div></button>`; };
 const griglia = (L) => `<div class="grid">${L.map(tessera).join("")}</div>`;
 const avvisoChiave = () => DB.cfg.tmdb ? "" : `<div class="card"><b>Per film e serie serve una chiave TMDB</b><p class="sub">È gratuita e la inserisci una volta sola. I libri funzionano già.</p><button class="btn pri" data-a="vista" data-v="imp">Inserisci la chiave</button></div>`;
 function vHome() {
   const V = vivi(), corso = V.filter((x) => x.st === "corso").sort((a, b) => b.upd - a.upd);
-  if (!V.length) return avvisoChiave() + `<div class="vuoto">La libreria è vuota.<br>Parti da quello che hai già visto o letto: con i tuoi giudizi preparo i consigli.<br><button class="btn pri" data-a="vista" data-v="rapido">Segna cosa hai già visto</button></div>`;
+  const inizio = V.length ? "" : `<div class="card" style="margin-top:8px"><b>Parti da quello che hai già visto</b><p class="sub">Con i tuoi giudizi preparo i consigli su cosa guardare.</p><div class="riga"><button class="btn pri" data-a="vista" data-v="${DB.cfg.tmdb ? "calibra" : "rapido"}">Inizia, un titolo alla volta</button><button class="btn" data-a="vista" data-v="elenco">Incolla un elenco</button></div></div>`;
   const righe = corso.map((x) => {
-    const base = (txt, pc, bott) => `<div class="pro">${cop(x)}<button class="mid" data-a="apri" data-id="${esc(x.id)}"><b>${esc(x.tit)}</b><span class="sub">${esc(txt)}</span>${pc == null ? "" : `<div class="bar"><i style="width:${Math.min(100, Math.round(pc))}%"></i></div>`}</button>${bott || ""}</div>`;
+    const base = (txt, pc, bott) => `<div class="pro">${cop(x)}<button class="mid" data-a="apri" data-id="${esc(x.id)}"><b>${esc(x.tit)}</b><span class="sub">${esc(txt)}</span>${pvTesto(x)}${pc == null ? "" : `<div class="bar"><i style="width:${Math.min(100, Math.round(pc))}%"></i></div>`}</button>${bott || ""}</div>`;
     if (x.t === "tv") { const a = avanti(x); if (!a) return base("Episodi non ancora caricati");
       return a.pros ? base(`S${a.pros[0]} E${a.pros[1]}${a.pros[2] ? " · " + a.pros[2] : ""}`, a.tot ? a.fatti / a.tot * 100 : 0, `<button class="ck" data-a="prossimo" data-id="${esc(x.id)}" data-s="${a.pros[0]}" data-e="${a.pros[1]}" aria-label="Segna visto S${a.pros[0]} E${a.pros[1]} di ${esc(x.tit)}">✓</button>`) : base("In pari con le uscite", a.tot ? 100 : null); }
     if (x.t === "libro") return base(x.pagTot ? `Pagina ${x.pag || 0} di ${x.pagTot}` : "In lettura", x.pagTot ? (x.pag || 0) / x.pagTot * 100 : null);
@@ -334,8 +348,16 @@ function vHome() {
   const U = uscite().filter((u) => u.d >= isoG()).slice(0, 4), da = V.filter((x) => x.st === "da").sort((a, b) => b.add - a.add).slice(0, 12);
   setTimeout(() => caricaFeed(), 0); const rg = FEED.righe || {}, A = ["c-tv", "c-film"].map((k) => ((rg[k] || {}).L || []).filter((x) => !escluso(x.id))), CS = [];
   for (let i = 0; i < 8; i++) A.forEach((l) => { if (l[i]) CS.push(l[i]); });
-  return avvisoChiave() + (CS.length ? `<h2>Cosa guardare adesso</h2>${striscia(CS.slice(0, 10), true)}` : piaciuti().length < 3 ? `<div class="card"><b>Dimmi cosa ti è piaciuto</b><p class="sub">Dai tuoi giudizi nascono i consigli su cosa guardare.</p><button class="btn pri" data-a="vista" data-v="rapido">Segna cosa hai già visto</button></div>` : "") + (righe.length ? `<h2>Continua</h2><div class="ora">${righe.join("")}</div>` : "")
-    + (U.length ? `<h2>Prossime uscite</h2><div class="ora">${U.map(rigaU).join("")}</div>` : "") + (da.length ? `<h2>Da iniziare</h2>${griglia(da)}` : "");
+  const h = CS[0], fila = (k, tit, date) => { const L = ((rg[k] || {}).L || []).filter((x) => !escluso(x.id)).slice(0, 20); return L.length ? `<h2>${tit}</h2>${striscia(L, false, "h-" + k, date)}` : ""; };
+  const eroe = h ? `<div class="eroe"${h.sf || h.img ? ` style="background-image:url('https://image.tmdb.org/t/p/${h.sf ? "w1280" + okPath(h.sf) : "w780" + okPath(h.img)}')"` : ""}><div class="in"><div class="perche">Il consiglio per te</div><h1>${esc(h.tit)}</h1><div class="sub">${esc([TIPI[h.t], h.anno, h.perche].filter(Boolean).join(" · "))}</div>${pvTesto(h)}<div class="riga" style="margin-top:12px"><button class="btn pri" data-a="apri" data-id="${esc(h.id)}">Dettagli</button><button class="btn" data-a="voglio" data-id="${esc(h.id)}">Da vedere</button><button class="btn" data-a="nointeressa" data-id="${esc(h.id)}" aria-label="Non mi interessa">✕</button></div></div></div>` : "";
+  if (h) VISTI[h.id] = VISTI[h.id] || pulisci(Object.assign({}, h, { perche: "" }));
+  const inv = DB.cfg.tmdb && V.length ? `<div class="card" style="margin-top:14px"><b>Affina i tuoi gusti</b><p class="sub">Ti mostro film e serie uno alla volta: un tocco per giudizio e i consigli migliorano.</p><button class="btn pri" data-a="vista" data-v="calibra">Inizia</button></div>` : "";
+  const err = !V.length && !Object.values(rg).some((r) => (r.L || []).length) ? `<div class="vuoto">${S.busy ? "Carico i titoli del momento…" : "Titoli del momento non ancora disponibili."}</div>` : "";
+  return avvisoChiave() + inizio + (eroe || inv) + err + (righe.length ? `<h2>Continua</h2><div class="ora">${righe.join("")}</div>` : "")
+    + (CS.length > 1 ? `<h2>Cosa guardare adesso</h2>${striscia(CS.slice(1, 13), true, "h-c")}` : "")
+    + (U.length ? `<h2>Prossime uscite che segui</h2><div class="ora">${U.map(rigaU).join("")}</div>` : "") + (eroe ? inv : "")
+    + (da.length ? `<h2>La mia lista</h2>${striscia(da, false, "h-da")}` : "")
+    + fila("t-tv", "Serie del momento") + fila("u-film", "Film in arrivo", true) + fila("u-tv", "Nuove serie in arrivo", true) + fila("t-film", "Film del momento") + fila("nf-tv", "Popolari su Netflix") + fila("pv-tv", "Popolari su Prime Video") + fila("dp-tv", "Popolari su Disney+") + fila("t-libro", "Libri del momento");
 }
 function uscite() {
   const o = [];
@@ -349,11 +371,16 @@ function uscite() {
   return o.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
 }
 const quando = (d) => { const g = Math.round((new Date(d + "T12:00:00") - new Date(isoG() + "T12:00:00")) / 864e5); return g === 0 ? "Oggi" : g === 1 ? "Domani" : g === -1 ? "Ieri" : dataIt(d, { weekday: "long", day: "numeric", month: "long" }); };
-const rigaU = (u) => `<div class="pro">${cop(u.x)}<button class="mid" data-a="apri" data-id="${esc(u.x.id)}"><b>${esc(u.x.tit)}</b><span class="sub">${esc(u.tx)}</span><span class="sub">${quando(u.d)}</span></button></div>`;
+const rigaU = (u) => `<div class="pro">${cop(u.x)}<button class="mid" data-a="apri" data-id="${esc(u.x.id)}"><b>${esc(u.x.tit)}</b><span class="sub">${esc(u.tx)}</span><span class="sub">${quando(u.d)}</span>${pvTesto(u.x)}</button></div>`;
+function prossimiMesi() {
+  setTimeout(() => caricaFeed(), 0); const rg = FEED.righe || {}, og = isoG(), M = {};
+  ["u-film", "u-tv"].forEach((k) => ((rg[k] || {}).L || []).forEach((x) => { if (x.data >= og && !(DB.items[x.id] || {}).no) (M[x.data.slice(0, 7)] = M[x.data.slice(0, 7)] || []).push(x); }));
+  return Object.keys(M).sort().map((m) => `<h2>In arrivo a ${esc(dataIt(m + "-15", { month: "long", year: "numeric" }))}</h2>${striscia(M[m].sort((a, b) => a.data < b.data ? -1 : 1), false, "m-" + m, true)}`).join("");
+}
 function vCal() {
   const da = isoG(new Date(Date.now() - 7 * 864e5)), U = uscite().filter((u) => u.d >= da); let g = "", h = "";
   U.forEach((u) => { if (u.d !== g) { h += (g ? "</div>" : "") + `<div class="gio ${u.d === isoG() ? "oggi" : ""}">${esc(quando(u.d))}</div><div class="ora">`; g = u.d; } h += rigaU(u); });
-  return avvisoChiave() + (h ? h + "</div>" : `<div class="vuoto">Nessuna uscita in programma per i titoli che segui.</div>`)
+  return avvisoChiave() + (h ? h + "</div>" : `<div class="vuoto">Nessuna uscita in programma per i titoli che segui.</div>`) + prossimiMesi()
     + `<p class="note">Le date delle serie sono quelle della messa in onda originale: in Italia l'episodio può arrivare dopo.</p><button class="btn" data-a="ricarica">Aggiorna le date</button>`;
 }
 function vLib() {
@@ -374,7 +401,7 @@ function disegnaRis() {
   if (C.ris === null) { r.innerHTML = k; return; }
   if (C.ris === "attesa") { r.innerHTML = `<div class="vuoto">Cerco…</div>`; return; }
   const G = C.ris.filter((g) => g[1].length);
-  r.innerHTML = k + C.err.map((e) => `<p class="sub" style="color:var(--warn)">${esc(e)}</p>`).join("") + (G.length ? G.map((g) => `<h2>${g[0]} <small>${g[1].length}</small></h2>${griglia(g[1])}`).join("") : C.err.length ? "" : `<div class="vuoto">Nessun risultato per “${esc(C.q)}”.</div>`) + mano;
+  r.innerHTML = k + C.err.map((e) => `<p class="sub" style="color:var(--warn)">${esc(e)}</p>`).join("") + (G.length ? G.map((g) => `<h2>${g[0]} <small>${g[1].length}</small></h2>${griglia(g[1])}`).join("") : C.err.length ? "" : `<div class="vuoto">Nessun risultato per “${esc(C.q)}”.</div>`) + mano; guardaProv();
 }
 function vImp() {
   const c = leggi(K_SYNC, {}), dentro = !!SYNC.cfg;
@@ -390,15 +417,17 @@ function vImp() {
 function disegna(morbido) {
   if (morbido && /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || "")) return;
   $("#tabs").innerHTML = [["home", "Home"], ["scopri", "Scopri"], ["cerca", "Cerca"], ["lib", "Libreria"], ["cal", "Uscite"]].map(([v, t]) => `<button class="${VISTA === v ? "on" : ""}" data-a="vista" data-v="${v}">${t}</button>`).join("") + `<button class="ing ${VISTA === "imp" ? "on" : ""}" data-a="vista" data-v="imp" aria-label="Impostazioni">⚙︎</button>`;
-  $("#main").innerHTML = { home: vHome, scopri: vScopri, rapido: vRapido, cerca: vCerca, lib: vLib, cal: vCal, imp: vImp }[VISTA]();
-  if (VISTA === "cerca") disegnaRis(); if (VISTA === "rapido") disegnaRap(); statoSync();
+  const sc = {}; if (morbido) document.querySelectorAll(".striscia").forEach((e) => { sc[e.dataset.k] = e.scrollLeft; });
+  $("#main").innerHTML = { home: vHome, scopri: vScopri, rapido: vRapido, elenco: vElenco, calibra: vCalibra, cerca: vCerca, lib: vLib, cal: vCal, imp: vImp }[VISTA]();
+  if (VISTA === "cerca") disegnaRis(); if (VISTA === "rapido") disegnaRap(); statoSync(); guardaProv();
+  if (morbido) document.querySelectorAll(".striscia").forEach((e) => { if (sc[e.dataset.k]) e.scrollLeft = sc[e.dataset.k]; });
   if (APERTO && morbido) disegnaScheda();
 }
 
 /* ---------- inserimento rapido ---------- */
 const GIUDIZI = [[9, "Molto bello"], [8, "Bello"], [6, "Così così"], [4, "Non mi è piaciuto"]];
 let R = { tipo: "tv", q: "", L: null, pag: 0, err: "", giro: 0, noti: {}, fine: false };
-const vRapido = () => `<h2>Cosa hai già visto o letto?</h2><p class="sub" style="margin-top:0">Tocca un giudizio: il titolo va tra i finiti. Tocca di nuovo per togliere il voto.</p><div class="chips">${["tv", "film", "libro"].map((t) => `<button class="chip ${R.tipo === t ? "on" : ""}" data-a="rtipo" data-v="${t}">${TIPI[t]}</button>`).join("")}</div><input id="rq" type="search" autocomplete="off" placeholder="Scrivi un titolo" aria-label="Titolo già visto o letto" value="${esc(R.q)}"><div id="rap" style="margin-top:14px"></div>`;
+const vRapido = () => `<h2>Cosa hai già visto o letto?</h2><p class="sub" style="margin-top:0">Tocca un giudizio: il titolo va tra i finiti. Tocca di nuovo per togliere il voto.</p><button class="btn" data-a="vista" data-v="elenco" style="width:100%">Ne hai tanti? Incolla un elenco</button><div class="chips">${["tv", "film", "libro"].map((t) => `<button class="chip ${R.tipo === t ? "on" : ""}" data-a="rtipo" data-v="${t}">${TIPI[t]}</button>`).join("")}</div><input id="rq" type="search" autocomplete="off" placeholder="Scrivi un titolo" aria-label="Titolo già visto o letto" value="${esc(R.q)}"><div id="rap" style="margin-top:14px"></div>`;
 async function noti(t, pag) {
   if (t === "libro") return (await json("https://openlibrary.org/search.json?" + new URLSearchParams({ q: "language:ita", sort: "already_read", lang: "it", limit: 20, page: pag, fields: CAMPI_OL }))).docs.map(daOL);
   const j = await tmdb(t === "film" ? "/discover/movie" : "/discover/tv", { sort_by: "vote_count.desc", watch_region: "IT", with_watch_monetization_types: "flatrate", page: pag, include_adult: false });
@@ -431,12 +460,130 @@ function giudica(id, v) {
   completa(id);
 }
 
+/* ---------- incolla elenco ----------
+   Una riga per titolo. Nulla entra in libreria prima della conferma sull'anteprima. */
+let E = { tipo: "tv", testo: "", L: null, busy: "", giro: 0 };
+const GIU_RE = [[4, /\b(non (mi )?(e |è )?(piaciut|bell)[a-z]*|brutt[a-z]+|pessim[a-z]+)/i], [9, /\b(molto bell[aeio]|mi piac(e|iono) (un sacco|molto|tanto)|mi (e|è) piaciut[aeio] (molto|tanto)|bellissim[a-z]+|stupend[a-z]+|fantastic[a-z]+|capolavor[a-z]+|ottim[a-z]+|top)\b/i], [6, /(\b(cos[iì] cos[iì]|nella media|carin[aeio]|discret[aeio])(?![a-zà-ù]))/i], [8, /\b((mi (e|è) )?piaciut[aeio]|bell[aeio])\b/i]];
+/* riconosce un pezzo di riga fatto SOLO di giudizio, stato, tipo o anno; altrimenti null (è parte del titolo) */
+function pezzo(t) {
+  const o = {}; let z = " " + t.toLowerCase().trim() + " ", m;
+  if (!z.trim()) return o;
+  if ((m = z.match(/(?:\bvoto\s*)?\b(10|[1-9])(?:[.,]5)?\s*(?:\/\s*10|su 10)(?!\d)|\bvoto\s*(10|[1-9])\b|^\s*(10|[1-9])\s*$/))) { o.voto = +(m[1] || m[2] || m[3]); z = z.replace(m[0], " "); }
+  if ((m = z.match(/\b(?:vist[aeio]\s+)?(?:i\s+)?(?:prim[aeio]\s+)?(\d{1,2})\s+(?:episodi|puntate)(?:\s+vist[aeio])?\b/))) { o.ne = +m[1]; o.st = "corso"; z = z.replace(m[0], " "); }
+  for (const [v, re] of GIU_RE) if ((m = z.match(re))) { if (!o.voto) o.voto = v; z = z.replace(m[0], " "); break; }
+  if ((m = z.match(/\b(in corso|sto (guardando|leggendo|vedendo)|iniziat[aeio]|in lettura)\b/))) { o.st = "corso"; z = z.replace(m[0], " "); }
+  else if ((m = z.match(/\b(da (vedere|leggere|guardare|iniziare))\b/))) { o.st = "da"; z = z.replace(m[0], " "); }
+  else if ((m = z.match(/\b(lasciat|abbandonat|interrott)[aeio]\b/))) { o.st = "stop"; z = z.replace(m[0], " "); }
+  else if ((m = z.match(/\b(finit|vist|lett|completat|terminat)[aeio]( tutt[aeio])?\b/))) { o.st = "fatto"; z = z.replace(m[0], " "); }
+  if ((m = z.match(/\b(serie( tv)?|film|libr[oi])\b/))) { o.t = m[1][0] === "s" ? "tv" : m[1][0] === "f" ? "film" : "libro"; z = z.replace(m[0], " "); }
+  if ((m = z.match(/\b(19|20)\d\d\b/))) { o.anno = m[0]; z = z.replace(m[0], " "); }
+  return /[a-zà-ù0-9]/i.test(z.replace(/\b(e|ed|ma|un|una|tutta|tutto|gi[aà]|davvero)(?![a-zà-ù])/gi, " ")) || !Object.keys(o).length ? null : o;
+}
+function leggiRiga(riga) {
+  let t = riga.replace(/^\s*(?:[-*•–]+|\d{1,3}[.)])\s+/, "").trim(); const o = {}, prendi = (k) => Object.keys(k).forEach((c) => { if (o[c] == null) o[c] = k[c]; });
+  for (let i = 0; i < 8; i++) {
+    let m = t.match(/^(.+?)\s*[(\[]([^()\[\]]+)[)\]]\s*$/), k = m && pezzo(m[2]);
+    if (!k) { const p = [...t.matchAll(/\s*(?:[,;|:\t]|\s[-–—])\s*/g)].pop(); if (p && p.index > 0) { k = pezzo(t.slice(p.index + p[0].length)); m = k && [0, t.slice(0, p.index)]; } }
+    if (!k) { m = t.match(/^(.+?)\s+(molto bell[aeio]|bellissim[aeio]|cos[iì] cos[iì]|non mi (?:e|è) piaciut[aeio]|mi (?:e|è) piaciut[aeio](?: molto| tanto)?|finit[aeio]|in corso|(?:voto\s*)?(?:10|[1-9])\s*(?:\/\s*10|su 10))$/i); k = m && pezzo(m[2]); }
+    if (!k) break; prendi(k); t = m[1].trim();
+  }
+  return Object.assign(o, { tit: t.replace(/^["“«]|["”»]$/g, "").trim() });
+}
+function leggiElenco(testo) {
+  let r = testo.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+  if (r.length === 1) { const p = r[0].split(/\s*[,;]\s*/).filter(Boolean); if (p.filter((x) => !pezzo(x)).length > 2) { r = []; p.forEach((x) => { if (r.length && pezzo(x)) r[r.length - 1] += ", " + x; else r.push(x); }); } }
+  const visti = new Set(); return r.map(leggiRiga).filter((x) => { const k = (x.t || "") + pulT(x.tit) + (x.anno || ""); if (!x.tit || visti.has(k)) return false; visti.add(k); return true; });
+}
+async function candidati(x, tipo) {
+  if (tipo === "libro") return (await cercaLibri(x.tit)).slice(0, 6);
+  const film = tipo === "film", q = { query: x.tit }; if (x.anno) q[film ? "year" : "first_air_date_year"] = x.anno; if (film) q.region = "IT";
+  let L = (await tmdb(film ? "/search/movie" : "/search/tv", q)).results; if (!L.length && x.anno) { delete q[film ? "year" : "first_air_date_year"]; L = (await tmdb(film ? "/search/movie" : "/search/tv", q)).results; }
+  return L.slice(0, 10).map((k) => Object.assign(film ? daFilm(k) : daTv(k), { orig: k.original_title || k.original_name || "" }));
+}
+async function preparaElenco() {
+  const righe = leggiElenco(E.testo), giro = ++E.giro; if (!righe.length) return toast("Scrivi almeno un titolo");
+  if (righe.length > 200) return toast("Massimo 200 titoli alla volta: qui sono " + righe.length);
+  if (!DB.cfg.tmdb && righe.some((x) => (x.t || E.tipo) !== "libro")) return toast("Per film e serie serve la chiave TMDB");
+  const out = new Array(righe.length); let i = 0, fatti = 0; E.L = null; E.busy = `Cerco 0 di ${righe.length}…`; disegna();
+  await Promise.all([0, 1, 2, 3].map(async () => { while (i < righe.length && giro === E.giro) {
+    const n = i++, x = righe[n], tipo = x.t || E.tipo; let L = [], err = "";
+    try { L = await candidati(x, tipo); if (!L.length && !x.t && tipo !== "libro") L = await candidati(x, tipo === "tv" ? "film" : "tv"); } catch (e) { err = e.message; }
+    const k = pulT(x.tit), es = L.filter((c) => (pulT(c.tit) === k || pulT(c.orig) === k) && (!x.anno || !c.anno || Math.abs(c.anno - x.anno) <= 1)), scelto = es[0] || L[0] || null;
+    const C6 = [...es, ...L.filter((c) => !es.includes(c))].slice(0, 6), gia = scelto && item(scelto.id);
+    out[n] = { riga: x, C: C6, id: scelto ? scelto.id : "", dub: !!scelto && (!es.length || es.length > 1 || scelto.t !== tipo), voto: x.voto || 0, st: x.st || "fatto", si: !!scelto && !(gia && gia.st !== "da" && !x.voto), err };
+    E.busy = `Cerco ${++fatti} di ${righe.length}…`; const el = $("#ebusy"); if (el && giro === E.giro) el.textContent = E.busy;
+  } }));
+  if (giro !== E.giro) return; const ids = new Set(); out.forEach((o) => { if (o.id && ids.has(o.id)) { o.si = false; o.doppio = true; } ids.add(o.id); });
+  E.L = out; E.busy = ""; if (VISTA === "elenco") { disegna(); window.scrollTo(0, 0); }
+}
+function vElenco() {
+  if (E.busy) return `<h2>Incolla un elenco</h2><div class="vuoto" id="ebusy" role="status">${esc(E.busy)}</div><button class="btn" data-a="eannulla">Annulla</button>`;
+  if (!E.L) return `<h2>Incolla un elenco</h2><p class="sub" style="margin-top:0">Un titolo per riga, con il giudizio se vuoi. Prima di salvare controlli l'anteprima.</p><div class="chips">${["tv", "film", "libro"].map((t) => `<button class="chip ${E.tipo === t ? "on" : ""}" data-a="etipo" data-v="${t}">${TIPI[t]}</button>`).join("")}</div>
+    <textarea id="etesto" style="min-height:240px" aria-label="Elenco dei titoli" placeholder="Mercoledì, molto bello&#10;Lupin, molto bello&#10;Dark (2017), bello&#10;Titolo, così così&#10;Titolo, in corso">${esc(E.testo)}</textarea><p class="sub">Senza indicazioni il titolo va tra i finiti, senza voto. Puoi aggiungere anno, "film", "libro", "da vedere", "lasciata" o un voto tipo 8/10.</p><button class="btn pri" data-a="eprepara" style="width:100%">Mostra anteprima</button>`;
+  const n = E.L.filter((o) => o.si && o.id).length, dub = E.L.filter((o) => o.dub && o.si).length, senza = E.L.filter((o) => !o.id);
+  const ordine = E.L.map((o, i) => [o, i]).sort((a, b) => (b[0].dub && b[0].si) - (a[0].dub && a[0].si) || a[1] - b[1]);
+  return `<h2>Anteprima <small>${E.L.length} titoli letti</small></h2><p class="sub" style="margin-top:0">${dub ? `<b style="color:var(--warn)">${dub} da controllare</b>, sono i primi. ` : ""}Non ho ancora salvato nulla.</p>${senza.length ? `<div class="card" style="margin-bottom:12px"><b>Non trovati: ${senza.length}</b><p class="sub">${senza.map((o) => esc(o.riga.tit) + (o.err ? " (" + esc(o.err) + ")" : "")).join(", ")}</p></div>` : ""}`
+    + ordine.filter(([o]) => o.id).map(([o, i]) => { const x = o.C.find((c) => c.id === o.id), m = item(o.id); return `<div class="rap ${o.dub && o.si ? "el-dub" : ""}" ${o.si ? "" : 'style="opacity:.6"'}><div class="su">${cop(x)}<div style="min-width:0;flex:1"><b>${esc(x.tit)}</b><div class="sub small">${esc([TIPI[x.t], x.anno, (x.aut || [])[0]].filter(Boolean).join(" · "))} · ${STATI[x.t][o.st]}${o.riga.ne && x.t === "tv" ? ` · primi ${o.riga.ne} episodi visti` : ""}</div><div class="sub small">Hai scritto: ${esc(o.riga.tit)}${o.doppio ? " · doppione nell'elenco" : m ? " · già in libreria" : ""}</div></div><button class="ck ${o.si ? "on" : ""}" data-a="esi" data-i="${i}" aria-pressed="${o.si}" aria-label="Aggiungi ${esc(x.tit)}">✓</button></div>
+      ${o.C.length > 1 && (o.dub || o.apri) ? `<div class="alt">${o.C.map((c) => `<button class="${c.id === o.id ? "on" : ""}" data-a="escegli" data-i="${i}" data-v="${esc(c.id)}" aria-pressed="${c.id === o.id}">${cop(c)}<span class="small">${esc(c.tit)}</span><span class="sub small">${esc([c.anno, c.t === x.t ? "" : TIPI[c.t]].filter(Boolean).join(" "))}</span></button>`).join("")}</div>` : o.C.length > 1 ? `<button class="nop" data-a="ealtri" data-i="${i}">Non è questo?</button>` : ""}
+      ${o.st === "da" ? "" : `<div class="giu">${GIUDIZI.map(([v, t]) => `<button class="${o.voto === v ? "on" : ""}" data-a="evoto" data-i="${i}" data-v="${v}" aria-pressed="${o.voto === v}">${t}</button>`).join("")}</div>${o.voto && !GIUDIZI.some((g) => g[0] === o.voto) ? `<div class="sub small" style="margin-top:6px">Voto ${o.voto}/10</div>` : ""}`}</div>`; }).join("")
+    + `<div class="fondo"><button class="btn pri" data-a="esalva" ${n ? "" : "disabled"}>${n === 1 ? "Aggiungi 1 titolo" : `Aggiungi ${n} titoli`}</button></div><button class="btn" data-a="eannulla">Torna all'elenco</button>`;
+}
+function salvaElenco() {
+  const L = E.L.filter((o) => o.si && o.id), fatti = new Set();
+  L.forEach((o) => { if (fatti.has(o.id)) return; fatti.add(o.id);
+    const c = Object.assign({}, o.C.find((k) => k.id === o.id)), m = item(o.id); delete c.orig;
+    const p = Object.assign({ fin: (m && m.fin) || "" }, o.voto ? { voto: o.voto } : {}, c.t === "tv" && o.st === "fatto" ? { tutti: true } : {});
+    if (o.riga.ne && c.t === "tv") { p.ep = Object.assign({}, m && m.ep); for (let e = 1; e <= o.riga.ne; e++) p.ep[epK(1, e)] = Math.max(Date.now(), Math.abs(p.ep[epK(1, e)] || 0) + 1); }
+    if (m) cambia(o.id, Object.assign(p, o.riga.st || m.st === "da" ? { st: o.st } : { tutti: c.t === "tv" && m.st === "fatto" && !!m.tutti })); else aggiungi(Object.assign(c, p), o.st); });
+  E = { tipo: E.tipo, testo: "", L: null, busy: "", giro: E.giro + 1 }; F = { tipo: "tutti", st: "tutti", ord: "upd", q: "" }; VISTA = "lib"; disegna(); window.scrollTo(0, 0);
+  toast(fatti.size === 1 ? "1 titolo salvato" : fatti.size + " titoli salvati"); aggiornaSerie();
+}
+
+/* ---------- calibrazione ----------
+   Propone titoli noti scegliendo quelli che dicono di più: generi con meno giudizi, serie e film alternati, mai titoli già valutati. */
+const K_CAL = "libreria-cal-v1", GEN = { tv: [18, 35, 80, 10765, 10759, 9648, 16, 99], film: [18, 35, 80, 878, 28, 53, 14, 27, 10749, 12, 16, 36] };
+let K = { P: null, busy: false, err: "", ora: null, prima: null, fatti: 0 };
+async function caricaCal(altre) {
+  if (K.busy || !DB.cfg.tmdb) return; const v = leggi(K_CAL, {});
+  if (!altre && v.P && Date.now() - v.at < 14 * 864e5) { K.P = v.P; K.pag = v.pag; return prossimoCal(); }
+  K.busy = true; K.err = ""; const pag = altre ? (K.pag || 1) + 1 : 1, L = [];
+  ["tv", "film"].forEach((t) => GEN[t].forEach((g) => L.push([t, g]))); const m = new Map((altre ? K.P : []).map((x) => [x.id, x])); let i = 0, ko = null;
+  await Promise.all([0, 1, 2, 3].map(async () => { while (i < L.length) { const [t, g] = L[i++]; try { (await tmdb(t === "tv" ? "/discover/tv" : "/discover/movie", { with_genres: g, sort_by: "vote_count.desc", page: pag, include_adult: false })).results.forEach((k) => { const x = t === "tv" ? daTv(k) : daFilm(k); delete x.sf; m.set(x.id, Object.assign(x, { n: k.vote_count || 0 })); }); } catch (e) { ko = e; } } }));
+  K.busy = false; if (!m.size) { K.err = ko ? ko.message : "nessun titolo"; return disegna(true); }
+  K.P = [...m.values()]; K.pag = pag; if (!ko) scrivi(K_CAL, { at: Date.now(), P: K.P, pag }); prossimoCal(altre);
+}
+function prossimoCal(giaAltre) {
+  const n = { tv: {}, film: {} }, tot = { tv: 0, film: 0 };
+  Object.values(DB.items).forEach((x) => { if (x.t === "libro" || !(x.nv || x.no || (!x.del && x.voto))) return; tot[x.t]++; (x.g || []).forEach((g) => { n[x.t][g] = (n[x.t][g] || 0) + (x.nv ? 0.4 : 1); }); });
+  const lib = (K.P || []).filter((x) => !DB.items[x.id]), mxn = { tv: 1, film: 1 }; lib.forEach((x) => { mxn[x.t] = Math.max(mxn[x.t], x.n); });
+  if (!lib.length) { K.ora = null; if (!giaAltre) return caricaCal(true); return disegna(true); }
+  const pt = (x) => (0.35 + Math.sqrt(x.n / mxn[x.t])) * ((x.g || []).reduce((a, g) => a + 1 / (1 + (n[x.t][g] || 0)), 0) / Math.max(1, (x.g || []).length)) * (tot[x.t] > tot[x.t === "tv" ? "film" : "tv"] ? 0.6 : 1);
+  K.ora = lib.reduce((a, x) => (!a || pt(x) > pt(a) ? x : a), null); VISTI[K.ora.id] = VISTI[K.ora.id] || pulisci(Object.assign({}, K.ora, { n: 0 })); if (VISTA === "calibra") disegna();
+}
+function vCalibra() {
+  if (!DB.cfg.tmdb) return avvisoChiave();
+  if (K.err) return `<div class="vuoto">Titoli non caricati: ${esc(K.err)}<br><button class="btn" data-a="kriprova">Riprova</button></div>`;
+  if (!K.ora) { if (K.P && !K.busy) return `<div class="vuoto">Hai giudicato tutti i titoli disponibili.</div>`; setTimeout(() => caricaCal(), 0); return `<div class="vuoto">Scelgo i titoli…</div>`; }
+  const x = K.ora;
+  return `<div class="cal"><h2>L'hai visto?</h2>${cop(x, pvLoghi(x), 400)}<h1>${esc(x.tit)}</h1><div class="sub">${esc([TIPI[x.t], x.anno].filter(Boolean).join(" · "))} · <button class="nop" data-a="apri" data-id="${esc(x.id)}" style="text-decoration:underline">Dettagli</button></div>
+    <div class="giu">${GIUDIZI.map(([v, t]) => `<button data-a="kvoto" data-v="${v}">${t}</button>`).join("")}</div><div class="tre"><button class="btn" data-a="kaltro" data-v="nv">Non visto</button><button class="btn" data-a="kaltro" data-v="da">Voglio vederlo</button><button class="btn" data-a="kaltro" data-v="no">Non m'interessa</button></div>
+    <p class="sub">${K.fatti ? K.fatti + (K.fatti === 1 ? " risposta" : " risposte") + " in questa sessione" : "Ogni risposta migliora i consigli"}</p>${K.prima ? `<button class="nop" data-a="kindietro">Annulla l'ultima: ${esc(K.prima.x.tit)}</button>` : ""}</div>`;
+}
+function rispondi(come, voto) {
+  const x = K.ora; if (!x) return; const id = x.id, b = Object.assign({}, VISTI[id]); delete b.n; delete b.perche;
+  K.prima = { x }; K.fatti++;
+  if (voto) { aggiungi(Object.assign(b, { voto, fin: "" }), "fatto"); completa(id); }
+  else if (come === "da") aggiungi(b, "da");
+  else { DB.items[id] = { id, t: x.t, tit: x.tit, g: x.g, st: "da", del: true, [come]: true, upd: Date.now() }; salva(); }
+  prossimoCal();
+}
+
 /* ---------- scopri: popolari e consigli ---------- */
 const CAMPI_OL = "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,editions,editions.key,editions.title,editions.language,editions.cover_i";
 let FEED = leggi(K_FEED, {}), S = { tipo: "tutti", busy: false, err: [] };
 const escluso = (id) => { const x = DB.items[id]; return !!x && (!x.del || x.no); };
 const piaciuti = () => vivi().filter((x) => (x.voto || 0) >= 7).sort((a, b) => b.voto - a.voto || b.upd - a.upd);
-const firma = () => piaciuti().map((x) => x.id + x.voto).join() + "|" + vivi().filter((x) => (x.voto && x.voto < 6) || x.st === "stop").map((x) => x.id).join() + "|" + !!DB.cfg.tmdb;
+const firma = () => piaciuti().map((x) => x.id + x.voto).join() + "|" + vivi().filter((x) => (x.voto && x.voto < 6) || x.st === "stop").map((x) => x.id).join() + "|" + !!DB.cfg.tmdb + "|2";
 /* punteggio: voto dato al titolo di partenza, posizione tra i simili, piu' titoli di partenza in comune, generi graditi, voto del pubblico */
 async function consigliVideo(t) {
   const semi = piaciuti().filter((x) => x.t === t).slice(0, 12), via = t === "film" ? "/movie/" : "/tv/", conv = t === "film" ? daFilm : daTv, P = new Map(), gen = {};
@@ -445,6 +592,7 @@ async function consigliVideo(t) {
   if (es.length && es.every((e) => e.status === "rejected")) throw es[0].reason;
   es.forEach((e, i) => { if (e.status !== "fulfilled") return; const buono = i < semi.length, x = buono ? semi[i] : no[i - semi.length], w = buono ? x.voto - 5 : -3;
     e.value.results.slice(0, 20).forEach((k, pos) => { const c = conv(k), pt = w * (1 - pos / 30), v = P.get(c.id) || { x: c, p: 0, da: [], g: k.genre_ids || [], m: k.vote_count > 50 ? k.vote_average : 6 }; v.p += pt; if (buono) v.da.push([pt, x.tit]); P.set(c.id, v); (k.genre_ids || []).forEach((g) => { gen[g] = (gen[g] || 0) + pt / 20; }); }); });
+  vivi().forEach((x) => { if (x.t === t && x.voto) (x.g || []).forEach((g) => { gen[g] = (gen[g] || 0) + (x.voto - 6.5) / 2; }); });
   const mx = Math.max(1, ...Object.values(gen).map(Math.abs));
   return [...P.values()].filter((v) => v.p > 0 && v.da.length).map((v) => Object.assign(v, { p: v.p + v.g.reduce((a, g) => a + (gen[g] || 0) / mx, 0) + (v.m - 6.5) })).sort((a, b) => b.p - a.p).slice(0, 40)
     .map((v) => { const d = v.da.sort((a, b) => b[0] - a[0]).slice(0, 2).map((k) => k[1]); return Object.assign(v.x, { perche: "Ti è piaciuto " + d.join(" e ") }); });
@@ -466,6 +614,10 @@ async function caricaFeed(forza) {
     if (piaciuti().some((x) => x.t === "film")) riga("c-film", "film", "Film per te", "", () => consigliVideo("film"));
     riga("t-tv", "tv", "Serie del momento", "Più seguite nel mondo questa settimana, dati TMDB", () => tmdb("/trending/tv/week").then((j) => j.results.map(daTv)));
     riga("t-film", "film", "Film del momento", "Più seguiti nel mondo questa settimana, dati TMDB", () => tmdb("/trending/movie/week").then((j) => j.results.map(daFilm)));
+    const og = isoG(), fra = (g) => isoG(new Date(Date.now() + g * 864e5)), futuri = (L) => L.filter((x) => x.data >= og).sort((a, b) => a.data < b.data ? -1 : 1), due = (p, q) => Promise.all([1, 2].map((page) => tmdb(p, Object.assign({ page }, q)))).then((j) => j.flatMap((k) => k.results));
+    riga("u-film", "film", "Film in arrivo", "Al cinema o in streaming in Italia nei prossimi 6 mesi", () => due("/discover/movie", { region: "IT", "release_date.gte": fra(1), "release_date.lte": fra(183), with_release_type: "2|3|4", sort_by: "popularity.desc", include_adult: false }).then((L) => futuri(L.map(daFilm))));
+    riga("u-tv", "tv", "Nuove serie in arrivo", "Debutti dei prossimi 6 mesi, data di uscita originale", () => due("/discover/tv", { "first_air_date.gte": fra(1), "first_air_date.lte": fra(183), with_type: "2|4", sort_by: "popularity.desc", include_adult: false }).then((L) => futuri(L.map(daTv))));
+    riga("e-tv", "tv", "Serie con nuovi episodi", "Già iniziate, tornano o proseguono nei prossimi 3 mesi", () => due("/discover/tv", { "air_date.gte": fra(1), "air_date.lte": fra(92), "first_air_date.lte": og, with_type: "2|4", without_genres: "10767,10763,10766,10764", sort_by: "popularity.desc", include_adult: false }).then((L) => L.map(daTv)));
     let prov = null; const id = (t, re) => (prov = prov || {}, prov[t] = prov[t] || tmdb("/watch/providers/" + (t === "film" ? "movie" : "tv"), { watch_region: "IT" })).then((j) => (j.results.find((k) => re.test(k.provider_name)) || {}).provider_id);
     [["nf", "Netflix", /^netflix$/i], ["pv", "Prime Video", /^amazon prime video$/i], ["dp", "Disney+", /^disney ?(\+|plus)$/i]].forEach(([k, nome, re]) => ["tv", "film"].forEach((t) =>
       riga(k + "-" + t, t, (t === "tv" ? "Serie" : "Film") + " popolari su " + nome, "Nel catalogo italiano, ordinati per popolarità TMDB: non è la classifica ufficiale", async () => { const p = await id(t, re); return p ? (await tmdb(t === "tv" ? "/discover/tv" : "/discover/movie", { watch_region: "IT", with_watch_providers: p, with_watch_monetization_types: "flatrate", sort_by: "popularity.desc", include_adult: false })).results.map(t === "tv" ? daTv : daFilm) : []; })));
@@ -474,10 +626,10 @@ async function caricaFeed(forza) {
   const ol = (q, n) => json("https://openlibrary.org/search.json?" + new URLSearchParams({ q, sort: "trending", lang: "it", limit: n, fields: CAMPI_OL })).then((j) => j.docs.map(daOL).filter((x) => x.img));
   riga("t-libro", "libro", "Libri del momento", "Più cercati su Open Library, con edizione italiana: non è una classifica di vendita", () => ol("language:ita", 40));
   riga("n-libro", "libro", "Libri recenti", "Pubblicati negli ultimi due anni, con edizione italiana", () => ol("language:ita first_publish_year:[" + (new Date().getFullYear() - 1) + " TO " + new Date().getFullYear() + "]", 40));
-  if (VISTA === "scopri" || VISTA === "home") disegna(true);
-  await Promise.all(G); S.busy = false; if (S.err.length) N.at = Date.now() - 11.5 * 36e5; FEED = N; scrivi(K_FEED, FEED); if (VISTA === "scopri" || VISTA === "home") disegna(true);
+  if (["scopri", "home", "cal"].includes(VISTA)) disegna(true);
+  await Promise.all(G); S.busy = false; if (S.err.length) N.at = Date.now() - 11.5 * 36e5; FEED = N; scrivi(K_FEED, FEED); if (["scopri", "home", "cal"].includes(VISTA)) disegna(true);
 }
-const striscia = (L, cons) => { L.forEach((x) => { VISTI[x.id] = VISTI[x.id] || pulisci(Object.assign({}, x, { perche: "" })); }); return `<div class="striscia">${L.map((x) => `<div class="el">${tessera(x)}${x.perche ? `<div class="perche">${esc(x.perche)}</div>` : ""}${cons ? `<button class="nop" data-a="nointeressa" data-id="${esc(x.id)}">Non mi interessa</button>` : ""}</div>`).join("")}</div>`; };
+const striscia = (L, cons, k, date) => { L.forEach((x) => { VISTI[x.id] = VISTI[x.id] || pulisci(Object.assign({}, x, { perche: "" })); }); return `<div class="striscia" data-k="${esc(k || (L[0] || {}).id)}">${L.map((x) => `<div class="el">${tessera(x)}${date && x.data ? `<div class="quando">${esc(dataIt(x.data, { day: "numeric", month: "long" }))}</div>` : ""}${x.perche ? `<div class="perche">${esc(x.perche)}</div>` : ""}${cons ? `<button class="nop" data-a="nointeressa" data-id="${esc(x.id)}">Non mi interessa</button>` : ""}</div>`).join("")}</div>`; };
 /* ---------- IA con chiave (Claude) ----------
    La chiave arriva da Casa Panel (ia_chiave) a ogni apertura e resta solo in memoria: mai salvata, mai sincronizzata.
    Niente parte da solo: ogni richiesta nasce da un pulsante. In streaming, così Safari non chiude le richieste lunghe. */
@@ -502,7 +654,7 @@ function iaErrore(stato, tipo, msg) {
 async function iaChiedi(o) {
   if (!IA.chiave) throw new Error("manca la chiave: aggiungi ia_chiave nella configurazione di Casa Panel");
   if (IA.ctrl) throw new Error("c'è già una richiesta in corso");
-  const ctrl = IA.ctrl = new AbortController(); let fermo, scaduta = false;
+  const ctrl = IA.ctrl = new AbortController(); let fermo, scaduta = false; const testi = {}, uso = {};
   const batti = () => { clearTimeout(fermo); fermo = setTimeout(() => { scaduta = true; ctrl.abort(); }, 120000); };
   try {
     batti();
@@ -511,7 +663,7 @@ async function iaChiedi(o) {
       body: JSON.stringify({ model: IA.modello, max_tokens: 32000, stream: true, fallbacks: "default", system: o.sistema, messages: [{ role: "user", content: o.contenuto }],
         output_config: { effort: o.impegno || "medium", format: { type: "json_schema", schema: o.schema } } }) });
     if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch (x) {} throw new Error(iaErrore(r.status, e.type, e.message)); }
-    const dec = new TextDecoder(), lett = r.body.getReader(), testi = {}, uso = {}; let buf = "", stop = "", finito = false;
+    const dec = new TextDecoder(), lett = r.body.getReader(); let buf = "", stop = "", finito = false;
     const evento = (riga) => {
       const d = JSON.parse(riga);
       if (d.type === "error") throw new Error(iaErrore(0, d.error && d.error.type, d.error && d.error.message));
@@ -537,8 +689,10 @@ async function iaChiedi(o) {
   } catch (e) {
     if (e.name === "AbortError") throw new Error(scaduta ? "nessuna risposta per 2 minuti: riprova" : "annullato");
     if (e instanceof TypeError) throw new Error("connessione non riuscita"); throw e;
-  } finally { clearTimeout(fermo); if (IA.ctrl === ctrl) IA.ctrl = null; }
+  } finally { iaConta(uso, testi); clearTimeout(fermo); if (IA.ctrl === ctrl) IA.ctrl = null; }
 }
+/* costo stimato della richiesta per il pannello (listino Sonnet 5.6): solo la cifra, nessun contenuto */
+function iaConta(u, t) { if (!u.input_tokens && !u.output_tokens) return; const out = Math.max(u.output_tokens || 0, Math.ceil(Object.values(t).join("").length / 3)), c = (((u.input_tokens || 0) + 1.25 * (u.cache_creation_input_tokens || 0) + 0.05 * (u.cache_read_input_tokens || 0)) * 2 + out * 10) / 1e6; try { if (window.parent !== window) window.parent.postMessage({ tipo: "ia-costo", costo: c }, "*"); } catch (e) {} }
 const iaCosto = (c) => c < 0.01 ? "meno di 0,01 $" : "circa " + c.toFixed(2).replace(".", ",") + " $";
 const iaOgg = (p) => ({ type: "object", properties: p, required: Object.keys(p), additionalProperties: false });
 const iaLista = (x) => ({ type: "array", items: x }), iaTx = { type: "string" }, iaNum = { type: ["number", "null"] };
@@ -580,11 +734,11 @@ async function consigliaIA() {
     if (!L.length) throw new Error(es.some((e) => e.status === "rejected") ? "titoli scelti, ma le fonti non rispondono: riprova" : "nessun titolo nuovo trovato: riprova");
     PIA = { at: Date.now(), costo: r.costo, L }; scrivi(K_IA, PIA); IAS = { busy: "", err: "" };
   } catch (e) { IAS = { busy: "", err: e.message.replace(/^./, (x) => x.toUpperCase()) }; }
-  if (VISTA === "scopri" || VISTA === "home") disegna(true);
+  if (["scopri", "home", "cal"].includes(VISTA)) disegna(true);
 }
 function bloccoIA(n) {
   if (!IA.chiave || !n) return "";
-  const righe = ["tv", "film", "libro"].filter((t) => S.tipo === "tutti" || S.tipo === t).map((t) => { const L = (PIA.L || []).filter((x) => x.t === t && !escluso(x.id)); return L.length ? `<h2>${TIPI[t]} ${t === "tv" ? "scelte" : "scelti"} dall'IA</h2>${striscia(L, true)}` : ""; }).join("");
+  const righe = ["tv", "film", "libro"].filter((t) => S.tipo === "tutti" || S.tipo === t).map((t) => { const L = (PIA.L || []).filter((x) => x.t === t && !escluso(x.id)); return L.length ? `<h2>${TIPI[t]} ${t === "tv" ? "scelte" : "scelti"} dall'IA</h2>${striscia(L, true, "ia-" + t)}` : ""; }).join("");
   return `<div class="card" style="margin-top:12px"><b>Consigli dell'IA</b><p class="sub">${PIA.at ? `Ultimi: ${new Date(PIA.at).toLocaleDateString("it-IT", { day: "numeric", month: "long" })}, ${iaCosto(PIA.costo)}. ` : ""}Invia ad Anthropic titoli, voti e note.</p>${IAS.busy ? `<p class="sub" role="status">${esc(IAS.busy)}</p><button class="btn" data-a="iastop">Annulla</button>` : `<button class="btn pri" data-a="iavai">${PIA.at ? "Nuovi consigli" : "Consigliami qualcosa"}</button>`}${IAS.err ? `<p class="sub" role="alert" style="color:var(--warn)">${esc(IAS.err)}</p>` : ""}</div>` + righe;
 }
 
@@ -598,12 +752,12 @@ async function copia(t) {
 }
 function vScopri() {
   setTimeout(() => caricaFeed(), 0);
-  const O = ["c-tv", "c-film", "c-libro", "t-tv", "t-film", "t-libro", "nf-tv", "nf-film", "pv-tv", "pv-film", "dp-tv", "dp-film", "n-libro"], righe = FEED.righe || {}, n = piaciuti().length;
+  const O = ["c-tv", "c-film", "c-libro", "u-film", "u-tv", "e-tv", "t-tv", "t-film", "t-libro", "nf-tv", "nf-film", "pv-tv", "pv-film", "dp-tv", "dp-film", "n-libro"], righe = FEED.righe || {}, n = piaciuti().length;
   const h = O.filter((k) => righe[k] && (S.tipo === "tutti" || righe[k].tipo === S.tipo)).map((k) => { const g = righe[k], L = g.L.filter((x) => !escluso(x.id)).slice(0, 20); if (!L.length) return "";
-    return `<h2>${esc(g.tit)}</h2>${g.sotto ? `<p class="sub small" style="margin:-6px 0 10px">${esc(g.sotto)}</p>` : ""}${striscia(L, k[0] === "c")}`; }).join("");
-  return `<div class="chips">${["tutti", "tv", "film", "libro"].map((t) => `<button class="chip ${S.tipo === t ? "on" : ""}" data-a="stipo" data-v="${t}">${TIPI[t] || "Tutto"}</button>`).join("")}</div>` + (S.tipo === "libro" ? "" : avvisoChiave())
+    return `<h2>${esc(g.tit)}</h2>${g.sotto ? `<p class="sub small" style="margin:-6px 0 10px">${esc(g.sotto)}</p>` : ""}${striscia(L, k[0] === "c", k, k[0] === "u")}`; }).join("");
+  return `<button class="btn" data-a="vista" data-v="calibra" style="width:100%">Affina i miei gusti</button><div class="chips">${["tutti", "tv", "film", "libro"].map((t) => `<button class="chip ${S.tipo === t ? "on" : ""}" data-a="stipo" data-v="${t}">${TIPI[t] || "Tutto"}</button>`).join("")}</div>` + (S.tipo === "libro" ? "" : avvisoChiave())
     + (n < 3 ? `<div class="card" style="margin-top:12px"><b>${n ? "Aggiungi altri titoli che ti sono piaciuti" : "I consigli partono dai tuoi gusti"}</b><p class="sub">Con una decina di giudizi diventano più precisi.</p><button class="btn pri" data-a="vista" data-v="rapido">Segna cosa hai già visto</button></div>` : "") + bloccoIA(n)
-    + S.err.slice(0, 3).map((e) => `<p class="sub" style="color:var(--warn)">${esc(e)}</p>`).join("") + (h || (S.busy ? `<div class="vuoto">Preparo i consigli…</div>` : "")) + (h ? `<p style="margin-top:22px"><button class="btn" data-a="rifeed">Aggiorna i consigli</button></p>${n ? `<div class="card"><b>Chiedi anche a Claude</b><p class="sub">Copia i tuoi gusti e incollali in una chat di Claude: usi l'abbonamento che hai già.</p><button class="btn" data-a="claude">Copia per Claude</button></div>` : ""}` : "");
+    + S.err.slice(0, 3).map((e) => `<p class="sub" style="color:var(--warn)">${esc(e)}</p>`).join("") + (h || (S.busy ? `<div class="vuoto">Preparo i consigli…</div>` : "")) + (h ? `<p style="margin-top:22px"><button class="btn" data-a="rifeed">Aggiorna i consigli</button></p><p class="sub small">Piattaforme: dati JustWatch per l'Italia.</p>${n ? `<div class="card"><b>Chiedi anche a Claude</b><p class="sub">Copia i tuoi gusti e incollali in una chat di Claude: usi l'abbonamento che hai già.</p><button class="btn" data-a="claude">Copia per Claude</button></div>` : ""}` : "");
 }
 
 /* ---------- scheda ---------- */
@@ -630,6 +784,7 @@ async function dettagli(x) {
   let trama = d.overview, straniera = false; if (!trama) { try { trama = (await tmdb(via + n, { language: "en-US" })).overview; straniera = !!trama; } catch (e) {} }
   const cr = d.credits || {}, p = ((d["watch/providers"] || {}).results || {}).IT || {}, vid = ((d.videos || {}).results || []).filter((v) => v.site === "YouTube" && v.type === "Trailer" && /^[\w-]+$/.test(v.key)), tr = vid.find((v) => v.iso_639_1 === "it") || vid[0];
   const aut = x.t === "film" ? (cr.crew || []).filter((c) => c.job === "Director").map((c) => c.name) : (d.created_by || []).map((c) => c.name), gen = (d.genres || []).map((g) => g.name);
+  mettiProv(x.id, d["watch/providers"]);
   const o = { trama, straniera, sfondo: okPath(d.backdrop_path), gen, media: d.vote_count > 10 ? d.vote_average : 0, aut, cast: (cr.cast || []).slice(0, 12).map((c) => [c.name, c.character, okPath(c.profile_path)]), prov: (p.flatrate || []).concat(p.free || [], p.ads || []).map((k) => [k.provider_name, okPath(k.logo_path)]), nol: (p.rent || []).length > 0, trailer: tr ? tr.key : "", agg: { gen, aut: aut.slice(0, 3), attori: (cr.cast || []).slice(0, 5).map((c) => c.name), img: okPath(d.poster_path) } };
   if (x.t === "film") {
     const it = (((d.release_dates || {}).results || []).find((r) => r.iso_3166_1 === "IT") || {}).release_dates || [], date = it.filter((r) => r.type >= 2 && r.type <= 4).map((r) => r.release_date.slice(0, 10)).sort();
@@ -681,6 +836,19 @@ document.addEventListener("click", async (ev) => {
   else if (a === "chiudi") chiudi();
   else if (a === "filtro") { F[b.dataset.k] = v; disegna(); }
   else if (a === "ctipo") { C.tipo = v; disegna(); cerca(); }
+  else if (a === "voglio") { aggiungi(pulisci(Object.assign({}, VISTI[id], { perche: "" })), "da"); toast("Aggiunto alla lista"); disegna(true); }
+  else if (a === "kvoto") rispondi("", +v);
+  else if (a === "kaltro") rispondi(v);
+  else if (a === "kriprova") { K.err = ""; disegna(); }
+  else if (a === "kindietro") { const x = K.prima.x, y = DB.items[x.id], ep = {}; Object.keys(y.ep || {}).forEach((k) => { ep[k] = -(Math.abs(y.ep[k]) + 1); }); DB.items[x.id] = { id: x.id, t: x.t, tit: x.tit, g: x.g, st: "da", ep, del: true, upd: Math.max(Date.now(), y.upd + 1) }; salva(); K.ora = x; K.prima = null; K.fatti--; disegna(); }
+  else if (a === "etipo") { E.tipo = v; disegna(); }
+  else if (a === "eprepara") preparaElenco();
+  else if (a === "eannulla") { E.giro++; E.busy = ""; E.L = null; disegna(); }
+  else if (a === "esi") { const o = E.L[+b.dataset.i]; o.si = !o.si; disegna(); }
+  else if (a === "ealtri") { E.L[+b.dataset.i].apri = true; disegna(); }
+  else if (a === "escegli") { const o = E.L[+b.dataset.i]; o.id = v; o.dub = false; o.apri = true; o.si = true; o.doppio = false; disegna(); }
+  else if (a === "evoto") { const o = E.L[+b.dataset.i]; o.voto = o.voto === +v ? 0 : +v; o.si = true; disegna(); }
+  else if (a === "esalva") salvaElenco();
   else if (a === "rtipo") { R.tipo = v; R.q = ""; R.L = null; disegna(); caricaRap(); }
   else if (a === "raltri") caricaRap(true);
   else if (a === "giudica") { giudica(id, +v); disegnaRap(); }
@@ -689,7 +857,7 @@ document.addEventListener("click", async (ev) => {
   else if (a === "iavai") consigliaIA();
   else if (a === "iastop") { if (IA.ctrl) IA.ctrl.abort(); }
   else if (a === "claude") toast(await copia(perClaude()) ? "Copiato: incollalo in Claude" : "Copia non riuscita");
-  else if (a === "nointeressa") { const x = VISTI[id]; DB.items[id] = Object.assign({}, DB.items[id], { id, t: x.t, tit: x.tit, st: "da", del: true, no: true, upd: Date.now() }); salva(); const p = [...document.querySelectorAll(".striscia")].map((e) => e.scrollLeft); disegna(); document.querySelectorAll(".striscia").forEach((e, i) => { e.scrollLeft = p[i] || 0; }); }
+  else if (a === "nointeressa") { const x = VISTI[id]; DB.items[id] = Object.assign({}, DB.items[id], { id, t: x.t, tit: x.tit, st: "da", del: true, no: true, upd: Date.now() }); salva(); disegna(true); }
   else if (a === "stato") { const x = item(id); if (x) cambia(id, { st: v, fin: v === "fatto" ? x.fin || isoG() : "" }); else aggiungi(Object.assign({}, VISTI[id], pulisci((DET[id] || {}).agg), v === "fatto" ? { fin: isoG() } : {}), v);
     if (v === "fatto") completa(id);
     disegnaScheda(); }
@@ -715,6 +883,7 @@ let tq;
 document.addEventListener("input", (ev) => {
   const t = ev.target;
   if (t.id === "q") { C.q = t.value; clearTimeout(tq); tq = setTimeout(cerca, 450); }
+  if (t.id === "etesto") E.testo = t.value;
   if (t.id === "rq") { R.q = t.value; clearTimeout(tq); tq = setTimeout(() => caricaRap(), 450); }
   if (t.id === "fq") { F.q = t.value; const p = t.selectionStart; disegna(); const n = $("#fq"); n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} }
 });
