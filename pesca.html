@@ -109,6 +109,7 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0}
 .rb{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 44px;gap:10px;align-items:center;width:100%;min-height:52px;background:none;border:0;border-top:1px solid var(--line);padding:7px 0;text-align:left}.rb .sub{display:block}.rb .tr{height:16px}.rb .tr i{display:block;height:16px;border-radius:0 4px 4px 0;background:#36a9c9}.rb .tr i.deb{background:#1c5a78}.rb .v{text-align:right;font-weight:700}
 @media(min-width:700px){.rb{grid-template-columns:230px minmax(0,1fr) 50px}}
 .rendb{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}.rendb .sub{display:block}
+.scal{margin:0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -127,7 +128,7 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0}
 /* Pesca: archivio delle gare di feeder. Pagina pubblica senza dati personali:
    gare, note e classifiche stanno solo sul dispositivo e in pesca.json nel repository PRIVATO.
    Token e chiave IA arrivano da Casa Panel a ogni apertura e restano solo in memoria. */
-const VER = "1.3", FILE = "pesca.json", K_DB = "pesca-db-v1", K_SYNC = "pesca-sync-v1";
+const VER = "1.3.1", FILE = "pesca.json", K_DB = "pesca-db-v1", K_SYNC = "pesca-sync-v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const leggi = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -186,12 +187,11 @@ let DB = vuoto(), VISTA = "home", CAMPO = null, APERTO = null, MOD = false, ANNO
    pesca-fipsas/indice.json (tutti i campi), elenco/<anno>.json (elenco leggero per la ricerca), campi/<campo>.json (picchetti e pesi).
    Si caricano da soli l'elenco e i campi dove hai gare; gli altri campi solo quando li apri. Restano sul dispositivo (IndexedDB).
    Quello che aggiungi tu (verso, note, foto, "non sono io") va in pesca.json con lo stesso id della gara, "gara:f<numero>". */
-const ARC = { campi: {}, ind: {}, el: {}, alb: {}, rep: [], prog: [], progOk: false, agg: "", manca: 0, sha: {}, busy: false, err: "" }; let MEM = null, RIGHE = null;
+const ARC = { campi: {}, ind: {}, el: {}, alb: {}, rep: [], agg: "", manca: 0, sha: {}, busy: false, err: "" }; let MEM = null, RIGHE = null;
 const idb = (m, f) => new Promise((ok, no) => { let r; try { r = indexedDB.open("pesca-archivio", 1); } catch (e) { return no(e); } r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onerror = () => no(r.error); r.onsuccess = () => { const t = r.result.transaction("f", m), q = f(t.objectStore("f")); t.oncomplete = () => { r.result.close(); ok(q.result); }; t.onerror = t.onabort = () => { r.result.close(); no(t.error); }; }; });
 function arcMetti(nome, j) {
   const [dir, n] = nome.includes("/") ? nome.split("/") : ["", nome];
-  if (nome === "programma") { ARC.prog = (Array.isArray(j.gare) ? j.gare : []).filter((x) => Array.isArray(x) && okData(x[1])).map((x) => ({ n: String(x[0]), data: x[1], disc: x[2] ? "colpo" : "feeder", nome: String(x[3] || ""), k: String(x[4] || ""), campo: String(x[5] || ""), dove: String(x[6] || ""), liv: String(x[7] || "") })); ARC.progOk = true; }
-  else if (nome === "report") ARC.rep = Array.isArray(j.report) ? j.report : [];
+  if (nome === "report") ARC.rep = Array.isArray(j.report) ? j.report : [];
   else if (nome === "indice") { ARC.agg = String(j.agg || ""); ARC.manca = +j.mancano || 0; ARC.ind = {}; for (const [k, x] of Object.entries(j.campi || {})) if (Array.isArray(x)) ARC.ind[k] = { nome: String(x[0]), dove: String(x[1] || ""), n: +x[2] || 0, pic: +x[3] || 0, mie: +x[4] || 0, alias: (x[5] || []).map(pul) }; RIGHE = null; }
   else if (dir === "elenco" && Array.isArray(j.gare)) { ARC.el[n] = j.gare; RIGHE = null; }
   else if (dir === "campi" && Array.isArray(j.gare)) ARC.campi[n] = { nome: String(j.nome || n), alias: (j.alias || []).map(pul), L: j.gare.filter((r) => okData(r.d)).map((r) => ({ n: String(r.n), data: r.d, nome: String(r.m || ""), disc: r.f === "colpo" ? "colpo" : "feeder", tr: String(r.t || ""), dove: String(r.c || ""), st: r.st, io: r.io || null, cl: (r.cl || []).map((x) => ({ a: x[0], s: x[1], p: x[2], c: "", q: "", g: x[3], z: x[4] })) })) };
@@ -210,7 +210,7 @@ async function arcCarica() {
   try {
     let L = []; try { L = await gh("GET", "/contents/pesca-fipsas"); } catch (e) { if (e.status !== 404) throw e; }
     const di = (n) => L.find((f) => f.name === n), ramo = async (n) => { const d = di(n), o = {}; if (d) for (const f of (await gh("GET", "/git/trees/" + d.sha)).tree || []) if (/\.json$/.test(f.path)) o[f.path.slice(0, -5)] = f.sha; return o; };
-    let nuovo = false; for (const n of ["indice", "report", "programma"]) if (di(n + ".json")) nuovo = await arcFile(n, di(n + ".json").sha) || nuovo;
+    let nuovo = false; for (const n of ["indice", "report"]) if (di(n + ".json")) nuovo = await arcFile(n, di(n + ".json").sha) || nuovo;
     ARC.alb = await ramo("campi"); if (nuovo) mostra(); nuovo = false;
     /* prima i campi dove hai gare, poi l'elenco di tutte le altre */
     const K = new Set([...arcMiei(), ...Object.keys(ARC.campi)]);
@@ -225,7 +225,7 @@ async function arcLocale() {
   const leggiU = async (n) => { if (ARC.sha[n]) return; const v = await idb("readonly", (s) => s.get(n)); if (v && !ARC.sha[n]) { arcMetti(n, JSON.parse(v.t)); ARC.sha[n] = v.sha; } };
   try {
     const K = (await idb("readonly", (s) => s.getAllKeys())).map(String); if (!K.length) return;
-    for (const n of ["indice", "report", "programma"]) await leggiU(n); const M = new Set(arcMiei());
+    for (const n of ["indice", "report"]) await leggiU(n); const M = new Set(arcMiei());
     for (const n of K) if (n.startsWith("campi/") && M.has(n.slice(6))) await leggiU(n); disegna(true);
     for (const n of K) if (n.startsWith("elenco/")) await leggiU(n); disegna(true);
   } catch (e) { }
@@ -250,8 +250,6 @@ const UFF = ["zona", "set", "pic", "peso", "piazz", "su"];
 function tutti() {
   if (MEM) return MEM; const M = new Map(), via = new Set(), G = new Map();
   for (const x of Object.values(DB.items)) { if (x.del) via.add(x.id); else M.set(x.id, x); }
-  /* gare aggiunte dal programma FIPSAS: se la data cambia li', cambia anche qui */
-  for (const p of ARC.prog) { const x = M.get("gara:f" + p.n); if (x && x.prog && x.data !== p.data) M.set(x.id, Object.assign({}, x, { data: p.data })); }
   const visti = new Set(), cam = [...M.values()].filter((x) => x.id.startsWith("campo:")), kd = (c, d) => c + "|" + d;
   for (const x of M.values()) if (x.id.startsWith("gara:") && !/^gara:f\d+$/.test(x.id)) { const k = kd(x.campo, x.data); if (!G.has(k)) G.set(k, []); G.get(k).push(x.id); }
   for (const [key, A] of Object.entries(ARC.campi)) {
@@ -262,11 +260,13 @@ function tutti() {
       // FIPSAS a volte carica lo stesso file per due prove: conta una volta sola
       if (r.cl.length) { const f = r.data + JSON.stringify(r.cl.slice(0, 5)) + r.cl.length; if (visti.has(f) && !M.has("gara:f" + r.n)) continue; visti.add(f); }
       const id = "gara:f" + r.n, b = daArc(r, cid), ov = M.get(id); if (via.has(id)) continue;
-      if (ov) { const o = Object.assign({}, b); for (const k in ov) if (pieno(ov[k]) && k !== "campo" && !(ov.prog && k === "data")) o[k] = ov[k]; o.noio = ov.noio; if (o.noio) Object.assign(o, { zona: "", set: "", pic: null, peso: null, piazz: null, su: null }); M.set(id, o); continue; }
+      if (ov) { const o = Object.assign({}, b); for (const k in ov) if (pieno(ov[k]) && k !== "campo") o[k] = ov[k]; o.noio = ov.noio; if (o.noio) Object.assign(o, { zona: "", set: "", pic: null, peso: null, piazz: null, su: null }); M.set(id, o); continue; }
       const L = (G.get(kd(cid, r.data)) || []).map((i) => M.get(i));
       if (L.some((x) => x.cl.length && !x.viaArc && stessaCl(x.cl, r.cl))) continue;
       const v = b.noio ? null : L.find((x) => !x.cl.length && !x.noio && (x.pic == null || x.pic === b.pic));
       if (v) { const o = Object.assign({}, b); for (const k in v) if (pieno(v[k]) && !(v.stima && UFF.includes(k) && pieno(b[k]))) o[k] = v[k]; Object.assign(o, { id: v.id, fn: r.n, cl: r.cl, noio: false, arc: false, viaArc: true }); M.set(v.id, o); continue; }
+      const s = b.noio && b.disc === "feeder" && r.cl.length && A.L.filter((x) => x.data === r.data && x.disc === "feeder" && x.cl.length).length === 1 ? L.filter((x) => !x.cl.length && !x.noio && !x.stima && x.disc !== "colpo") : [];
+      if (s.length === 1) { M.set(s[0].id, Object.assign({}, s[0], { fn: r.n, tr: r.tr, dove: r.dove, cl: r.cl, viaArc: true })); continue; }
       M.set(id, b);
     }
   }
@@ -413,8 +413,7 @@ function vHome() {
       <div><b>Picchetti che rendono di più</b>${B.length ? B.map((o) => esc(nomePic(o, c)) + " (" + Math.round(o.resa * 100) + "%)").join(", ") + `<br><span class="sub">Numeri come il ${esc(dataIt(S.rif.data))}</span>` : S && S.gare ? "Servono almeno due classifiche con lo stesso picchetto" : "Carica le classifiche con i picchetti"}</div>
       <div><b>Esche più usate${PS.length ? " in " + STAG[st].toLowerCase() : ""}</b>${E.length ? E.map((e) => esc(e.nome) + (e.m != null ? " (media " + n1(e.m) + "°)" : "")).join(", ") : "Nessuna indicata"}</div>` : `<div><b>I tuoi precedenti</b>Nessuna gara in archivio su questo campo</div>`}</div></section>`;
   } else if (campi().length) h += `<section class="pross" style="display:block"><h1>Dove hai la prossima gara?</h1><p>Scegli campo e data: vedi quanto pesce serve, come rendono i posti e cosa consiglia l'IA.</p><button class="btn pri" data-a="vista" data-v="ass">Apri l'assistente</button></section>`;
-  h += bottoneRend() + `<div class="annor"><button class="fre" data-a="anno" data-v="-1" aria-label="Anno precedente">‹</button><h2 class="num">Calendario ${ANNO}</h2><button class="fre" data-a="anno" data-v="1" aria-label="Anno successivo">›</button></div><div class="mesi">${MESI.map((m, i) => { const L = A.filter((g) => +g.data.slice(5, 7) === i + 1); return `<div class="mese ${ANNO === ora.getFullYear() && i === ora.getMonth() ? "ora" : ""}"><b>${m}</b>${L.map((g) => `<button class="ev ${fatta(g) ? "" : "fut"}" data-a="gara" data-id="${esc(g.id)}"><span class="g num">${+g.data.slice(8)}</span><span>${esc(nomeC(g.campo))}<span>${g.piazz != null ? n1(g.piazz) + "° di settore" : fatta(g) ? "fatta" : tolta(g) ? "non più in elenco FIPSAS" : esc(g.nome || "in programma")}</span></span></button>`).join("")}</div>`; }).join("")}</div>`;
-  h += vPreviste(ANNO);
+  h += bottoneRend() + `<div class="annor"><button class="fre" data-a="anno" data-v="-1" aria-label="Anno precedente">‹</button><h2 class="num">Calendario ${ANNO}</h2><button class="fre" data-a="anno" data-v="1" aria-label="Anno successivo">›</button></div><div class="mesi">${MESI.map((m, i) => { const L = A.filter((g) => +g.data.slice(5, 7) === i + 1); return `<div class="mese ${ANNO === ora.getFullYear() && i === ora.getMonth() ? "ora" : ""}"><b>${m}</b>${L.map((g) => `<button class="ev ${fatta(g) ? "" : "fut"}" data-a="gara" data-id="${esc(g.id)}"><span class="g num">${+g.data.slice(8)}</span><span>${esc(nomeC(g.campo))}<span>${g.piazz != null ? n1(g.piazz) + "° di settore" : fatta(g) ? "fatta" : esc(g.nome || "in programma")}</span></span></button>`).join("")}</div>`; }).join("")}</div>`;
   if (A.some(fatta)) h += `<h2>Il tuo ${ANNO}</h2>` + cifre(A);
   return h;
 }
@@ -587,7 +586,7 @@ function vAgg() {
   let h = `<div class="chips">${Object.entries(TIPI).map(([k, t]) => `<button class="chip ${T === k ? "on" : ""}" data-a="tipoAg" data-v="${k}" aria-pressed="${T === k}">${t}</button>`).join("")}</div>${T === "cal" || T === "usc" ? "" : chi}`;
   if (T === "usc") h += `<p>Racconta un'uscita o un allenamento: posto, giorno, meteo e acqua, distanza, esche, pastura, cosa hai preso. Sull'iPhone tocca il microfono della tastiera e detta. Non conta nel rendimento.</p><textarea id="agt" style="min-height:220px" aria-label="Racconto della pescata">${esc(AG.testo)}</textarea><div class="riga"><button class="btn pri" data-a="agVai">Leggi con l'IA</button><button class="btn" data-a="mano">Compila a mano</button></div>`;
   else if (T === "nota") h += `<p>Racconta com'è andata: campo, data, settore e picchetto, piazzamento, peso, distanza, esche, cosa ha funzionato. Sull'iPhone tocca il microfono della tastiera e detta.</p><textarea id="agt" style="min-height:220px" aria-label="Resoconto">${esc(AG.testo)}</textarea><p class="sub">Per incollare più note insieme separale con una riga che contiene solo ---</p>${AG.note.length ? `<p>${AG.note.length} file di testo pronti</p>` : ""}<div class="riga"><button class="btn pri" data-a="agVai">Leggi con l'IA</button><button class="btn" data-a="fnote">Scegli file di testo</button><button class="btn" data-a="mano">Compila a mano</button></div>`;
-  else h += `<p>${T === "cl" ? "Carica il PDF o le foto della classifica di una gara, con tutti i settori. L'IA trascrive settori, picchetti e pesi, poi controlli tu." : "Carica il calendario dell'anno in PDF o foto, oppure incolla il testo. Le gare finiscono in Home e si collegano ai campi che hai già."}</p>${T === "cal" ? `<textarea id="agt" aria-label="Testo del calendario">${esc(AG.testo)}</textarea>` : ""}<p>${AG.file.length ? AG.file.map((f) => esc(f.name)).join(", ") : `<span class="sub">Nessun file scelto</span>`}</p><div class="riga"><button class="btn ${AG.file.length ? "" : "pri"}" data-a="fdoc">Scegli PDF o foto</button><button class="btn ${AG.file.length || T === "cal" ? "pri" : ""}" data-a="agVai" ${AG.file.length || T === "cal" ? "" : "disabled"}>Leggi con l'IA</button>${T === "cal" ? `<button class="btn" data-a="mano">Aggiungi una gara a mano</button>` : ""}</div>`;
+  else h += `<p>${T === "cl" ? "Carica il PDF o le foto della classifica di una gara, con tutti i settori. L'IA trascrive settori, picchetti e pesi, poi controlli tu." : "Carica il calendario dell'anno in PDF o foto, oppure incolla il testo. Scegli tu quali gare mettere in Home: si collegano ai campi che hai già."}</p>${T === "cal" ? `<textarea id="agt" aria-label="Testo del calendario">${esc(AG.testo)}</textarea>` : ""}<p>${AG.file.length ? AG.file.map((f) => esc(f.name)).join(", ") : `<span class="sub">Nessun file scelto</span>`}</p><div class="riga"><button class="btn ${AG.file.length ? "" : "pri"}" data-a="fdoc">Scegli PDF o foto</button><button class="btn ${AG.file.length || T === "cal" ? "pri" : ""}" data-a="agVai" ${AG.file.length || T === "cal" ? "" : "disabled"}>Leggi con l'IA</button>${T === "cal" ? `<button class="btn" data-a="mano">Aggiungi una gara a mano</button>` : ""}</div>`;
   if (!IA.chiave) h += `<p class="sub">La lettura con l'IA funziona aprendo la scheda da Casa Panel con la chiave impostata.</p>`;
   if (AG.err) h += `<p class="err" role="alert">${esc(AG.err)}</p>`;
   return h;
@@ -595,10 +594,10 @@ function vAgg() {
 const selCampo = (i, o) => { const t = trovaCampo(o.campoN); return `<label><span>${AG.tipo === "usc" ? "Posto" : "Campo gara"}</span><select data-i="${i}" data-pk="campoId"><option value="">${AG.tipo === "usc" ? "Altro posto" : "Nuovo"}: ${esc(o.campoN || "senza nome")}</option>${campoOpz(o.campoId ?? (t ? t.id : ""))}</select></label>`; };
 function vAnteprima() {
   const T = AG.tipo, n = AG.L.filter((o) => o.si).length;
-  return `<h2>Controlla prima di salvare</h2><p class="sub">Lettura dell'IA, ${iaCosto(AG.costo)}. Correggi quello che non torna.</p>${AG.err ? `<p class="err" role="alert">${esc(AG.err)}</p>` : ""}${AG.L.map((o, i) => {
+  return `<h2>${T === "cal" && AG.L.length > 1 ? "Quali fai?" : "Controlla prima di salvare"}</h2>${T === "cal" && AG.L.length > 1 ? `<p>Ho trovato ${AG.L.length} gare. Spunta solo le tue, le altre non entrano in calendario.</p><button class="btn" data-a="calTutte">${AG.L.every((o) => o.si || !okData(o.data)) ? "Togli tutte" : "Spunta tutte"}</button>` : ""}<p class="sub">Lettura dell'IA, ${iaCosto(AG.costo)}. Correggi quello che non torna.</p>${AG.err ? `<p class="err" role="alert">${esc(AG.err)}</p>` : ""}${AG.L.map((o, i) => {
     const dop = T !== "usc" && o.id && item(o.id), det = T === "nota" || T === "usc" ? [o.catt, o.zona && "Zona " + o.zona, o.set && "settore " + o.set, o.pic != null && "picchetto " + o.pic, o.piazz != null && n1(o.piazz) + "° di settore", o.peso != null && kg(o.peso), o.dist.length && o.dist.map(n1).join(" e ") + " m", o.esche.join(", ")].filter(Boolean).join(", ") : "";
     const nP = T === "cl" ? o.cl.filter((r) => r.p != null).length : 0, io = T === "cl" && o.cl.find((r) => mio(r.c));
-    return `<div class="pre"><div class="su"><input type="checkbox" data-i="${i}" data-pk="si" ${o.si ? "checked" : ""} aria-label="Salva questa voce"><div style="flex:1;min-width:0"><div class="due"><div style="grid-column:span 2">${selCampo(i, o)}</div><label><span>Data</span><input type="date" data-i="${i}" data-pk="data" value="${esc(o.data)}"></label>${T === "usc" ? "" : `<label><span>Nome gara</span><input data-i="${i}" data-pk="nome" value="${esc(o.nome)}"></label>`}</div>${okData(o.data) ? "" : `<p class="err">Manca la data: scrivila per poter salvare.</p>`}${det ? `<p>${esc(det)}</p>` : ""}${o.rias ? `<p class="sub">${esc(o.rias)}</p>` : ""}${dop ? `<p class="sub">Aggiorna la gara già in archivio.</p>` : ""}
+    return `<div class="pre"><div class="su"><input type="checkbox" id="cal${i}" data-i="${i}" data-pk="si" ${o.si ? "checked" : ""} aria-label="Salva questa voce"><div style="flex:1;min-width:0">${T === "cal" ? `<label class="scal" for="cal${i}"><b>${okData(o.data) ? esc(dataIt(o.data, { weekday: "short", day: "numeric", month: "long", year: "numeric" })) : "Senza data"}</b><br>${esc([o.campoN, o.nome].filter(Boolean).join(", "))}</label><details ${okData(o.data) ? "" : "open"}><summary>Correggi</summary>` : ""}<div class="due"><div style="grid-column:span 2">${selCampo(i, o)}</div><label><span>Data</span><input type="date" data-i="${i}" data-pk="data" value="${esc(o.data)}"></label>${T === "usc" ? "" : `<label><span>Nome gara</span><input data-i="${i}" data-pk="nome" value="${esc(o.nome)}"></label>`}</div>${T === "cal" ? "</details>" : ""}${okData(o.data) ? "" : `<p class="err">Manca la data: scrivila per poter salvare.</p>`}${det ? `<p>${esc(det)}</p>` : ""}${o.rias ? `<p class="sub">${esc(o.rias)}</p>` : ""}${dop ? `<p class="sub">Aggiorna la gara già in archivio.</p>` : ""}
     ${T === "cl" ? `<p>${o.cl.length} concorrenti in ${new Set(o.cl.map((r) => r.a + "|" + r.s)).size} settori, ${nP} con picchetto.</p>${o.clNum ? `<p class="err">La colonna sembra un numero d'ordine, non è detto che sia il picchetto. <label class="riga"><input type="checkbox" data-i="${i}" data-pk="tieni" ${o.tieni ? "checked" : ""}> Sono i picchetti, usali nel disegno</label></p>` : ""}${io ? `<p>La tua riga: ${io.a ? "zona " + esc(io.a) + ", " : ""}settore ${esc(io.s)}, picchetto ${io.p ?? "non indicato"}, ${kg(io.g)}, ${io.z != null ? n1(io.z) + "°" : ""}</p>` : `<p class="sub">${DB.cfg.nome ? "Il tuo nome non c'è in questa classifica." : "Per trovare la tua riga scrivi in ⚙ il tuo nome come appare in classifica."}</p>`}<label class="riga"><input type="checkbox" data-i="${i}" data-pk="io" ${o.io ? "checked" : ""}> Ho partecipato a questa gara</label><label><span>Disciplina</span><select data-i="${i}" data-pk="disc">${[["feeder", "Feeder"], ["colpo", "Pesca al colpo"]].map(([k, t]) => `<option value="${k}" ${o.disc === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>${o.avvisi ? `<p class="err">${esc(o.avvisi)}</p>` : ""}<details><summary>Vedi e correggi le righe</summary><div class="scorri"><table class="tab num"><tr><th>Zona</th><th>Settore</th><th>Picch.</th><th>Concorrente</th><th>Grammi</th><th>Pos.</th></tr>${o.cl.map((r, j) => `<tr>${["a", "s", "p", "c", "g", "z"].map((k) => `<td style="min-width:${k === "c" ? 190 : 76}px"><input data-i="${i}" data-j="${j}" data-pk="${k}" value="${esc(r[k] ?? "")}" aria-label="${k === "a" ? "Zona" : k === "s" ? "Settore" : k === "p" ? "Picchetto" : k === "c" ? "Concorrente" : k === "g" ? "Grammi" : "Posizione"}"></td>`).join("")}</tr>`).join("")}</table></div></details>` : ""}</div></div></div>`; }).join("")}<div class="riga" style="margin-top:12px"><button class="btn pri" data-a="agSalva" ${n ? "" : "disabled"}>Salva${AG.L.length > 1 ? " " + n : ""}</button><button class="btn" data-a="agNo">Scarta</button></div>`;
 }
 function vImp() {
@@ -751,7 +750,7 @@ async function leggiCalendario() {
 - "nome": nome breve della gara o del campionato con la prova.
 - L'anno, se manca, è quello indicato nel titolo del documento. Oggi è ${isoG()}.`, contenuto: [...B, { type: "text", text: `Campi già in archivio: ${elC()}\n\n${AG.testo.trim() ? `<calendario>\n${AG.testo}\n</calendario>` : "Estrai le gare dal documento."}` }] });
   if (!r.dati.gare.length) throw new Error("nessuna gara trovata nel calendario");
-  return { L: r.dati.gare.map((x) => { const data = okData(x.data) ? x.data : ""; return { si: !!data, campoN: x.campo || "Da definire", data, nome: x.nome, id: garaId(x.campo, data) }; }), costo: r.costo, err: "" };
+  return { L: r.dati.gare.map((x) => { const data = okData(x.data) ? x.data : ""; return { si: !!data && r.dati.gare.length === 1, campoN: x.campo || "Da definire", data, nome: x.nome, id: garaId(x.campo, data) }; }), costo: r.costo, err: "" };
 }
 async function agVai() {
   const T = AG.tipo, testi = T === "nota" || T === "usc" ? AG.testo.split(/^\s*-{3,}\s*$/m).map((x) => x.trim()).filter(Boolean).concat(AG.note) : [];
@@ -1125,27 +1124,6 @@ document.addEventListener("click", (ev) => { const s = ev.target.closest("svg.gr
 document.addEventListener("keydown", (ev) => { const m = ev.target.closest && ev.target.closest('g[data-a="renM"]'); if (m && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); m.dispatchEvent(new MouseEvent("click", { bubbles: true })); return; } const s = ev.target.closest && ev.target.closest("svg.graf"); if (!s) return; const o = RP[s.dataset.gr], i = o.L.indexOf(RS[s.dataset.gr]); if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") { ev.preventDefault(); scorriR(s, Math.max(0, Math.min(o.L.length - 1, i + (ev.key === "ArrowLeft" ? -1 : 1)))); } else if (ev.key === "Enter") { APERTO = RS[s.dataset.gr]; MOD = false; disegnaGara(); } });
 function bottoneRend() { const P = mie().filter((g) => fatta(g) && g.piazz != null); if (P.length < 2) return ""; const t = tendenza(P); return `<button class="campo rendb" data-a="vista" data-v="rend"><span><b>Il mio rendimento</b><span class="sub">${t ? `${t.t}: ${gradi(t.a)} di media nelle ultime ${t.k} gare, prima ${gradi(t.b)}` : `Media ${gradi(pMed(P))} di settore in ${P.length} gare`}</span></span><span>›</span></button>`; }
 
-/* ---------- gare previste da FIPSAS ----------
-   pesca-fipsas/programma.json: gare senza ancora classifica, stagione in corso e prossima. In calendario vanno solo quelle scelte da lui. */
-const campoProg = (r) => campi().find((c) => r.k && c.arc === r.k) || trovaCampo(r.campo);
-function previste(anno) {
-  const M = mie(), S = new Set(M.map((g) => g.id)), oggi = isoG();
-  return ARC.prog.filter((r) => r.data >= oggi && +r.data.slice(0, 4) === anno && !S.has("gara:f" + r.n)).map((r) => { const c = campoProg(r); return Object.assign({ c, mio: r.disc === "feeder" && !!c && M.some((g) => g.campo === c.id) }, r); }).filter((r) => !(r.c && M.some((g) => g.campo === r.c.id && g.data === r.data && (g.disc || "feeder") === r.disc)));
-}
-function rigaPrev(r) { return `<div class="gara"><span class="d num"><b>${+r.data.slice(8)}</b>${MESI[+r.data.slice(5, 7) - 1].slice(0, 3).toLowerCase()}</span><span><b>${esc(r.c ? r.c.nome : r.campo)}</b><span class="t">${esc([r.nome, r.liv, r.dove, r.disc === "colpo" ? "colpo" : ""].filter(Boolean).join(", "))}</span></span><button class="btn" data-a="prevPiu" data-n="${esc(r.n)}" aria-label="${esc("Aggiungi al calendario: " + r.nome)}">Aggiungi</button></div>`; }
-function vPreviste(anno) {
-  if (anno < new Date().getFullYear() || !ARC.progOk) return ""; const L = previste(anno), A = L.filter((r) => r.mio), F = L.filter((r) => !r.mio && r.disc === "feeder"), C = L.filter((r) => r.disc === "colpo"), alt = (t, X) => X.length ? `<details><summary>${t} (${X.length})</summary>${X.slice(0, 60).map(rigaPrev).join("")}${X.length > 60 ? `<p class="sub">Mostro le prime 60 per data.</p>` : ""}</details>` : "";
-  if (!L.length) return anno > new Date().getFullYear() || new Date().getMonth() < 2 ? `<h2>Gare previste da FIPSAS</h2><p class="sub">Per il ${anno} non ce ne sono altre in elenco. Ricontrollo ogni domenica sera.</p>` : "";
-  return `<h2>Gare previste da FIPSAS</h2><div class="card"><p class="sub" style="margin-top:0">In calendario vanno solo quelle che aggiungi tu.</p>${A.length ? `<b>Sui campi dove hai già gareggiato</b>${A.map(rigaPrev).join("")}` : ""}${alt("Altre gare a feeder", F)}${alt("Pesca al colpo", C)}</div>`;
-}
-function prevAggiungi(n) {
-  const r = ARC.prog.find((x) => x.n === n); if (!r) return; let c = campoProg(r), id = c && c.id;
-  if (!id) { id = nuovoId("campo"); metti(id, { nome: r.campo, num: "auto", note: "", arc: r.k || null }); } else if (!DB.items[id]) metti(id, {});
-  metti("gara:f" + n, { campo: id, data: r.data, nome: r.nome, disc: r.disc, prog: true, noio: false }); toast("Aggiunta al calendario");
-}
-/* spostata o tolta dal programma dopo che l'ha aggiunta */
-const tolta = (g) => g.prog && ARC.progOk && g.data >= isoG() && !ARC.prog.some((r) => "gara:f" + r.n === g.id);
-
 /* ---------- pescate libere ----------
    Uscite e allenamenti senza gara. Stanno fra gli appunti (id "app:", usc: true), cosi' non entrano mai in piazzamenti, medie, picchetti e affidabilita'.
    { data, luogo (id del campo gara, o vuoto), spot (nome del posto se non e' un campo gara), catt, peso, dist[], esche[], past, mont, cond, funz[], non[], rias, testo, foto[] } */
@@ -1199,7 +1177,6 @@ document.addEventListener("click", async (ev) => {
   if (a === "vista") { VISTA = v; disegna(); scrollTo(0, 0); }
   else if (a === "renC") { REN.c = REN.c === id ? "" : id; disegna(); scrollTo(0, 0); }
   else if (a === "renM") { RS.mese = RS.mese === +v ? 0 : +v; disegna(true); }
-  else if (a === "prevPiu") { prevAggiungi(b.dataset.n); disegna(true); }
   else if (a === "anno") { ANNO += +v; disegna(true); }
   else if (a === "gara") { APERTO = id; MOD = false; disegnaGara(); }
   else if (a === "campo") apriCampo(id);
@@ -1247,6 +1224,7 @@ document.addEventListener("click", async (ev) => {
   else if (a === "tipoAg") { AG.tipo = v; AG.file = []; AG.err = ""; disegna(); }
   else if (a === "fdoc" || a === "fnote") $("#" + a).click();
   else if (a === "agVai") agVai();
+  else if (a === "calTutte") { const v = !AG.L.every((o) => o.si || !okData(o.data)); AG.L.forEach((o) => { o.si = v && okData(o.data); }); disegna(true); }
   else if (a === "agSalva") agSalva();
   else if (a === "agNo") { if (confirm("Scartare questa lettura?")) { pulisciAg({}); disegna(); } }
   else if (a === "mano" && AG.tipo === "usc") { const t = AG.testo; pulisciAg({}); APP.cat = "usc"; VISTA = "app"; uscitaNuova(t); disegna(true); }
