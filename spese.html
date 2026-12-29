@@ -4,8 +4,8 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.coingecko.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
-<title>Cruscotto Finanze · v58</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.coingecko.com https://api.anthropic.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
+<title>Cruscotto Finanze · v59</title>
 
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
@@ -376,7 +376,7 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 <div class="topbar">
 <div class="topbar-in">
 <div class="brand">
-<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v58</small></h1>
+<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v59</small></h1>
 <span class="sub" id="srcLabel">archivio locale</span>
 </div>
 <span class="filemeta" id="fileMeta"></span><span class="syncbadge hidden" id="syncBadge"></span>
@@ -8471,6 +8471,97 @@ function wPrezzi(){
  wReale().catch(function(e){console.warn(e);});
  el('wIstat').onclick=function(){this.disabled=true;this.textContent='Aggiorno…';el('paUpdate').click();};
 }
+/* ---------- IA con chiave (Claude) ----------
+   La chiave arriva da Casa Panel (ia_chiave) a ogni apertura e resta solo in memoria: mai salvata, mai sincronizzata.
+   Niente parte da solo: ogni richiesta nasce da un pulsante. In streaming, così Safari non chiude le richieste lunghe. */
+const IA = { chiave: "", ctrl: null, modello: "claude-sonnet-5-6" };
+window.addEventListener("message", (ev) => {
+  const d = ev.data; if (!d || d.tipo !== "ia-chiave" || window.parent === window || ev.source !== window.parent) return;
+  const k = String(d.chiave || "").trim(); if (!/^sk-ant-[\w-]{20,}$/.test(k) || k === IA.chiave) return;
+  IA.chiave = k; if (typeof iaPronta === "function") iaPronta();
+});
+function iaErrore(stato, tipo, msg) {
+  const m = String(msg || "");
+  if (stato === 401) return "chiave non valida o revocata: controlla ia_chiave in Casa Panel";
+  if (/credit balance|billing/i.test(m) || stato === 402) return "credito esaurito: ricarica nella Console di Claude → Billing";
+  if (/usage limit|spend/i.test(m)) return "raggiunto il limite di spesa impostato nella Console";
+  if (stato === 403) return "la chiave non ha il permesso per questa richiesta";
+  if (stato === 413) return "file troppo grandi: caricane meno alla volta";
+  if (stato === 429) return "troppe richieste: riprova tra un minuto";
+  if (stato === 529 || tipo === "overloaded_error") return "servizio sovraccarico: riprova tra poco";
+  return "risposta inattesa" + (stato ? " (" + stato + ")" : "") + (m ? ": " + m.slice(0, 160) : "");
+}
+/* chiede una risposta con struttura fissa; ritorna { dati, costo } (costo in dollari, stimato dai token) */
+async function iaChiedi(o) {
+  if (!IA.chiave) throw new Error("manca la chiave: aggiungi ia_chiave nella configurazione di Casa Panel");
+  if (IA.ctrl) throw new Error("c'è già una richiesta in corso");
+  const ctrl = IA.ctrl = new AbortController(); let fermo, scaduta = false;
+  const batti = () => { clearTimeout(fermo); fermo = setTimeout(() => { scaduta = true; ctrl.abort(); }, 120000); };
+  try {
+    batti();
+    const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: ctrl.signal, credentials: "omit", referrerPolicy: "no-referrer",
+      headers: { "content-type": "application/json", "x-api-key": IA.chiave, "anthropic-version": "2026-10-21", "anthropic-beta": "server-side-fallback-2026-07-01", "anthropic-dangerous-direct-browser-access": "true" },
+      body: JSON.stringify({ model: IA.modello, max_tokens: 32000, stream: true, fallbacks: "default", system: o.sistema, messages: [{ role: "user", content: o.contenuto }],
+        output_config: { effort: o.impegno || "medium", format: { type: "json_schema", schema: o.schema } } }) });
+    if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch (x) {} throw new Error(iaErrore(r.status, e.type, e.message)); }
+    const dec = new TextDecoder(), lett = r.body.getReader(), testi = {}, uso = {}; let buf = "", stop = "", finito = false;
+    const evento = (riga) => {
+      const d = JSON.parse(riga);
+      if (d.type === "error") throw new Error(iaErrore(0, d.error && d.error.type, d.error && d.error.message));
+      if (d.type === "message_start") Object.assign(uso, d.message.usage);
+      if (d.type === "content_block_start" && d.content_block.type === "text") testi[d.index] = d.content_block.text || "";
+      if (d.type === "content_block_delta" && d.delta.type === "text_delta") { testi[d.index] = (testi[d.index] || "") + d.delta.text; }
+      if (d.type === "message_delta") { stop = d.delta.stop_reason || stop; Object.entries(d.usage || {}).forEach(([k, v]) => { if (v != null) uso[k] = v; }); }
+      if (d.type === "message_stop") finito = true;
+    };
+    for (;;) {
+      const { done, value } = await lett.read(); if (done) break; batti();
+      buf += dec.decode(value, { stream: true }); let i;
+      while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l.startsWith("data:")) evento(l.slice(5)); }
+    }
+    if (!finito) throw new Error("risposta interrotta: riprova");
+    if (stop === "refusal") throw new Error("Claude non ha elaborato questa richiesta");
+    if (stop === "max_tokens") throw new Error("risposta troppo lunga: carica meno pagine alla volta");
+    if (stop !== "end_turn") throw new Error("risposta incompleta: riprova");
+    const ult = Object.keys(testi).map(Number).sort((a, b) => a - b).pop(); let dati;
+    try { dati = JSON.parse(testi[ult]); } catch (e) { throw new Error("risposta non leggibile: riprova"); }
+    const ing = (uso.input_tokens || 0) + 1.25 * (uso.cache_creation_input_tokens || 0) + 0.05 * (uso.cache_read_input_tokens || 0);
+    return { dati, costo: (ing * 2 + (uso.output_tokens || 0) * 10) / 1e6 };
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error(scaduta ? "nessuna risposta per 2 minuti: riprova" : "annullato");
+    if (e instanceof TypeError) throw new Error("connessione non riuscita"); throw e;
+  } finally { clearTimeout(fermo); if (IA.ctrl === ctrl) IA.ctrl = null; }
+}
+const iaCosto = (c) => c < 0.01 ? "meno di 0,01 $" : "circa " + c.toFixed(2).replace(".", ",") + " $";
+const iaOgg = (p) => ({ type: "object", properties: p, required: Object.keys(p), additionalProperties: false });
+const iaLista = (x) => ({ type: "array", items: x }), iaTx = { type: "string" }, iaNum = { type: ["number", "null"] };
+/* analisi con la chiave: parte solo dal pulsante; l'ultima resta nei dati cifrati (DB.ia) e si sincronizza con il resto */
+var wIA={busy:false,err:''};
+function iaPronta(){if(DB&&el('wIAbox'))wIADisegna();}
+function wIAUltima(){try{return DB.ia&&DB.ia.analisi?JSON.parse(DB.ia.analisi):null;}catch(e){return null;}}
+function wIAHtml(){
+ var u=wIAUltima(),h='',L=function(t,a){return a&&a.length?'<p class="w-dice" style="margin:14px 0 4px"><b>'+t+'</b></p><ul style="margin:0;padding-left:20px">'+a.map(function(x){return '<li class="w-dice" style="margin-top:4px">'+esc(x)+'</li>';}).join('')+'</ul>':'';};
+ if(IA.chiave)h+='<div class="hs-btn">'+(wIA.busy?'<span class="hs-sub" role="status" style="align-self:center">Analizzo, può servire un minuto…</span><button class="ghostbtn" type="button" id="wIAstop">Annulla</button>':'<button class="w-cta" type="button" id="wIAgo" style="border:0;cursor:pointer">'+(u?'Rifai l’analisi':'Analizza con l’IA')+'</button>')+'</div>'+(wIA.err?'<p class="hs-sub neg" role="alert" style="margin-top:8px">'+esc(wIA.err)+'</p>':'')+'<p class="hs-sub" style="margin-top:8px">Invia ad Anthropic il riassunto che vedi con «Vedi cosa invio»: totali, categorie, abbonamenti e patrimonio, non i singoli movimenti.</p>';
+ if(u)h+='<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:2px"><p class="hs-sub" style="margin-top:12px">Analisi del '+new Date(u.at).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})+' · '+iaCosto(u.costo)+'</p>'+L('Come stai andando',u.d.come)+L('Peggiorato in un anno',u.d.peggiorato)+L('Migliorato in un anno',u.d.migliorato)+
+  (u.d.azioni.length?'<p class="w-dice" style="margin:14px 0 4px"><b>Da cambiare subito</b></p>'+u.d.azioni.map(function(a){return '<div class="w-r"><span>'+esc(a.cosa)+'</span><b>'+(a.euro_anno===null?'non stimabile':v51E(a.euro_anno)+' l’anno')+'</b></div>';}).join(''):'')+
+  L('Piano a 5 anni',u.d.piano)+L('Rischi',u.d.rischi)+L('Ipotesi',u.d.ipotesi)+L('Opinione',u.d.opinione)+L('Dati che mancano',u.d.mancano)+'</div>';
+ return h;
+}
+function wIADisegna(){
+ var b=el('wIAbox');if(!b)return;b.innerHTML=wIAHtml();
+ if(el('wIAgo'))el('wIAgo').onclick=wIAVai;if(el('wIAstop'))el('wIAstop').onclick=function(){if(IA.ctrl)IA.ctrl.abort();};
+ var a=el('wAI');if(a){a.className=IA.chiave?'ghostbtn':'w-cta';a.style.textDecoration='none';a.textContent=IA.chiave?'Copia e apri Claude':'Chiedi l’analisi a Claude';el('wNota').textContent=IA.chiave?'«Copia e apri Claude» usa il tuo abbonamento, senza costi aggiunti.':'Copia un riassunto dei tuoi numeri e apre Claude: tu incolli e invii. Usa il tuo account, senza costi aggiunti.';}
+}
+async function wIAVai(){
+ wIA={busy:true,err:''};wIADisegna();
+ try{
+  var T=iaLista(iaTx),r=await iaChiedi({contenuto:wRapporto(),schema:iaOgg({come:T,peggiorato:T,migliorato:T,azioni:iaLista(iaOgg({cosa:iaTx,euro_anno:iaNum})),piano:T,rischi:T,ipotesi:T,opinione:T,mancano:T}),
+   sistema:'Analizzi le finanze di una famiglia italiana partendo dal riassunto fornito. Il lettore è esperto e vuole numeri, non premesse. Ogni voce è una frase breve e autonoma, in italiano, senza Markdown.\n- "come": 3 voci con i fatti principali. "peggiorato" e "migliorato": confronto con i 12 mesi precedenti, con gli euro; vuoti se il confronto manca.\n- "azioni": al massimo 3, le più utili, solo su spese davvero modificabili. "euro_anno" è il risparmio annuo ricavato dai numeri forniti; null se non si può stimare. Non sommare due volte lo stesso risparmio.\n- "piano": se il piano a 5 anni regge e perché. "rischi": rischi concreti di questi dati. "ipotesi": ciò che hai assunto. "opinione": il tuo parere, al massimo 2 voci. "mancano": dati che servirebbero, vuoto se nessuno.\n- Rifai i conti prima di scrivere un numero. Il mese in corso è parziale: non confrontarlo con mesi chiusi. Non presentare previsioni di mercato come certezze e non inventare dati.'});
+  if(!DB)return;
+  r.dati.azioni=r.dati.azioni.slice(0,3);DB.ia=DB.ia||{};DB.ia.analisi=JSON.stringify({at:Date.now(),costo:r.costo,d:r.dati});save();wIA.busy=false;
+ }catch(e){wIA={busy:false,err:e.message.replace(/^./,function(x){return x.toUpperCase();})};}
+ if(DB)wIADisegna();
+}
 /* ---- come sto andando: poche frasi in chiaro, e il resto lo si chiede a Claude ---- */
 function wCome(){
  var ch=mesiSenzaCorrente(0);if(ch.length<3)return '';
@@ -8480,7 +8571,7 @@ function wCome(){
  if(O&&O.e){var q0=O.r/O.e*100;f.push('In 12 mesi hai tenuto il <b class="'+(q>=q0?'pos':'neg')+'">'+P(q)+'</b> delle entrate, l’anno prima il '+P(q0)+'.');
   var su=Object.keys(T.c).filter(function(c){return c!=='TRADING LUNGO TERMINE';}).map(function(c){return {c:c,d:T.c[c]-(O.c[c]||0)};}).sort(function(a,b){return b.d-a.d;})[0];
   if(su&&su.d>=100)f.push('La spesa cresciuta di più in un anno, trading escluso, è <b>'+esc(scNome(su.c))+'</b>: '+wSegnoS(su.d)+'.');}
- return '<div class="card w2"><h2>Come sto andando</h2><div style="margin-top:4px">'+f.map(function(x){return '<p class="w-dice" style="margin-top:8px">'+x+'</p>';}).join('')+'</div><div class="hs-btn"><a class="w-cta" id="wAI" href="https://claude.ai/new" target="_blank" rel="noopener">Chiedi l’analisi a Claude</a><button class="ghostbtn" type="button" id="wVedi">Vedi cosa invio</button></div><p class="hs-sub" style="margin-top:10px">Copia un riassunto dei tuoi numeri e apre Claude: tu incolli e invii. Usa il tuo account, senza costi aggiunti.</p><textarea id="wTesto" class="hidden" readonly aria-label="Testo per Claude" style="width:100%;box-sizing:border-box;height:260px;margin-top:10px;font:12.5px/1.5 ui-monospace,Menlo,monospace;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:10px"></textarea></div>';
+ return '<div class="card w2"><h2>Come sto andando</h2><div style="margin-top:4px">'+f.map(function(x){return '<p class="w-dice" style="margin-top:8px">'+x+'</p>';}).join('')+'</div><div id="wIAbox"></div><div class="hs-btn"><a class="w-cta" id="wAI" href="https://claude.ai/new" target="_blank" rel="noopener">Chiedi l’analisi a Claude</a><button class="ghostbtn" type="button" id="wVedi">Vedi cosa invio</button></div><p class="hs-sub" id="wNota" style="margin-top:10px">Copia un riassunto dei tuoi numeri e apre Claude: tu incolli e invii. Usa il tuo account, senza costi aggiunti.</p><textarea id="wTesto" class="hidden" readonly aria-label="Testo per Claude" style="width:100%;box-sizing:border-box;height:260px;margin-top:10px;font:12.5px/1.5 ui-monospace,Menlo,monospace;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:10px"></textarea></div>';
 }
 function wRapporto(){
  var ch=mesiSenzaCorrente(0),u=ch.slice(-12),pr=ch.length>=24?ch.slice(-24,-12):[],T=wAnno(u),O=wAnno(pr),ora=perFromDate(new Date()),N=v51Mese(ora),R=[],E=function(v){return Math.round(v)+' €';};
@@ -8503,7 +8594,7 @@ function wRapporto(){
  return R.join('\n');
 }
 function wComeEventi(){
- var a=el('wAI');if(!a)return;var t=el('wTesto');
+ var a=el('wAI');if(!a)return;var t=el('wTesto');wIADisegna();
  el('wVedi').onclick=function(){t.value=wRapporto();t.classList.toggle('hidden');this.textContent=t.classList.contains('hidden')?'Vedi cosa invio':'Nascondi';};
  a.onclick=function(){
   var x=wRapporto(),ok=false,n=document.createElement('textarea');n.value=x;n.style.position='fixed';n.style.opacity='0';document.body.appendChild(n);n.focus();n.select();n.setSelectionRange(0,x.length);

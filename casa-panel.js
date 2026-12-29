@@ -12,10 +12,14 @@
  *   finanze_token: github_pat_...                                     sincronizzazione, così sull'iPad non vanno digitati)
  *   salute_url: https://0dade0.github.io/casa-panel/salute.html      (tab "Salute": archivio sanitario cifrato con un suo codice;
  *                                                                     usa lo stesso repository/token delle Spese)
+ *   libreria_url: https://0dade0.github.io/casa-panel/libreria.html  (tab "Libreria": libri, film e serie; usa lo stesso
+ *                                                                     repository/token delle Spese, o libreria_repo/libreria_token)
  *   salute_scadenze: input_text.salute_scadenze                       (facoltativo: riceve SOLO le date delle prossime scadenze
  *                                                                     per l'avviso generico e la notifica, nessun dato sanitario)
+ *   ia_chiave: sk-ant-...                                            (facoltativa: chiave API di Claude per i pulsanti IA di Salute, Spese e
+ *                                                                     Libreria; passata solo a quelle pagine e tenuta in memoria)
  */
-const CP_VERSION = '1.8.17';
+const CP_VERSION = '1.10.0';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -535,25 +539,27 @@ class CasaPanel extends HTMLElement {
       ...(this._cfg.crypto_url ? [['crypto', 'mdi:chart-line', 'Crypto']] : []),
       ...(this._cfg.finanze_url ? [['finanze', 'mdi:wallet-outline', 'Spese']] : []),
       ...(this._cfg.salute_url ? [['salute', 'mdi:heart-pulse', 'Salute']] : []),
+      ...(this._cfg.libreria_url ? [['libreria', 'mdi:bookshelf', 'Libreria']] : []),
     ];
     const lockIc = this._cfg.blocco ? (this._locked() ? 'mdi:lock-outline' : 'mdi:lock-open-variant-outline') : null;
     this._nav.innerHTML = tabs.map(([id, i, l]) => `<button class="tb ${this._tab === id ? 'on' : ''}" data-a="tab" data-t="${id}">${ic(i)}<span>${l}</span></button>`).join('')
       + `<span class="sp"></span>`
       + (lockIc ? `<button class="tb ico ${this._locked() ? '' : 'unl'}" data-a="${this._locked() ? 'unlock' : 'lock'}" title="${this._locked() ? 'Sblocca' : 'Blocca ora'}">${ic(lockIc)}</button>` : '')
       + `<button class="tb ico ${this._tab === 'avvisi' ? 'on' : ''}" data-a="tab" data-t="avvisi">${ic('mdi:bell-outline')}${alerts.length ? `<b class="badge ${alerts[0].l}">${alerts.length}</b>` : ''}</button>`;
-    const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi, crypto: () => '', finanze: () => '', salute: () => '', frigate: this._vFrigate }[this._tab] || this._vCasa;
+    const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi, crypto: () => '', finanze: () => '', salute: () => '', libreria: () => '', frigate: this._vFrigate }[this._tab] || this._vCasa;
     this._main.innerHTML = `<section class="view v-${this._tab}">${fn.call(this, alerts)}</section>`;
     // tab esterni (Crypto, Spese): ogni pagina ha il suo iframe, creato una sola volta (i render periodici non lo ricaricano)
-    const xUrl = { crypto: this._cfg.crypto_url, finanze: this._cfg.finanze_url, salute: this._cfg.salute_url, frigate: this._frigateOk() ? this._cfg.frigate_url : '' }[this._tab] || '';
+    const xUrl = { crypto: this._cfg.crypto_url, finanze: this._cfg.finanze_url, salute: this._cfg.salute_url, libreria: this._cfg.libreria_url, frigate: this._frigateOk() ? this._cfg.frigate_url : '' }[this._tab] || '';
     if (xUrl) {
       let f = this._xf.querySelector(`iframe[data-t="${this._tab}"]`);
       if (f && f.dataset.src !== xUrl) { f.remove(); f = null; }
       if (!f) {
         f = document.createElement('iframe');
-        f.dataset.t = this._tab; f.dataset.src = xUrl; f.src = (this._tab === 'salute' || this._tab === 'finanze') ? xUrl + (xUrl.includes('?') ? '&' : '?') + 'cp=' + CP_VERSION : xUrl;
+        f.dataset.t = this._tab; f.dataset.src = xUrl; f.src = ['salute', 'finanze', 'libreria'].includes(this._tab) ? xUrl + (xUrl.includes('?') ? '&' : '?') + 'cp=' + CP_VERSION : xUrl;
         f.referrerPolicy = 'no-referrer'; f.setAttribute('allow', 'clipboard-write; fullscreen; autoplay'); f.allowFullscreen = true;
-        if (this._tab === 'finanze') f.addEventListener('load', () => this._finanzeSync(f));
-        if (this._tab === 'salute') f.addEventListener('load', () => this._saluteSync(f));
+        if (this._tab === 'finanze') f.addEventListener('load', () => { this._finanzeSync(f); this._iaSync(f, 'finanze'); });
+        if (this._tab === 'salute') f.addEventListener('load', () => { this._saluteSync(f); this._iaSync(f, 'salute'); });
+        if (this._tab === 'libreria') f.addEventListener('load', () => { this._libreriaSync(f); this._iaSync(f, 'libreria'); });
         this._xf.appendChild(f);
       }
     }
@@ -586,6 +592,18 @@ class CasaPanel extends HTMLElement {
     const c = this._cfg, repo = c.salute_repo || c.finanze_repo, token = c.salute_token || c.finanze_token;
     if (!repo || !token || !f.contentWindow) return;
     try { f.contentWindow.postMessage({ tipo: 'salute-sync', repo, token, dev: c.finanze_dispositivo || 'Casa Panel' }, new URL(c.salute_url, location.href).origin); } catch (e) { /* la pagina chiederà i dati */ }
+  }
+  /* chiave IA (Claude): solo alle tre pagine che la usano e solo al loro indirizzo, mai a Crypto o Frigate */
+  _iaSync(f, t) {
+    const c = this._cfg, u = { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url }[t];
+    if (!c.ia_chiave || !u || !f.contentWindow) return;
+    try { f.contentWindow.postMessage({ tipo: 'ia-chiave', chiave: String(c.ia_chiave).trim() }, new URL(u, location.href).origin); } catch (e) { /* senza chiave restano i pulsanti di copia */ }
+  }
+  /* tab Libreria: stesso repository/token delle Spese (o libreria_repo/libreria_token), passati solo alla pagina Libreria */
+  _libreriaSync(f) {
+    const c = this._cfg, repo = c.libreria_repo || c.finanze_repo, token = c.libreria_token || c.finanze_token;
+    if (!repo || !token || !f.contentWindow) return;
+    try { f.contentWindow.postMessage({ tipo: 'libreria-sync', repo, token }, new URL(c.libreria_url, location.href).origin); } catch (e) { /* la pagina salva solo sul dispositivo */ }
   }
   _saluteEnt() { return this._cfg && this._cfg.salute_url ? (this._cfg.salute_scadenze || 'input_text.salute_scadenze') : null; }
   /* riceve dalla pagina Salute solo un elenco di date AAAA-MM-GG e lo salva nell'aiutante di HA */
