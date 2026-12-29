@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://image.tmdb.org https://covers.openlibrary.org https://archive.org https://*.archive.org https://books.google.com https://*.googleusercontent.com; connect-src https://api.anthropic.com https://api.github.com https://api.themoviedb.org https://openlibrary.org https://www.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://image.tmdb.org https://covers.openlibrary.org https://archive.org https://*.archive.org https://books.google.com https://*.googleusercontent.com; connect-src https://wikimedia.org https://query.wikidata.org https://api.anthropic.com https://api.github.com https://api.themoviedb.org https://openlibrary.org https://www.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -105,7 +105,7 @@ ol{padding-left:20px}ol li{margin:4px 0}a{color:var(--acc)}
 /* Libreria: libri, film e serie. Pagina pubblica senza dati personali:
    elenco e chiavi stanno solo sul dispositivo e in libreria.json nel repository PRIVATO.
    Il token arriva da Casa Panel a ogni apertura e resta solo in memoria. */
-const VER = "1.6", FILE = "libreria.json", K_DB = "libreria-db-v1", K_SYNC = "libreria-sync-v1", K_CACHE = "libreria-cache-v1", K_FEED = "libreria-feed-v1";
+const VER = "1.7", FILE = "libreria.json", K_DB = "libreria-db-v1", K_SYNC = "libreria-sync-v1", K_CACHE = "libreria-cache-v1", K_FEED = "libreria-feed-v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const leggi = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -387,8 +387,8 @@ function vHome() {
     + (CS.length > 1 ? `<h2>${libro ? "Cosa leggere adesso" : "Cosa guardare adesso"}</h2>${striscia(CS.slice(1, 13), true, "h-c")}` : "")
     + (U.length ? `<h2>Prossime uscite che segui</h2><div class="ora">${U.map(rigaU).join("")}</div>` : "") + (eroe ? inv : "")
     + (da.length ? `<h2>La mia lista</h2>${striscia(da, false, "h-da")}` : "")
-    + ({ tv: [["t-tv", "Serie del momento"], ["u-tv", "Nuove serie in arrivo", true], ["e-tv", "Tornano con nuovi episodi"], ["nf-tv", "Popolari su Netflix"], ["pv-tv", "Popolari su Prime Video"], ["dp-tv", "Popolari su Disney+"]],
-      film: [["t-film", "Film del momento"], ["u-film", "Film in arrivo", true], ["nf-film", "Popolari su Netflix"], ["pv-film", "Popolari su Prime Video"], ["dp-film", "Popolari su Disney+"]],
+    + ({ tv: [["t-tv", "Più popolari adesso"], ["u-tv", "Nuove serie in arrivo", true], ["e-tv", "Tornano con nuovi episodi"], ["nf-tv", "Popolari su Netflix"], ["pv-tv", "Popolari su Prime Video"], ["dp-tv", "Popolari su Disney+"]],
+      film: [["t-film", "Più popolari adesso"], ["u-film", "Film in arrivo", true], ["nf-film", "Popolari su Netflix"], ["pv-film", "Popolari su Prime Video"], ["dp-film", "Popolari su Disney+"]],
       libro: [["t-libro", "Libri del momento"], ["n-libro", "Usciti di recente"]] }[T]).map((k) => fila(...k)).join("");
 }
 /* TMDB dà la data originale: le serie della TV americana vanno in onda la sera, in Italia arrivano nella notte del giorno dopo */
@@ -685,7 +685,7 @@ const CAMPI_OL = "key,title,author_name,first_publish_year,cover_i,number_of_pag
 let FEED = leggi(K_FEED, {}), S = { tipo: T, busy: false, err: [] };
 const escluso = (id) => { const x = DB.items[id]; return !!x && (!x.del || x.no); };
 const piaciuti = () => vivi().filter((x) => (x.voto || 0) >= 7).sort((a, b) => b.voto - a.voto || b.upd - a.upd);
-const firma = () => piaciuti().map((x) => x.id + x.voto).join() + "|" + vivi().filter((x) => (x.voto && x.voto < 6) || x.st === "stop").map((x) => x.id).join() + "|" + !!DB.cfg.tmdb + "|3";
+const firma = () => piaciuti().map((x) => x.id + x.voto).join() + "|" + vivi().filter((x) => (x.voto && x.voto < 6) || x.st === "stop").map((x) => x.id).join() + "|" + !!DB.cfg.tmdb + "|4";
 /* punteggio: voto dato al titolo di partenza, posizione tra i simili, piu' titoli di partenza in comune, generi graditi, voto del pubblico */
 async function consigliVideo(t) {
   const semi = piaciuti().filter((x) => x.t === t).slice(0, 12), via = t === "film" ? "/movie/" : "/tv/", conv = t === "film" ? daFilm : daTv, P = new Map(), gen = {};
@@ -730,6 +730,33 @@ async function consigliLibri() {
   for (let i = 0; i < 14; i++) file.forEach((f) => { const x = f[i]; if (!x) return; const k = chiaveLibro(x); if (visti.has(k)) return; visti.add(k); delete x.n; o.push(x); });
   return o.slice(0, 40);
 }
+/* ---------- più popolari: tre classifiche unite ----------
+   Italia = voci più lette su Wikipedia in italiano negli ultimi 7 giorni (solo dati pubblici, nessun dato personale inviato);
+   mondo = tendenze TMDB della settimana; streaming = popolarità TMDB nel catalogo in abbonamento in Italia.
+   Le ultime due vengono entrambe da TMDB: lo streaming pesa la metà. */
+const POP_SOTTO = "Unisce i più cercati in Italia (Wikipedia, 7 giorni), le tendenze nel mondo e i popolari in streaming in Italia (TMDB)";
+async function cercatiIT() {
+  const V = new Map(); let ok = 0;
+  for (let g = 1; g <= 8 && ok < 7; g++) { /* uno alla volta: Wikimedia limita le richieste ravvicinate */
+    try { const j = await json("https://wikimedia.org/api/rest_v1/metrics/pageviews/top/it.wikipedia/all-access/" + new Date(Date.now() - g * 864e5).toISOString().slice(0, 10).replace(/-/g, "/")); j.items[0].articles.forEach((a) => { const n = String(a.article).replace(/_/g, " "); V.set(n, (V.get(n) || 0) + (+a.views || 0)); }); ok++; } catch (e) { if (g > 2 && !ok) break; /* giorno non ancora pubblicato */ }
+  }
+  if (ok < 3) throw new Error("Wikipedia non risponde");
+  const q = "SELECT ?n ?tv ?f WHERE{VALUES ?n{" + [...V.keys()].map((n) => JSON.stringify(n) + "@it").join(" ") + "} ?a schema:name ?n; schema:isPartOf <https://it.wikipedia.org/>; schema:about ?i. OPTIONAL{?i wdt:P4983 ?tv} OPTIONAL{?i wdt:P4947 ?f} FILTER(BOUND(?tv)||BOUND(?f))}";
+  const r = await fetch("https://query.wikidata.org/sparql?format=json", { method: "POST", body: new URLSearchParams({ query: q }) }); if (!r.ok) throw new Error("Wikidata non risponde (" + r.status + ")");
+  const o = { tv: new Map(), film: new Map() }; ((await r.json()).results.bindings || []).forEach((b) => [["tv", "tv"], ["f", "film"]].forEach(([k, t]) => { const n = b[k] && b[k].value; if (/^\d+$/.test(n || "")) o[t].set(t + ":" + n, Math.max(o[t].get(t + ":" + n) || 0, V.get(b.n.value) || 0)); }));
+  return { tv: ordina(o.tv), film: ordina(o.film) };
+}
+const ordina = (m) => [...m].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+async function popolari(t, wk) {
+  const da = t === "tv" ? daTv : daFilm, p = t === "tv" ? "tv" : "movie", og = isoG(), via = [10767, 10763, 10766, 10764], X = new Map();
+  const ok = (x) => x.data && x.data <= og && !(t === "tv" && x.g.some((g) => via.includes(g)));
+  const due = (u, q) => Promise.all([1, 2].map((page) => tmdb(u, Object.assign({ page }, q)))).then((j) => j.flatMap((k) => k.results).map((k) => { const x = da(k); if (!X.has(x.id)) X.set(x.id, x); return x.id; }));
+  const [mondo, str, ita] = await Promise.all([due("/trending/" + p + "/week"), due("/discover/" + p, { watch_region: "IT", with_watch_monetization_types: "flatrate", sort_by: "popularity.desc", include_adult: false }).catch(() => []), wk.then((w) => w[t]).catch(() => [])]);
+  await Promise.all(ita.slice(0, 40).filter((id) => !X.has(id)).map((id) => tmdb("/" + p + "/" + id.split(":")[1]).then((j) => { j.genre_ids = (j.genres || []).map((g) => g.id); X.set(id, da(j)); }).catch(() => {})));
+  const M = new Map(), F = [[ita.slice(0, 40), 1, "in Italia"], [mondo, 1, "nel mondo"], [str, 0.5, "in streaming"]];
+  F.forEach(([L, peso, nome]) => [...new Set(L)].filter((id) => X.has(id) && ok(X.get(id))).slice(0, 30).forEach((id, i) => { const m = M.get(id) || { n: 0, d: [] }; m.n += peso / (9 + i); m.d.push((i + 1) + "° " + nome); M.set(id, m); }));
+  return [...M].sort((a, b) => b[1].n - a[1].n).slice(0, 30).map(([id, m]) => Object.assign(X.get(id), { perche: m.d.join(" · ") }));
+}
 async function caricaFeed(forza) {
   if (S.busy) return; const f = firma(), eta = Date.now() - (FEED.at || 0);
   if (!forza && FEED.firma === f && eta < 12 * 36e5) return;
@@ -738,8 +765,8 @@ async function caricaFeed(forza) {
   if (DB.cfg.tmdb) {
     if (piaciuti().some((x) => x.t === "tv")) riga("c-tv", "tv", "Serie per te", "", () => consigliVideo("tv"));
     if (piaciuti().some((x) => x.t === "film")) riga("c-film", "film", "Film per te", "", () => consigliVideo("film"));
-    riga("t-tv", "tv", "Serie del momento", "Più seguite nel mondo questa settimana, dati TMDB", () => tmdb("/trending/tv/week").then((j) => j.results.map(daTv)));
-    riga("t-film", "film", "Film del momento", "Più seguiti nel mondo questa settimana, dati TMDB", () => tmdb("/trending/movie/week").then((j) => j.results.map(daFilm)));
+    const wk = cercatiIT(); wk.catch((e) => S.err.push("Classifica senza i più cercati in Italia: " + e.message));
+    ["tv", "film"].forEach((t) => riga("t-" + t, t, t === "tv" ? "Serie più popolari adesso" : "Film più popolari adesso", POP_SOTTO, () => popolari(t, wk)));
     const og = isoG(), fra = (g) => isoG(new Date(Date.now() + g * 864e5)), futuri = (L) => L.filter((x) => x.data >= og).sort((a, b) => a.data < b.data ? -1 : 1), due = (p, q) => Promise.all([1, 2].map((page) => tmdb(p, Object.assign({ page }, q)))).then((j) => j.flatMap((k) => k.results));
     riga("u-film", "film", "Film in arrivo", "Al cinema o in streaming in Italia nei prossimi 6 mesi", () => due("/discover/movie", { region: "IT", "release_date.gte": fra(1), "release_date.lte": fra(183), with_release_type: "2|3|4", sort_by: "popularity.desc", include_adult: false }).then((L) => futuri(L.map(daFilm))));
     riga("u-tv", "tv", "Nuove serie in arrivo", "Debutti dei prossimi 6 mesi, data di uscita originale", () => due("/discover/tv", { "first_air_date.gte": fra(1), "first_air_date.lte": fra(183), with_type: "2|4", sort_by: "popularity.desc", include_adult: false }).then((L) => futuri(L.map(daTv))));
