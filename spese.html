@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.coingecko.com https://api.anthropic.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
-<title>Cruscotto Finanze · v64</title>
+<title>Cruscotto Finanze · v65</title>
 
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
@@ -372,13 +372,14 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 @media(max-width:700px){.w-m4{grid-template-columns:minmax(0,1fr) auto auto auto!important;gap:2px 9px;font-size:13px!important}.w-m4>*:nth-child(n+2){min-width:52px!important}body.v51s #tblTarget th:nth-child(2),body.v51s #tblTarget td:nth-child(2),body.v51s #tblTarget th:nth-child(5),body.v51s #tblTarget td:nth-child(5),body.v51s #tblTarget th:nth-child(7),body.v51s #tblTarget td:nth-child(7){display:none}body.v51s #tblTarget td:first-child{white-space:normal;font-size:12.5px}body.v51s #navS{overflow-x:auto;flex-wrap:nowrap}body.v51s #navS .tab{white-space:nowrap;padding-left:9px;padding-right:9px;font-size:13px}}
 .w-h3{font-size:14px;margin:20px 0 4px}.w-dv{display:grid;gap:8px;margin-top:10px;font-size:13.5px}.w-dv>div{display:grid;grid-template-columns:minmax(0,112px) minmax(0,1fr) 74px;gap:10px;align-items:center}.w-dv span{overflow-wrap:anywhere}.w-dv span:last-child{text-align:right;font-variant-numeric:tabular-nums}.w-dv i{position:relative;height:14px;background:linear-gradient(var(--line-strong),var(--line-strong)) center/1px 100% no-repeat}.w-dv b{position:absolute;top:0;bottom:0;min-width:2px}.w-det{border-top:1px solid var(--line);margin-top:12px}.w-det summary{cursor:pointer;padding:12px 0 4px;font-size:14px;font-weight:600}
 .w-q>div{grid-template-columns:minmax(0,150px) minmax(0,1fr) 56px}.w-q i{background:none}.w-ia{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;margin-top:16px}#etfBody [data-wt]{margin-bottom:14px}[data-wt] h2{margin:0;font-size:16px}.w-pt{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:10px 0;font-size:14.5px}.w-pt>i{font-style:normal;font-weight:700;font-size:13px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:var(--ink);border:2px solid var(--c)}.w-pt p{margin:2px 0 0;font-size:15px}.w-pt small{color:var(--ink-2);margin-left:4px}
+.w-dm{border-top:1px solid var(--line)}.w-dm summary{display:flex;justify-content:space-between;gap:12px;padding:11px 0;cursor:pointer;font-size:14px;list-style:none}.w-dm summary::-webkit-details-marker{display:none}.w-dm summary>span::before{content:'▸ ';color:var(--ink-2)}.w-dm[open] summary>span::before{content:'▾ '}.w-dm[open]{padding-bottom:10px}.w-dm b{font-variant-numeric:tabular-nums}
 .w-cta{background:var(--accent);color:var(--surface);font-weight:600;font-size:14px;padding:9px 14px;border-radius:8px;text-decoration:none;display:inline-block}.w-m4{grid-template-columns:minmax(0,1fr) repeat(3,minmax(90px,auto))}
 @media(max-width:760px){.hs{grid-template-columns:minmax(0,1fr)}.hs-big{font-size:34px}}
 </style>
 <div class="topbar">
 <div class="topbar-in">
 <div class="brand">
-<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v64</small></h1>
+<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v65</small></h1>
 <span class="sub" id="srcLabel">archivio locale</span>
 </div>
 <span class="filemeta" id="fileMeta"></span><span class="syncbadge hidden" id="syncBadge"></span>
@@ -8434,7 +8435,7 @@ function wPat(){
   h+='<div class="card"><div class="card-head"><h2>Perché è cambiato</h2>'+(Y?'<div class="seg"><button type="button" data-wpt="12" aria-pressed="'+!tutto+'">12 mesi</button><button type="button" data-wpt="tutto" aria-pressed="'+tutto+'">Da '+M[0].label+'</button></div>':'')+'</div><div class="hs-mid">'+wSegno(w.tot)+'</div><p class="hs-sub">da '+v51E(y.tot)+' a '+v51E(e.tot)+'</p><div style="margin-top:10px">'+
    voce('Risparmiati',w.risp,'Entrate meno spese. Trading e rientri qui non contano: restano dentro il patrimonio.')+
    voce('Investimenti',w.merc,'Quanto hanno guadagnato o perso ETF, metalli e crypto.')+
-   voce('Non torna',w.no,Math.abs(w.no)<200?'I conti tornano.':(w.no<0?'Soldi usciti dai conti senza una spesa segnata, circa '+v51E(Math.abs(w.no)/w.mesi)+' al mese. Può essere anche un saldo letto in un giorno diverso.':'Soldi entrati sui conti senza un’entrata segnata.'))+'</div></div>';
+   voce('Non torna',w.no,Math.abs(w.no)<200?'I conti tornano.':(w.no<0?'Soldi usciti dai conti senza una spesa segnata, circa '+v51E(Math.abs(w.no)/w.mesi)+' al mese. Può essere anche un saldo letto in un giorno diverso.':'Soldi entrati sui conti senza un’entrata segnata.'))+(Math.abs(w.no)>=50?wDoveHtml(A.key,L.key):'')+'</div></div>';
  }
  function col(n,v,p,c){return '<div class="w-r"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;background:'+c+'"></i>'+n+'</span><span><b>'+v51E(v)+'</b></span><span style="color:var(--ink-2)">'+Math.round(v/e.tot*100)+'%</span>'+(A!==L?'<small>'+(tutto?'a '+A.label:'un anno fa')+' '+v51E(p)+' · '+wSegno(v-p)+'</small>':'')+'</div>';}
  var bs=pianoBase(),tr=0,u12=mesiSenzaCorrente(12);DB.movimenti.forEach(function(m){if(m.k==='S'&&m.cat==='TRADING LUNGO TERMINE'&&u12.indexOf(m.per)>=0)tr+=m.imp;});tr=u12.length?tr/u12.length:0;
@@ -8589,6 +8590,75 @@ async function wIAVai(){
  }catch(e){wIA={busy:false,err:e.message.replace(/^./,function(x){return x.toUpperCase();})};}
  if(DB)wIADisegna();
 }
+/* ---- v65: da dove viene la differenza non spiegata. Solo lettura, tutto sul dispositivo: wPerche resta la formula
+   di riferimento, qui la si scompone mese per mese e si misurano le cause che i dati permettono di calcolare. ---- */
+function wDoveFine(k){return k===currentMonthKey()?Date.now():new Date(+k.slice(0,4),+k.slice(5),0,23,59).getTime();}
+function wDoveGiro(A,B,a,b){ /* stessi conti di wPerche, con date libere e le voci separate */
+ var o={e:0,s:0,tr:0,ri:0,l:[]};
+ DB.movimenti.forEach(function(m){
+  if(!m.per||!/^\d\d_\d{4}$/.test(m.per))return;var t=wData(m);if(t<=a||t>b)return;
+  if(m.k==='E'){if(m.cat==='RITORNO INVESTIMENTO'||isRientro(m.cat))o.ri+=m.imp;else o.e+=m.imp;o.l.push(m);return;}
+  if(m.k!=='S')return;if(m.cat==='TRADING LUNGO TERMINE'||m.cat==='INVESTIMENTI'){o.tr+=m.imp;o.l.push(m);return;}
+  if(!isAccumulo(m.cat)){o.s+=scVal(m);o.l.push(m);}
+ });
+ o.dl=B.EURO.liq-A.EURO.liq;o.att=o.e-o.s-o.tr+o.ri;o.no=o.dl-o.att;return o;
+}
+function wDoveDett(x,m){var i=MESI_LISTA.indexOf(up(x.m||m.mese||''));if(i<0)return wData(m);var y=x.a||(+m.per.slice(3)+(i<+m.per.slice(0,2)-1?1:0));return new Date(y,i,+x.g||28,12).getTime();}
+function wDove(ka,kb,da,db){
+ var M=(DATA.pat?DATA.pat.months:[]).filter(function(m){return m.EURO;}),i=M.findIndex(function(m){return m.key===ka;}),j=M.findIndex(function(m){return m.key===kb;});if(i<0||j<=i)return null;
+ var A=M[i],B=M[j],a=da||wDoveFine(ka),b=db||wDoveFine(kb),T=wDoveGiro(A,B,a,b),mm=[];
+ for(var n=i+1;n<=j;n++)mm.push(Object.assign({A:M[n-1],B:M[n]},wDoveGiro(M[n-1],M[n],n===i+1?a:wDoveFine(M[n-1].key),n===j?b:wDoveFine(M[n].key))));
+ /* budget: nei conti cade tutto il giorno 27, ma le spese vere arrivano nelle settimane dopo */
+ var cav=0,ava=0,vuoti=[],rip={},dop=[];
+ DB.movimenti.forEach(function(m){
+  if(!m.per||!/^\d\d_\d{4}$/.test(m.per))return;var t=wData(m),dentro=t>a&&t<=b;
+  if(m.k==='S'&&m.budget!==undefined&&m.budget!==null&&!isAccumulo(m.cat)&&m.cat!=='TRADING LUNGO TERMINE'&&m.cat!=='INVESTIMENTI'){
+   if(haDett(m.id)){DB.dettagli[m.id].forEach(function(x){if(!isNum(x.imp))return;var d=wDoveDett(x,m),q=d>a&&d<=b;if(q!==dentro)cav+=q?-x.imp:x.imp;});if(dentro)ava+=scVal(m)-sommaDett(m.id);}
+   else if(dentro&&scVal(m)>0)vuoti.push(m);
+  }
+  if(dentro&&m.imp>=5&&m.k!=='B'){var k=[m.k,m.cat,m.sub||'',m.imp,m.per,m.giorno||''].join('|');if(rip[k])dop.push(m);rip[k]=1;}
+ });
+ /* interessi BBVA: stima netta dai tassi salvati, solo se non sono già segnati come entrata */
+ var int=0,segnati=DB.movimenti.some(function(m){var t=m.k==='E'&&m.per&&/^\d\d_\d{4}$/.test(m.per)?wData(m):0;return t>a&&t<=b&&/INTERESS/i.test(m.cat+' '+(m.sub||'')+' '+(m.note||''));});
+ function bb(m){return (m.EURO.det||[]).reduce(function(q,d){return q+(up(d.name)==='BBVA'&&d.bucket==='LIQUIDITA'&&d.v>0?d.v:0);},0);}
+ if(!segnati)for(n=i+1;n<=j;n++){var r=paBBVAMonthReturn(M[n].key);if(r)int+=bb(M[n-1])*r*.74;}
+ function conti(m){var o={};(m.EURO.det||[]).forEach(function(d){if(d.bucket==='LIQUIDITA'&&isNum(d.v))o[d.name]=(o[d.name]||0)+d.v;});return o;}
+ var ca=conti(A),cb=conti(B),nuovi=Object.keys(cb).filter(function(k){return !(k in ca)&&Math.abs(cb[k])>=1;}),via=Object.keys(ca).filter(function(k){return !(k in cb)&&Math.abs(ca[k])>=1;});
+ return {A:A,B:B,a:a,b:b,T:T,no:T.no,mm:mm,cav:cav,ava:ava,int:int,resto:T.no-cav-ava-int,vuoti:vuoti,dop:dop,ca:ca,cb:cb,nuovi:nuovi,via:via,conti:conti};
+}
+function wDoveGG(t){var d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function wDoveSeg(v){return '<span style="white-space:nowrap">'+(Math.round(v)<0?'−':Math.round(v)>0?'+':'')+v51E(Math.abs(v))+'</span>';}
+function wDoveHtml(ka,kb){return '<details class="w-det" data-wdove="'+ka+'|'+kb+'"><summary>Da dove viene la differenza</summary><div></div></details>';}
+function wDoveDis(d){
+ var k=d.dataset.wdove.split('|'),box=d.lastElementChild,f=d._f||{},x=wDove(k[0],k[1],f.a,f.b);if(!x){box.innerHTML='<p class="hs-sub">Servono almeno due rilevazioni.</p>';return;}
+ function R(n,v,s,b){return '<div class="w-r"><span>'+(b?'<b>'+n+'</b>':n)+'</span><span></span><span>'+(b?'<b>':'')+wDoveSeg(v)+(b?'</b>':'')+'</span>'+(s?'<small>'+s+'</small>':'')+'</div>';}
+ var S=x.mm.slice().sort(function(p,q){return Math.abs(q.no)-Math.abs(p.no);}),stesso=x.mm.filter(function(m){return m.no*x.no>0;}),due=S.slice(0,2).filter(function(m){return m.no*x.no>0;}),sd=due.reduce(function(a,m){return a+m.no;},0),v;
+ if(Math.abs(x.no)<50)v='La differenza è trascurabile: i conti tornano.';
+ else if(x.mm.length>2&&due.length&&Math.abs(sd)>=.7*Math.abs(x.no)&&x.mm.length-stesso.length<=x.mm.length/2)v='Nasce soprattutto in '+due.map(function(m){return '<b>'+esc(m.B.label)+'</b> ('+wDoveSeg(m.no)+')';}).join(' e ')+': guarda prima lì.';
+ else if(stesso.length>=.75*x.mm.length)v='È distribuita: '+stesso.length+' mesi su '+x.mm.length+' vanno nella stessa direzione, in media '+wDoveSeg(x.no/x.mm.length)+' al mese.'+(x.no<0?' È tipico di piccole spese non segnate.':' È tipico di piccole entrate non segnate.');
+ else v='I mesi vanno in direzioni diverse e in parte si compensano. Di solito dipende dal giorno in cui leggi i saldi.';
+ var h='<p class="w-dice" style="margin-top:6px">I movimenti dicono che i conti dovevano cambiare di <b>'+wDoveSeg(x.T.att)+'</b>. Sono cambiati di <b>'+wDoveSeg(x.T.dl)+'</b>. '+(x.no<0?'Mancano':'Ci sono in più')+' <b>'+v51E(Math.abs(x.no))+'</b>.</p><p class="w-dice" style="margin-top:8px">'+v+'</p>';
+ h+='<h3 class="w-h3">Cosa la spiega</h3>'+
+  (Math.abs(x.cav)>=1?R('Budget a cavallo dei due saldi',x.cav,'Certo. Un budget viene contato tutto il giorno 27, ma le spese dentro hanno date successive: qui cadono dall’altra parte del saldo.'):'')+
+  (x.ava>=1?R('Budget non speso del tutto',x.ava,'Certo. Contato per intero anche se hai registrato meno. Si sistema con «Chiudi al reale» in Budget.'):'')+
+  (x.int>=1?R('Interessi BBVA non segnati',x.int,'Stima netta, dai tassi salvati nelle rilevazioni.'):'')+
+  R('Resta ignota',x.resto,Math.abs(x.resto)<50?'Trascurabile.':'',1)+R('Totale differenza',x.no,'',1);
+ var p=[];
+ if(x.dop.length)p.push('<b>Movimenti uguali nello stesso giorno</b>, forse doppi: '+x.dop.slice(0,5).map(function(m){return esc(scNome(m.sub||m.cat))+' '+eur2(m.imp,'EURO')+' ('+perLabel(m.per)+')';}).join(', ')+(x.dop.length>5?' e altri '+(x.dop.length-5):'')+'.');
+ if(x.vuoti.length)p.push('<b>Budget senza spese registrate</b>, contati per intero: '+x.vuoti.length+', in tutto '+v51E(x.vuoti.reduce(function(a,m){return a+scVal(m);},0))+'. Se hai speso di meno o di più, la differenza finisce qui.');
+ if(x.nuovi.length)p.push('<b>Conti presenti solo alla fine</b>: '+x.nuovi.map(function(n){return esc(n)+' '+v51E(x.cb[n]);}).join(', ')+'. Se avevano già soldi prima, compaiono come entrata non segnata.');
+ if(x.via.length)p.push('<b>Conti presenti solo all’inizio</b>: '+x.via.map(function(n){return esc(n)+' '+v51E(x.ca[n]);}).join(', ')+'. Se non li hai svuotati, sembrano soldi usciti.');
+ S.slice(0,3).forEach(function(m){if(Math.abs(m.no)<50)return;var g=m.l.filter(function(q){var i=q.k==='E'?-q.imp:q.imp;return q.budget==null&&Math.abs(i-m.no)<=Math.max(1,Math.abs(m.no)*.01);})[0];if(g)p.push('<b>'+esc(m.B.label)+'</b>: la differenza è quasi uguale a '+(g.k==='E'?'un’entrata':'una spesa')+' segnata, '+esc(scNome(g.sub||g.cat))+' '+eur2(g.imp,'EURO')+'. Forse non era ancora sul conto, è doppia o è passata da un conto non inserito.');});
+ if(x.no<0)p.push('Soldi spostati su un conto o un portafoglio che non è nel Patrimonio: per il cruscotto sono usciti.');
+ h+='<h3 class="w-h3">Da controllare</h3><p class="hs-sub">Possibili cause, non certe.</p><ul style="margin:6px 0 0;padding-left:20px">'+p.map(function(q){return '<li class="w-dice" style="margin-top:6px">'+q+'</li>';}).join('')+'</ul>';
+ h+='<h3 class="w-h3">In che giorno hai letto i saldi?</h3><p class="hs-sub">Conto fino a fine mese, o fino a oggi per il mese in corso. Se li hai letti in un altro giorno, correggi qui: ricalcolo solo questo riquadro.</p><div class="pi-in" style="margin-top:8px"><div><label>Saldi di '+esc(x.A.label)+'</label><input type="date" data-wdd="a" value="'+wDoveGG(x.a)+'"></div><div><label>Saldi di '+esc(x.B.label)+'</label><input type="date" data-wdd="b" value="'+wDoveGG(x.b)+'"></div></div>';
+ h+='<h3 class="w-h3">Mese per mese</h3><p class="hs-sub">Tocca un mese per vedere i conti.</p>'+x.mm.slice().reverse().map(function(m){
+  var a=x.conti(m.A),b=x.conti(m.B),n=Object.keys(Object.assign({},a,b)).filter(function(q){return Math.abs((b[q]||0)-(a[q]||0))>=1;});
+  return '<details class="w-dm"><summary><span>'+esc(m.B.label)+'</span><b>'+wDoveSeg(m.no)+'</b></summary>'+R('Entrate',m.e)+R('Spese',-m.s)+(m.tr?R('Versati in trading e investimenti',-m.tr):'')+(m.ri?R('Rientrati dagli investimenti',m.ri):'')+R('I conti dovevano cambiare di',m.att,'',1)+R('Sono cambiati di',m.dl,n.map(function(q){return esc(q)+' '+wDoveSeg((b[q]||0)-(a[q]||0));}).join(' · '),1)+'</details>';}).join('');
+ box.innerHTML=h;
+ box.querySelectorAll('[data-wdd]').forEach(function(i){i.onchange=function(){var t=i.value?new Date(i.value+'T23:59:00').getTime():0;f[i.dataset.wdd]=t||undefined;if((f.a||x.a)>=(f.b||x.b)){toast('La seconda data deve venire dopo la prima');delete f[i.dataset.wdd];}d._f=f;wDoveDis(d);};});
+}
+document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.dataset&&d.dataset.wdove&&d.open&&DB)wDoveDis(d);},true);
 /* ---- v64: analisi dedicata nei singoli tab. Ogni tab manda solo i propri numeri, già calcolati qui;
    i grafici li disegna il cruscotto, l'IA scrive solo il commento. L'ultima resta in DB.ia['tab_…']. ---- */
 var wT={},wE=function(v){return Math.round(v)+' €';},wQ=function(x){return x.toFixed(1).replace('.',',')+'%';};
@@ -8745,7 +8815,7 @@ function wGrafici(u,T,O){
   if(d.length)h+='<h3 class="w-h3">Spese cambiate di più in un anno</h3><p class="hs-sub">Ultimi 12 mesi contro i 12 prima, trading escluso. Verde: spendi meno.</p>'+wBarre(d,true);
  }
  var q=wRaccordo(u),w=q.w,R=function(n,v,b){return '<div class="w-r"><span>'+n+'</span>'+(b?'<b>':'<span>')+(v<0?'−':'')+v51E(Math.abs(v))+(b?'</b>':'</span>')+'</div>';};
- if(w)h+='<h3 class="w-h3">Perché il patrimonio è cambiato</h3><p class="hs-sub">Da '+esc(q.Y.label)+' a '+esc(q.L.label)+': '+(w.tot>=0?'+':'−')+v51E(Math.abs(w.tot))+'.</p>'+wBarre([{n:'Risparmi',v:w.risp},{n:'Investimenti',v:w.merc},{n:'Non spiegati',v:w.no}]);
+ if(w)h+='<h3 class="w-h3">Perché il patrimonio è cambiato</h3><p class="hs-sub">Da '+esc(q.Y.label)+' a '+esc(q.L.label)+': '+(w.tot>=0?'+':'−')+v51E(Math.abs(w.tot))+'.</p>'+wBarre([{n:'Risparmi',v:w.risp},{n:'Investimenti',v:w.merc},{n:'Non spiegati',v:w.no}])+(Math.abs(w.no)>=50?wDoveHtml(q.Y.key,q.L.key):'');
  h+='<details class="w-det"><summary>Perché «rimasti» e «risparmi» sono diversi</summary>'+R('Rimasti in 12 mesi',q.r)+R('Più versati in trading e investimenti',q.tr)+R('Meno rientrati dagli investimenti',-q.rit)+R('Risparmio prima del trading',q.ord,1)+(w?R('Date diverse: 12 mesi chiusi contro '+esc(q.Y.label)+' - '+esc(q.L.label),w.risp-q.ord)+R('Risparmi nel patrimonio',w.risp,1)+'<p class="hs-sub" style="margin-top:8px">«Non spiegati» è un’altra cosa: la parte dei saldi che i movimenti non spiegano, per esempio un conto non inserito.</p>':'')+'</details>';
  return h;
 }
