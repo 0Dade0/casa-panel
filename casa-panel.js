@@ -16,14 +16,16 @@
  *                                                                     repository/token delle Spese, o libreria_repo/libreria_token)
  *   libreria_uscite: todo.uscite_serie_tv                            (facoltativo: elenco attività locale di HA dove la Libreria
  *                                                                     scrive i prossimi episodi, letto dall'automazione della notifica)
+ *   pesca_url: https://0dade0.github.io/casa-panel/pesca.html        (tab "Pesca": archivio delle gare di feeder; usa lo stesso
+ *                                                                     repository/token delle Spese, o pesca_repo/pesca_token)
  *   salute_scadenze: input_text.salute_scadenze                       (facoltativo: riceve SOLO le date delle prossime scadenze
  *                                                                     per l'avviso generico e la notifica, nessun dato sanitario)
- *   ia_chiave: sk-ant-...                                            (facoltativa: chiave API di Claude per i pulsanti IA di Salute, Spese e
- *                                                                     Libreria; passata solo a quelle pagine e tenuta in memoria)
+ *   ia_chiave: sk-ant-...                                            (facoltativa: chiave API di Claude per i pulsanti IA di Salute, Spese,
+ *                                                                     Libreria e Pesca; passata solo a quelle pagine e tenuta in memoria)
  *   ia_credito: input_number.claude_credito                          (facoltativo: aiutante con il credito Claude stimato; lo crea
  *                                                                     il pannello la prima volta che un amministratore scrive il saldo)
  */
-const CP_VERSION = '1.12.1';
+const CP_VERSION = '1.13.0';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -554,6 +556,7 @@ class CasaPanel extends HTMLElement {
       ...(this._cfg.finanze_url ? [['finanze', 'mdi:wallet-outline', 'Spese']] : []),
       ...(this._cfg.salute_url ? [['salute', 'mdi:heart-pulse', 'Salute']] : []),
       ...(this._cfg.libreria_url ? [['libreria', 'mdi:bookshelf', 'Libreria']] : []),
+      ...(this._cfg.pesca_url ? [['pesca', 'mdi:fish', 'Pesca']] : []),
     ];
     const lockIc = this._cfg.blocco ? (this._locked() ? 'mdi:lock-outline' : 'mdi:lock-open-variant-outline') : null;
     this._nav.innerHTML = tabs.map(([id, i, l]) => `<button class="tb ${this._tab === id ? 'on' : ''}" data-a="tab" data-t="${id}">${ic(i)}<span>${l}</span></button>`).join('')
@@ -562,20 +565,21 @@ class CasaPanel extends HTMLElement {
       + `<button class="tb ico ${this._tab === 'avvisi' ? 'on' : ''}" data-a="tab" data-t="avvisi">${ic('mdi:bell-outline')}${alerts.length ? `<b class="badge ${alerts[0].l}">${alerts.length}</b>` : ''}</button>`;
     // sul telefono la barra scorre: la scheda scelta resta visibile
     if (this._navTab !== this._tab) { this._navTab = this._tab; const on = this._nav.querySelector('.tb.on'); if (on) this._nav.scrollLeft = on.offsetLeft - (this._nav.clientWidth - on.offsetWidth) / 2; }
-    const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi, crypto: () => '', finanze: () => '', salute: () => '', libreria: () => '', frigate: this._vFrigate }[this._tab] || this._vCasa;
+    const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi, crypto: () => '', finanze: () => '', salute: () => '', libreria: () => '', pesca: () => '', frigate: this._vFrigate }[this._tab] || this._vCasa;
     this._main.innerHTML = `<section class="view v-${this._tab}">${fn.call(this, alerts)}</section>`;
     // tab esterni (Crypto, Spese): ogni pagina ha il suo iframe, creato una sola volta (i render periodici non lo ricaricano)
-    const xUrl = { crypto: this._cfg.crypto_url, finanze: this._cfg.finanze_url, salute: this._cfg.salute_url, libreria: this._cfg.libreria_url, frigate: this._frigateOk() ? this._cfg.frigate_url : '' }[this._tab] || '';
+    const xUrl = { crypto: this._cfg.crypto_url, finanze: this._cfg.finanze_url, salute: this._cfg.salute_url, libreria: this._cfg.libreria_url, pesca: this._cfg.pesca_url, frigate: this._frigateOk() ? this._cfg.frigate_url : '' }[this._tab] || '';
     if (xUrl) {
       let f = this._xf.querySelector(`iframe[data-t="${this._tab}"]`);
       if (f && f.dataset.src !== xUrl) { f.remove(); f = null; }
       if (!f) {
         f = document.createElement('iframe');
-        f.dataset.t = this._tab; f.dataset.src = xUrl; f.src = ['salute', 'finanze', 'libreria'].includes(this._tab) ? xUrl + (xUrl.includes('?') ? '&' : '?') + 'cp=' + CP_VERSION + '-' + Math.floor(Date.now() / 6e5) : xUrl; // la seconda parte cambia ogni 10 minuti: le pagine aggiornate su GitHub si vedono subito
+        f.dataset.t = this._tab; f.dataset.src = xUrl; f.src = ['salute', 'finanze', 'libreria', 'pesca'].includes(this._tab) ? xUrl + (xUrl.includes('?') ? '&' : '?') + 'cp=' + CP_VERSION + '-' + Math.floor(Date.now() / 6e5) : xUrl; // la seconda parte cambia ogni 10 minuti: le pagine aggiornate su GitHub si vedono subito
         f.referrerPolicy = 'no-referrer'; f.setAttribute('allow', 'clipboard-write; fullscreen; autoplay'); f.allowFullscreen = true;
         if (this._tab === 'finanze') f.addEventListener('load', () => { this._finanzeSync(f); this._iaSync(f, 'finanze'); });
         if (this._tab === 'salute') f.addEventListener('load', () => { this._saluteSync(f); this._iaSync(f, 'salute'); });
         if (this._tab === 'libreria') f.addEventListener('load', () => { this._libreriaSync(f); this._iaSync(f, 'libreria'); });
+        if (this._tab === 'pesca') f.addEventListener('load', () => { this._pescaSync(f); this._iaSync(f, 'pesca'); });
         this._xf.appendChild(f);
       }
     }
@@ -609,9 +613,9 @@ class CasaPanel extends HTMLElement {
     if (!repo || !token || !f.contentWindow) return;
     try { f.contentWindow.postMessage({ tipo: 'salute-sync', repo, token, dev: c.finanze_dispositivo || 'Casa Panel' }, new URL(c.salute_url, location.href).origin); } catch (e) { /* la pagina chiederà i dati */ }
   }
-  /* chiave IA (Claude): solo alle tre pagine che la usano e solo al loro indirizzo, mai a Crypto o Frigate */
+  /* chiave IA (Claude): solo alle pagine che la usano e solo al loro indirizzo, mai a Crypto o Frigate */
   _iaSync(f, t) {
-    const c = this._cfg, u = { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url }[t];
+    const c = this._cfg, u = { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url, pesca: c.pesca_url }[t];
     if (!c.ia_chiave || !u || !f.contentWindow) return;
     try { f.contentWindow.postMessage({ tipo: 'ia-chiave', chiave: String(c.ia_chiave).trim() }, new URL(u, location.href).origin); } catch (e) { /* senza chiave restano i pulsanti di copia */ }
   }
@@ -620,6 +624,12 @@ class CasaPanel extends HTMLElement {
     const c = this._cfg, repo = c.libreria_repo || c.finanze_repo, token = c.libreria_token || c.finanze_token;
     if (!repo || !token || !f.contentWindow) return;
     try { f.contentWindow.postMessage({ tipo: 'libreria-sync', repo, token }, new URL(c.libreria_url, location.href).origin); } catch (e) { /* la pagina salva solo sul dispositivo */ }
+  }
+  /* tab Pesca: stesso repository/token delle Spese (o pesca_repo/pesca_token), passati solo alla pagina Pesca */
+  _pescaSync(f) {
+    const c = this._cfg, repo = c.pesca_repo || c.finanze_repo, token = c.pesca_token || c.finanze_token;
+    if (!repo || !token || !f.contentWindow) return;
+    try { f.contentWindow.postMessage({ tipo: 'pesca-sync', repo, token }, new URL(c.pesca_url, location.href).origin); } catch (e) { /* la pagina salva solo sul dispositivo */ }
   }
   /* riceve dalla Libreria i prossimi episodi delle serie seguite e allinea l'elenco attività di HA.
      Tocca solo le voci create da qui (riconosciute dalla descrizione): quelle scritte a mano restano. */
@@ -653,7 +663,7 @@ class CasaPanel extends HTMLElement {
   _iaCosto(ev) {
     const d = ev && ev.data, c = this._cfg;
     if (!d || d.tipo !== 'ia-costo' || !c || !this._xf) return;
-    const f = [...this._xf.querySelectorAll('iframe')].find((x) => x.contentWindow === ev.source), u = f && { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url }[f.dataset.t];
+    const f = [...this._xf.querySelectorAll('iframe')].find((x) => x.contentWindow === ev.source), u = f && { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url, pesca: c.pesca_url }[f.dataset.t];
     if (!u) return;
     try { if (ev.origin !== new URL(u, location.href).origin) return; } catch (e) { return; }
     const v = Number(d.costo); if (!(v > 0 && v < 5)) return;
