@@ -25,7 +25,7 @@
  *   ia_credito: input_number.claude_credito                          (facoltativo: aiutante con il credito Claude stimato; lo crea
  *                                                                     il pannello la prima volta che un amministratore scrive il saldo)
  */
-const CP_VERSION = '1.13.0';
+const CP_VERSION = '1.14.0';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -194,6 +194,7 @@ class CasaPanel extends HTMLElement {
     Object.values(c.sicurezza).flat().forEach(add);
     if (c.esterno) { add(c.esterno.temperatura); add(c.esterno.umidita); }
     add(c.blocco); add(this._weatherId()); add(this._saluteEnt()); add(this._acquaEnt());
+    this._btProxies().forEach((p) => p.ids.forEach(add));
     Object.keys(this._hass.states).forEach((k) => { if (/^(person|switch|light|fan|cover|vacuum|lock|camera|media_player)\./.test(k)) ids.add(k); });
     this._watch = [...ids]; this._watchAt = Date.now();
     return this._watch;
@@ -476,6 +477,15 @@ class CasaPanel extends HTMLElement {
     }
     return this._hass.callService('vacuum', svc, { entity_id: id, ...extra });
   }
+  // proxy Bluetooth ESPHome: hanno solo entita' di configurazione (firmware, pulsanti), quindi l'elenco sotto non li vede.
+  // Trovati da soli dal modello del dispositivo; offline quando TUTTE le loro entita' sono non disponibili. I pulsanti non si mostrano mai.
+  _btProxies() {
+    const by = {}, devs = this._hass.devices || {};
+    Object.values(this._hass.entities || {}).forEach((e) => { if (e.platform === 'esphome' && e.device_id && this._hass.states[e.entity_id]) (by[e.device_id] = by[e.device_id] || []).push(e.entity_id); });
+    return Object.entries(by).filter(([d, ids]) => devs[d] && /bluetooth[-_ ]?proxy/i.test(`${devs[d].model || ''} ${devs[d].name || ''}`) && !ids.every((id) => this._excluded(id)))
+      .map(([d, ids]) => ({ name: devs[d].name_by_user || devs[d].name || 'Proxy Bluetooth', ids, id: ids.find((id) => id.startsWith('update.')) || '', on: ids.some((id) => this._v(id) !== 'unavailable') }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
   _offlineItems() {
     const out = new Map(), add = (name, id, why) => { if (!out.has(name)) out.set(name, { name, id, why }); };
     this._configuredIds().filter((id) => !this._ok(id) && !this._excluded(id)).forEach((id) => add(this._name(id), id, this._v(id) === 'unknown' ? 'stato sconosciuto' : this._hass.states[id] ? 'non disponibile' : 'entità non trovata'));
@@ -486,6 +496,7 @@ class CasaPanel extends HTMLElement {
       if (ids.every((id) => this._excluded(id))) return;
       if (ids.every((id) => this._v(id) === 'unavailable')) { const dv = devs[d] || {}; add(dv.name_by_user || dv.name || this._name(ids[0]), ids[0], `dispositivo offline · ${ids[0].split('.')[0]}`); }
     });
+    this._btProxies().forEach((p) => { if (!p.on) add(p.name, p.id, 'proxy Bluetooth offline'); });
     return [...out.values()];
   }
   _offlineNames() { return this._offlineItems().map((o) => o.name); }
@@ -1140,6 +1151,7 @@ class CasaPanel extends HTMLElement {
   _vAvvisi(alerts) {
     const bats = this._batteries();
     const offI = this._offlineItems();
+    const prx = this._btProxies();
     const unav = Object.values(this._hass.states).filter((s) => s.state === 'unavailable').length;
     const upd = Object.values(this._hass.states).filter((x) => x.entity_id.startsWith('update.') && x.state === 'on');
     const colB = (v) => (v <= 15 ? COL.bad : v <= 30 ? COL.warn : COL.ok);
@@ -1151,6 +1163,7 @@ class CasaPanel extends HTMLElement {
       <div class="card"><div class="cn">Salute della casa</div>
         <div class="kv"><span>Aggiornamenti</span><b class="${upd.length ? 'warn' : 'ok'}">${upd.length ? upd.length + ' disponibili' : 'tutto aggiornato'}</b></div>
         ${upd.map((u) => `<div class="kv sm" data-a="more" data-id="${u.entity_id}"><span>${esc(u.attributes.friendly_name)}</span><b class="sub">${esc(u.attributes.latest_version || '')}</b></div>`).join('')}
+        ${prx.map((p) => `<div class="kv" ${p.id ? `data-a="more" data-id="${esc(p.id)}"` : ''}><span>${ic('mdi:bluetooth', 'xs')} ${esc(p.name)}</span><b class="${p.on ? 'ok' : 'bad'}">● ${p.on ? 'Online' : 'Offline'}</b></div>`).join('')}
         <div class="kv"><span>Dispositivi non raggiungibili</span><b class="${offI.length ? 'warn' : 'ok'}">${offI.length}</b></div>
         ${offI.map((o) => `<div class="kv sm" data-a="more" data-id="${o.id}"><span>${esc(o.name)}<br><small class="sub">${esc(o.id)}</small></span><b class="sub">${esc(o.why)}</b></div>`).join('')}
         <div class="bignum"><b>${unav}</b><span>entità non disponibili in tutto Home Assistant<br><small class="sub">molte sono normali: doppioni disattivati, dispositivi spenti</small></span></div>
