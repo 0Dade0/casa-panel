@@ -136,7 +136,7 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0}
 /* Pesca: archivio delle gare di feeder. Pagina pubblica senza dati personali:
    gare, note e classifiche stanno solo sul dispositivo e in pesca.json nel repository PRIVATO.
    Token e chiave IA arrivano da Casa Panel a ogni apertura e restano solo in memoria. */
-const VER = "1.7", FILE = "pesca.json", K_DB = "pesca-db-v1", K_SYNC = "pesca-sync-v1";
+const VER = "1.8", FILE = "pesca.json", K_DB = "pesca-db-v1", K_SYNC = "pesca-sync-v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const leggi = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -214,7 +214,7 @@ function arcMetti(nome, j) {
   else if (dir === "reports") ARC.rpc[n] = Array.isArray(j.rep) ? j.rep : [];
   else if (dir === "meteo" && j.pos) ARC.met[n] = { pos: j.pos, g: j.g || {}, d: j.d || {} };
   else if (dir === "elenco" && Array.isArray(j.gare)) { ARC.el[n] = j.gare; RIGHE = null; }
-  else if (dir === "campi" && Array.isArray(j.gare)) ARC.campi[n] = { nome: String(j.nome || n), alias: (j.alias || []).map(pul), L: j.gare.filter((r) => okData(r.d)).map((r) => ({ n: String(r.n), data: r.d, nome: String(r.m || ""), disc: r.f === "colpo" ? "colpo" : "feeder", tr: String(r.t || ""), dove: String(r.c || ""), st: r.st, io: r.io || null, cl: (r.cl || []).map(rigaA), pr: (r.pr || []).map(rigaA) })) };
+  else if (dir === "campi" && Array.isArray(j.gare)) ARC.campi[n] = { nome: String(j.nome || n), alias: (j.alias || []).map(pul), misto: !!j.misto, L: j.gare.filter((r) => okData(r.d)).map((r) => ({ n: String(r.n), data: r.d, nome: String(r.m || ""), disc: r.f === "colpo" ? "colpo" : "feeder", tr: String(r.t || ""), dove: String(r.c || ""), st: r.st, io: r.io || null, cl: (r.cl || []).map(rigaA), pr: (r.pr || []).map(rigaA) })) };
   MEM = null;
 }
 const arcMiei = () => { const C = Object.values(DB.items).filter((x) => !x.del && x.id.startsWith("campo:")), K = new Set(C.map((x) => x.arc).filter(Boolean)), N = new Set(C.filter((x) => !x.arc).map((x) => pul(x.nome))); return Object.keys(ARC.ind).filter((k) => K.has(k) || ARC.ind[k].mie > 0 || N.has(pul(ARC.ind[k].nome)) || ARC.ind[k].alias.some((a) => N.has(a))); };
@@ -278,12 +278,12 @@ const UFF = ["zona", "set", "pic", "peso", "piazz", "su"];
 function tutti() {
   if (MEM) return MEM; const M = new Map(), via = new Set(), G = new Map();
   for (const x of Object.values(DB.items)) { if (x.del) via.add(x.id); else M.set(x.id, x); }
-  const visti = new Set(), cam = [...M.values()].filter((x) => x.id.startsWith("campo:")), kd = (c, d) => c + "|" + d;
-  for (const x of M.values()) if (x.id.startsWith("gara:") && !/^gara:f\d+$/.test(x.id)) { const k = kd(x.campo, x.data); if (!G.has(k)) G.set(k, []); G.get(k).push(x.id); }
+  const misti = new Set(), visti = new Set(), cam = [...M.values()].filter((x) => x.id.startsWith("campo:")), kd = (c, d) => c + "|" + d;
+  for (const x of M.values()) if (x.id.startsWith("gara:") && !/^gara:f(\d|mf)/.test(x.id)) { const k = kd(x.campo, x.data); if (!G.has(k)) G.set(k, []); G.get(k).push(x.id); }
   for (const [key, A] of Object.entries(ARC.campi)) {
     const no = [pul(A.nome), ...A.alias], c = cam.find((x) => x.arc === key) || cam.find((x) => !x.arc && no.includes(pul(x.nome))) || cam.find((x) => !x.arc && no.some((n) => n.length > 4 && pul(x.nome).includes(n))), cid = c ? c.id : "campo:arc-" + key;
     if (via.has(cid)) continue;
-    M.set(cid, Object.assign({ id: cid, nome: A.nome + (ARC.ind[key] && ARC.ind[key].dove && !A.alias.length && !pul(A.nome).includes(pul(ARC.ind[key].dove.split(" (")[0])) ? ", " + ARC.ind[key].dove : ""), num: "auto", note: "", foto: [] }, c || {}, { arc: key, alias: A.alias }));
+    M.set(cid, Object.assign({ id: cid, nome: A.nome + (ARC.ind[key] && ARC.ind[key].dove && !A.alias.length && !pul(A.nome).includes(pul(ARC.ind[key].dove.split(" (")[0])) ? ", " + ARC.ind[key].dove : ""), num: "auto", note: "", foto: [] }, c || {}, { arc: key, alias: A.alias, misto: A.misto })); if (A.misto) misti.add(cid);
     for (const r of A.L) {
       // FIPSAS a volte carica lo stesso file per due prove: conta una volta sola
       if (r.cl.length) { const f = r.data + JSON.stringify(r.cl.slice(0, 5)) + r.cl.length; if (visti.has(f) && !M.has("gara:f" + r.n)) continue; visti.add(f); }
@@ -298,6 +298,8 @@ function tutti() {
       M.set(id, b);
     }
   }
+  /* misto = classifiche di posti diversi sotto lo stesso nome (Canal Bianco senza il lato): si vedono, ma niente giudizi sui picchetti ne' medie */
+  if (misti.size) for (const [id, x] of M) if (misti.has(x.campo)) M.set(id, Object.assign({}, x, { misto: true }));
   return MEM = M;
 }
 
@@ -432,7 +434,7 @@ function postoE(c, g, r) {
 }
 /* posizione lungo il campo: il riferimento confermato ha sempre la precedenza sull'ipotesi */
 function posizioni(c, g) { const { I } = griglia(g), z = g.ver ? I.get(g.anc) : 0, v = g.ver && z != null ? g.ver : 1, P = new Map(); I.forEach((i, k) => P.set(k, v * (i - (z || 0)))); return P; }
-const conPic = (g) => g.cl.some((r) => r.p != null && r.g != null);
+const conPic = (g) => !g.misto && g.cl.some((r) => r.p != null && r.g != null);
 const rigaMia = (g) => g.cl.find((r) => r.p != null && mio(r.c)) || (g.pic == null ? null : g.cl.find((r) => r.p === g.pic && (!g.set || r.s === g.set.toUpperCase()) && (!g.zona || r.a === g.zona.toUpperCase()))) || null;
 /* una = una sola gara: si disegna con i suoi numeri. Altrimenti si sovrappongono le posizioni reali, con i numeri dell'ultima gara confermata */
 function statPic(c, G, una) {
@@ -542,7 +544,9 @@ function vPesi(T) {
   const S = F.st === "tutto" ? ["primavera", "estate", "autunno", "inverno"].map((k) => [STAG[k], G.filter((g) => stag(g.data) === k)]).filter((x) => x[1].length) : []; if (S.length > 1) h += `<h4>Peso medio per stagione</h4>${bar(S)}`;
   return h + (due ? `<p class="sub">Feeder e colpo sono insieme: per separarli usa il menu qui sopra.</p>` : "");
 }
+const MISTO = "In queste gare la classifica non dice il lato. Restano qui, fuori dai picchetti, dalle medie e dai consigli degli altri campi.";
 function vCanale(c, G0) {
+  if (c.misto) return `<p class="nota">${MISTO}</p>`;
   const dd = new Set(G0.filter((g) => g.cl.length).map((g) => g.disc || "feeder")), G = F.d && dd.size > 1 ? G0.filter((g) => (g.disc || "feeder") === F.d) : G0;
   const TT = [...new Set(G.filter((g) => g.cl.length).map((g) => g.tr || ""))].filter(Boolean).sort(), sm = G.some((g) => g.cl.length && !g.noio) && G.some((g) => g.cl.length && g.noio); if (F.t && !TT.includes(F.t)) F.t = "";
   const T = G.filter((g) => g.cl.length && (!F.t || g.tr === F.t) && (!F.io || !g.noio)); if (F.g && !T.some((g) => g.id === F.g)) F.g = "";
@@ -596,7 +600,7 @@ function barraIA(o) {
 const INVIA = "Invia ad Anthropic le tue note, i report e i dati dei picchetti di questo campo, senza i nomi degli altri concorrenti.";
 function bloccoRes(r, id, n, st) {
   const k = id + "|" + (st || ""), qui = IAS.per === id;
-  return barraIA({ a: "ianalisi", id, k, at: r && r.at, busy: qui && IAS.busy, err: qui && IAS.err, no: n ? "" : `Servono gare o classifiche con i picchetti${st && st !== "tutto" ? " in questo periodo" : " su questo campo"}.`, tx: (st && st !== "tutto" ? "Periodo: " + STAG[st].toLowerCase() + ". " : "") + INVIA }) + (r && ESI.has(k) ? `<div class="card esito">${vRes(r.dati, r.at, r.costo, r.aff)}</div>` : "");
+  return barraIA({ a: "ianalisi", id, k, at: r && r.at, busy: qui && IAS.busy, err: qui && IAS.err, no: (item(id) || {}).misto ? "Qui i lati sono mescolati: analizza il campo del lato giusto." : n ? "" : `Servono gare o classifiche con i picchetti${st && st !== "tutto" ? " in questo periodo" : " su questo campo"}.`, tx: (st && st !== "tutto" ? "Periodo: " + STAG[st].toLowerCase() + ". " : "") + INVIA }) + (r && ESI.has(k) ? `<div class="card esito">${(item(id) || {}).misto ? `<p class="nota">Analisi fatta prima di dividere i campi: mescola lato chiatte, fronte chiatte e Piantamelon.</p>` : ""}${vRes(r.dati, r.at, r.costo, r.aff)}</div>` : "");
 }
 function vCampo() {
   const c = item(CAMPO); if (!c) { VISTA = "campi"; return vCampi(); }
@@ -607,7 +611,7 @@ function vCampo() {
   ${FU.length ? `<h2>In programma</h2>${FU.map(rigaGara).join("")}` : ""}
   ${vCanale(c, CG)}
   ${vRisultati(c, CT)}
-  ${vPesi(CT)}
+  ${c.misto ? "" : vPesi(CT)}
   ${E.length ? `<div class="gt" style="margin-top:20px"><h2>Esche</h2>${vAff(affid(D.filter((g) => g.esche.length && g.piazz != null)))}</div><div class="card scorri"><table class="tab num"><tr><th>Esca</th><th class="r">Gare</th><th class="r">Piazzamento medio</th></tr>${E.map((e) => `<tr><td>${esc(e.nome)}</td><td class="r">${e.n}</td><td class="r">${e.m == null ? "–" : n1(e.m) + "°"}</td></tr>`).join("")}</table></div>` : ""}
   ${(() => { const U = uscite(c.id).filter((x) => F.st === "tutto" || !okData(x.data) || stag(x.data) === F.st); return U.length ? `<h2>Pescate libere</h2><p class="sub">Non contano nelle medie.</p>${U.map(rigaU).join("")}` : ""; })()}
   ${vIncide(c)}
@@ -1044,19 +1048,19 @@ function vAss() {
   const c = item(ASS.campo), T = c ? trattiDi(c.id) : []; if (ASS.tr && !T.some((t) => t[0] === ASS.tr)) ASS.tr = "";
   let h = `<h1 style="margin-top:6px">Dove peschi?</h1>`;
   const uc = ASS.chat[ASS.chat.length - 1], PS = leggiPosto(ASS.posto);
-  if (L.length) h += barraIA({ a: "assVai", k: "ass", at: uc ? uc.at || 1 : 0, busy: AIA.busy, err: AIA.err, no: c ? "" : "Scegli prima il campo gara.", tx: c ? (PS ? `Ti dice come impostare la gara da ${ASS.posto.toUpperCase()}.` : okData(ASS.data) ? "Ti dice come preparare la gara." : "Ti dice cosa rende di più su questo campo.") : "" });
+  if (L.length) h += barraIA({ a: "assVai", k: "ass", at: uc ? uc.at || 1 : 0, busy: AIA.busy, err: AIA.err, no: c ? (c.misto ? "Scegli il campo del lato giusto." : "") : "Scegli prima il campo gara.", tx: c ? (PS ? `Ti dice come impostare la gara da ${ASS.posto.toUpperCase()}.` : okData(ASS.data) ? "Ti dice come preparare la gara." : "Ti dice cosa rende di più su questo campo.") : "" });
   if (!L.length) return h + `<div class="vuoto">Non ci sono ancora campi gara. Si creano da soli con le classifiche FIPSAS o quando aggiungi una gara.</div>`;
   h += `<div class="due"><label class="largo"><span>Campo gara</span><select id="assCampo"><option value="">Scegli</option>${campoOpz(ASS.campo)}<option value="*">Altro campo, cerca…</option></select></label>${T.length > 1 || (T.length && gare(c.id).some((g) => conPic(g) && !g.tr)) ? `<label><span>Tratto</span><select id="assTr"><option value="">Tutti i tratti</option>${T.map(([t, n]) => `<option value="${esc(t)}" ${ASS.tr === t ? "selected" : ""}>${esc(t)} (${n})</option>`).join("")}</select></label>` : ""}<label><span>Data della gara, se c'è</span><input type="date" id="assData" value="${esc(ASS.data)}"></label><label class="largo"><span>Posto sorteggiato, se lo sai già</span><input id="assPosto" value="${esc(ASS.posto)}" placeholder="Per esempio A6" autocapitalize="characters" autocomplete="off" enterkeyhint="done"></label></div>`;
   if (!c) return h;
   const o = numeri(), miei = mie(c.id).filter(fatta), Z = miei.map((g) => g.piazz).filter((x) => x != null), rp = repDi(c);
-  if (o.T.length) h += vNumeri(o); else h += `<p class="sub">Nessuna classifica con i picchetti per questo ${ASS.tr ? "tratto" : "campo"}.</p>`;
+  if (o.T.length) h += vNumeri(o); else h += `<p class="sub">${c.misto ? MISTO : `Nessuna classifica con i picchetti per questo ${ASS.tr ? "tratto" : "campo"}.`}</p>`;
   h += `<p style="margin-top:16px"><b>In archivio:</b> ${o.feeder} feeder e ${o.colpo} al colpo con i picchetti, ${miei.length === 1 ? "1 gara tua" : miei.length + " gare tue"}${Z.length ? " (media " + n1(media(Z)) + "° di settore)" : ""}, ${rp.length === 1 ? "1 report online" : rp.length + " report online"}.</p>`;
   if (okData(ASS.data) && ASS.data >= isoG()) h += `<h2>Condizioni previste</h2>` + vPrev(c, ASS.data);
   h += vIncide(c);
   h += `<h2 id="assChat">Chiedi all'assistente</h2>${ASS.chat.map((m) => `<div class="card risp" style="margin-bottom:10px;scroll-margin-top:70px"><b>${esc(m.d)}</b><div class="ia">${m.aff ? vAff(m.aff) : ""}<p>${esc(m.r.risposta)}</p>${m.r.consigli.length ? `<ul>${m.r.consigli.map((x) => `<li>${esc(x.testo)} <span class="sub">(${FONTI[x.fonte] || x.fonte}${x.gare ? ", " + nGare(x.gare) : ""})</span></li>`).join("")}</ul>` : ""}${m.r.dubbi.length ? `<h3>Cosa non si sa</h3><ul>${m.r.dubbi.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<p class="sub">${esc(m.su)}, ${iaCosto(m.costo)}</p></div></div>`).join("")}`;
   if (AIA.busy) h += `<p role="status">${esc(AIA.busy)}</p><button class="btn" data-a="iastop">Annulla</button>`;
-  else if (IA.chiave) h += `${ASS.chat.length ? `<button class="btn" data-a="assNuova">Ricomincia</button>` : ""}<label><span>Scrivi o detta una domanda</span><input id="assDom" value="${esc(AIA.dom)}" placeholder="Per esempio: parto corto o lungo?"></label><button class="btn" data-a="assDom">Chiedi</button><p class="sub">Invia ad Anthropic i numeri qui sopra, le tue note su questo campo, i tuoi appunti e i riassunti dei report. Nessun nome di altri concorrenti.</p>`;
-  else h += `<p class="sub">I numeri funzionano sempre. Per i consigli dell'IA apri la scheda da Casa Panel con la chiave impostata.</p>`;
+  else if (IA.chiave && !c.misto) h += `${ASS.chat.length ? `<button class="btn" data-a="assNuova">Ricomincia</button>` : ""}<label><span>Scrivi o detta una domanda</span><input id="assDom" value="${esc(AIA.dom)}" placeholder="Per esempio: parto corto o lungo?"></label><button class="btn" data-a="assDom">Chiedi</button><p class="sub">Invia ad Anthropic i numeri qui sopra, le tue note su questo campo, i tuoi appunti e i riassunti dei report. Nessun nome di altri concorrenti.</p>`;
+  else if (!c.misto) h += `<p class="sub">I numeri funzionano sempre. Per i consigli dell'IA apri la scheda da Casa Panel con la chiave impostata.</p>`;
   return h;
 }
 const FONTI = { classifiche: "classifiche", meteo: "meteo e classifiche", note: "tue note", pescate: "tue pescate libere", report: "report online", appunti: "tuoi appunti", esperienza: "regola generale, non dai tuoi dati" };
@@ -1390,7 +1394,7 @@ function luna(ms) {
 }
 /* marea astronomica davanti al Delta del Po: sette costanti ricavate dal modello di marea MeteoFrance letto da Open-Meteo (prova su mesi non usati: correlazione 0,97).
    Non conta vento e pressione. Serve solo ai canali aperti sul mare. */
-const MAR = { c: [0.17716, 0.04751, -0.00095, -0.1027, -0.03147, -0.00479, 0.02371, 0.03655, 0.11542, 0.1349, -0.05143, 0.0008, 0.01547, 0.04917], w: [28.9841042, 30, 28.4397295, 30.0821373, 15.0410686, 13.9430356, 14.9589314], t0: Date.UTC(2024, 0, 1), campi: ["bianco", "brian"] };
+const MAR = { c: [0.17716, 0.04751, -0.00095, -0.1027, -0.03147, -0.00479, 0.02371, 0.03655, 0.11542, 0.1349, -0.05143, 0.0008, 0.01547, 0.04917], w: [28.9841042, 30, 28.4397295, 30.0821373, 15.0410686, 13.9430356, 14.9589314], t0: Date.UTC(2024, 0, 1), campi: ["bianco", "biancolato", "biancofronte", "piantamelon", "brian"] };
 const livMare = (ms) => { const t = (ms - MAR.t0) / 36e5; return MAR.w.reduce((s, w, i) => s + MAR.c[2 * i] * Math.cos(w * t * RAD) + MAR.c[2 * i + 1] * Math.sin(w * t * RAD), 0) * 100; };
 function marea(d) {
   const a = daRoma(d, 0), E = [], L = []; for (let i = -1; i <= 145; i++) L.push(livMare(a + i * 6e5));
@@ -1478,7 +1482,7 @@ const baseCampo = (x) => { const a = 2 * Math.PI * (+x.d.slice(5, 7) - 1 + +x.d.
 const pescosita = (g) => { const P = g.cl.filter((r) => r.g != null).map((r) => r.g); return P.length >= 8 && Math.max(...P) > 0 ? Math.log(mediana(P) + 50) : null; };
 const MEMO = new Map();
 function incide(c) {
-  const T = gare(c.id).filter((g) => g.cl.length), nc = Math.max(1, campi().filter((x) => metDi(x) && gare(x.id).filter((g) => g.cl.length).length >= GMIN).length), k = c.id + "|" + nc + "|" + T.length + "|" + (ARC.sha["meteo/" + kMet(c)] || "") + "|" + DB.items.length; if (MEMO.has(k)) return MEMO.get(k);
+  const T = gare(c.id).filter((g) => g.cl.length && !g.misto), nc = Math.max(1, campi().filter((x) => metDi(x) && gare(x.id).filter((g) => g.cl.length).length >= GMIN).length), k = c.id + "|" + nc + "|" + T.length + "|" + (ARC.sha["meteo/" + kMet(c)] || "") + "|" + DB.items.length; if (MEMO.has(k)) return MEMO.get(k);
   const G = giornate(c, T, pescosita), voci = ["t7", "dt", "p", "dp", "v", "p3", "pg", "nu", "lu", ...(MAR.campi.includes(kMet(c)) ? ["sale", "esc"] : [])], L = legami(G, voci, baseCampo);
   /* si provano molti campi: un legame deve reggere anche contando quante volte si e' cercato */
   L.forEach((x) => { x.pa = Math.min(1, x.pa * nc); x.ok = x.pa < .05 && x.stab; });
