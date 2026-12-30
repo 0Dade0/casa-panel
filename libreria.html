@@ -80,6 +80,9 @@ details.sta{background:var(--card);border:1px solid var(--line);border-radius:14
 details.sta summary{padding:13px 14px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;list-style:none}details.sta summary::-webkit-details-marker{display:none}
 .eps{padding:0 10px 10px}.epi{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:7px 2px}.epi>div{flex:1;min-width:0}.epi .ck{width:40px;height:40px;font-size:15px}
 .striscia{display:flex;gap:12px;overflow-x:auto;margin:0 -14px;padding:0 14px 6px;scrollbar-width:none;scroll-snap-type:x proximity}.striscia::-webkit-scrollbar{display:none}.striscia .el{flex:none;width:120px;scroll-snap-align:start;scroll-margin-left:14px}@media(min-width:700px){.striscia .el{width:140px}}
+.fila{position:relative}.frc{display:none}
+@media(hover:hover) and (pointer:fine){.striscia{scrollbar-width:thin;scrollbar-color:#3a4d73 transparent;padding-bottom:10px}
+.fila.sx .frc.s,.fila.dx .frc.d{display:flex}.frc{position:absolute;top:80px;z-index:3;width:44px;height:44px;border-radius:50%;align-items:center;justify-content:center;background:rgba(5,12,24,.92);border:1px solid var(--acc);color:var(--ink);font-size:24px;line-height:1;padding:0 0 3px}.frc:hover{background:var(--acc);color:#05202a}.frc.s{left:-8px}.frc.d{right:-8px}}
 .perche{color:var(--acc);font-size:12px;margin-top:3px}.nop{background:none;border:0;color:var(--sub);font-size:12px;padding:8px 0;min-height:36px}
 .rap{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px;margin-bottom:10px}.rap .su{display:flex;gap:12px;align-items:center;margin-bottom:10px}.rap .cop{width:46px;flex:none;border-radius:8px}.rap .cop .ph{font-size:8px;padding:2px}
 .giu{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.giu button{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 2px;font-size:12.5px;font-weight:600;min-height:44px}.giu button.on{background:var(--acc);color:#05202a;border-color:var(--acc)}
@@ -109,7 +112,7 @@ ol{padding-left:20px}ol li{margin:4px 0}a{color:var(--acc)}
 /* Libreria: libri, film e serie. Pagina pubblica senza dati personali:
    elenco e chiavi stanno solo sul dispositivo e in libreria.json nel repository PRIVATO.
    Il token arriva da Casa Panel a ogni apertura e resta solo in memoria. */
-const VER = "1.10", FILE = "libreria.json", K_DB = "libreria-db-v1", K_SYNC = "libreria-sync-v1", K_CACHE = "libreria-cache-v1", K_FEED = "libreria-feed-v1";
+const VER = "1.11", FILE = "libreria.json", K_DB = "libreria-db-v1", K_SYNC = "libreria-sync-v1", K_CACHE = "libreria-cache-v1", K_FEED = "libreria-feed-v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const leggi = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -467,8 +470,8 @@ function mesi(k) {
   return Object.keys(M).sort().map((m) => `<h3 class="mese">${esc(dataIt(m + "-15", { month: "long", year: "numeric" }).replace(/^./, (c) => c.toUpperCase()))}</h3>${blocco(M[m].sort((a, b) => (a.quando || a.data) < (b.quando || b.data) ? -1 : 1), "m-" + k + m)}`).join("");
 }
 function prossimiMesi() {
-  setTimeout(() => caricaFeed(), 0); const z = (t, sub, h) => h ? `<h2 style="margin-top:34px">${t}</h2><p class="sub small" style="margin:-6px 0 0">${sub}</p>${h}` : "", an = (((FEED.righe || {})["a-tv"] || {}).L || []).filter((x) => !giaSopra(x));
-  return (T === "film" ? z("Al cinema e in streaming", "Le uscite italiane dei prossimi 6 mesi", mesi("u-film")) : z("Tornano le serie famose", "Nuove stagioni nei prossimi 6 mesi", mesi("e-tv")) + z("Nuove serie in arrivo", "Le novità annunciate dalle principali piattaforme", mesi("u-tv")) + (an.length ? z("Annunciate, data da definire", "Ritorni e novità già annunciati, senza un giorno", blocco(an, "m-a-tv")) : ""))
+  setTimeout(() => caricaFeed(), 0); const z = (t, sub, h) => h ? `<h2 style="margin-top:34px">${t}</h2><p class="sub small" style="margin:-6px 0 10px">${sub}</p>${h}` : "", an = (((FEED.righe || {})["a-tv"] || {}).L || []).filter((x) => !giaSopra(x));
+  return (T === "film" ? z("Al cinema e in streaming", "Le uscite italiane dei prossimi 6 mesi", mesi("u-film")) : z("Tornano le serie famose", "Nuove stagioni nei prossimi 6 mesi", mesi("e-tv")) + z("Nuove serie in arrivo", "Le novità annunciate dalle principali piattaforme", mesi("u-tv")) + (an.length ? z("Più avanti o senza data", "Annunciate oltre i prossimi 6 mesi, o senza un giorno preciso", blocco(an, "m-a-tv")) : ""))
     + (S.busy ? `<p class="sub">Sto ancora caricando il calendario…</p>` : S.err.length ? `<p class="sub" style="color:var(--warn)">Alcuni dati non si sono caricati: ${esc(S.err[0])}</p>` : "");
 }
 function vCal() {
@@ -525,7 +528,7 @@ function disegna(morbido) {
   const sc = {}; if (morbido) document.querySelectorAll(".striscia").forEach((e) => { sc[e.dataset.k] = e.scrollLeft; });
   $("#main").innerHTML = { home: vHome, scopri: vScopri, rapido: vRapido, elenco: vElenco, calibra: vCalibra, cerca: vCerca, lib: vLib, cal: vCal, imp: vImp }[VISTA]();
   if (VISTA === "cerca") disegnaRis(); if (VISTA === "rapido") disegnaRap(); statoSync(); guardaProv();
-  if (morbido) document.querySelectorAll(".striscia").forEach((e) => { if (sc[e.dataset.k]) e.scrollLeft = sc[e.dataset.k]; });
+  if (morbido) document.querySelectorAll(".striscia").forEach((e) => { if (sc[e.dataset.k]) e.scrollLeft = sc[e.dataset.k]; }); tutteFrecce();
   if (APERTO && morbido) disegnaScheda();
 }
 
@@ -892,7 +895,7 @@ async function caricaFeed(forza) {
       const v = new Set(), Q = B.concat(D).filter((k) => !v.has(k.id) && v.add(k.id)); return dopo(fondi(A.filter((x) => x.ns > 1), await tornano(Q.map(daTv)))); });
     riga("u-tv", "tv", "Nuove serie in arrivo", "Le novità annunciate dalle principali piattaforme in Italia", async () => {
       const [A, B] = await Promise.all([calTv, pagine(5, "/discover/tv", { "first_air_date.gte": fra(1), "first_air_date.lte": fra(183), with_type: "2|4", sort_by: "popularity.desc", include_adult: false }).then((L) => attese(L.map(daTv).filter((x) => x.data >= og && precisa(x.data))))]); return dopo(fondi(A.filter((x) => x.ns === 1), B)); });
-    riga("a-tv", "tv", "Annunciate, data da definire", "Ritorni e novità già annunciati, senza un giorno", async () => {
+    riga("a-tv", "tv", "Più avanti o senza data", "Annunciate oltre i prossimi 6 mesi, o senza un giorno preciso", async () => {
       const [A, B] = await Promise.all([calTv, grandi("tv").then((g) => pagine(4, "/discover/tv", { with_status: 0, watch_region: "IT", with_watch_providers: g, with_watch_monetization_types: "flatrate", "vote_count.gte": 1000, "vote_average.gte": 7.5, sort_by: "vote_count.desc", include_adult: false })).then((L) => annunciate(L.map(daTv)))]);
       const lon = fra(190); return fondi(A.filter((x) => !x.quando || x.quando > lon).map((x) => x.quando ? Object.assign({}, x, { qtx: x.qtx || dataIt(x.quando, { day: "numeric", month: "long", year: "numeric" }) }) : x), B.filter((x) => !A.some((k) => k.id === x.id))); });
     let prov = null; const id = (t, re) => (prov = prov || {}, prov[t] = prov[t] || tmdb("/watch/providers/" + (t === "film" ? "movie" : "tv"), { watch_region: "IT" })).then((j) => (j.results.find((k) => re.test(k.provider_name)) || {}).provider_id);
@@ -906,7 +909,12 @@ async function caricaFeed(forza) {
   if (["scopri", "home", "cal"].includes(VISTA)) disegna(true);
   await Promise.all(G); S.busy = false; if (S.err.length) N.at = Date.now() - 11.5 * 36e5; FEED = N; scrivi(K_FEED, FEED); if (["scopri", "home", "cal"].includes(VISTA)) disegna(true);
 }
-const striscia = (L, cons, k, date) => { L.forEach((x) => { VISTI[x.id] = VISTI[x.id] || pulisci(Object.assign({}, x, { perche: "", quando: "", qtx: "", ns: 0 })); }); return `<div class="striscia" data-k="${esc(k || (L[0] || {}).id)}">${L.map((x) => `<div class="el">${tessera(x)}${date && (x.qtx || x.quando || x.data) ? `<div class="quando">${esc(x.qtx || gma(x.quando || x.data))}</div>` : ""}${x.perche ? `<div class="perche">${esc(x.perche)}</div>` : ""}${cons ? `<button class="nop" data-a="nointeressa" data-id="${esc(x.id)}">Non mi interessa</button>` : ""}</div>`).join("")}</div>`; };
+const striscia = (L, cons, k, date) => { L.forEach((x) => { VISTI[x.id] = VISTI[x.id] || pulisci(Object.assign({}, x, { perche: "", quando: "", qtx: "", ns: 0 })); }); return `<div class="fila"><div class="striscia" data-k="${esc(k || (L[0] || {}).id)}">${L.map((x) => `<div class="el">${tessera(x)}${date && (x.qtx || x.quando || x.data) ? `<div class="quando">${esc(x.qtx || gma(x.quando || x.data))}</div>` : ""}${x.perche ? `<div class="perche">${esc(x.perche)}</div>` : ""}${cons ? `<button class="nop" data-a="nointeressa" data-id="${esc(x.id)}">Non mi interessa</button>` : ""}</div>`).join("")}</div><button class="frc s" data-a="fila" data-v="-1" aria-label="Titoli precedenti">‹</button><button class="frc d" data-a="fila" data-v="1" aria-label="Altri titoli">›</button></div>`; };
+/* col mouse non c'è scorrimento orizzontale: frecce ai lati, solo quando ci sono altri titoli (sul touch restano nascoste) */
+const frecce = (e) => { const f = e.parentNode, m = e.scrollWidth - e.clientWidth; f.classList.toggle("sx", e.scrollLeft > 4); f.classList.toggle("dx", e.scrollLeft < m - 4); };
+const tutteFrecce = () => document.querySelectorAll(".striscia").forEach(frecce);
+document.addEventListener("scroll", (ev) => { const e = ev.target; if (e.classList && e.classList.contains("striscia")) frecce(e); }, true);
+window.addEventListener("resize", tutteFrecce);
 /* ---------- IA con chiave (Claude) ----------
    La chiave arriva da Casa Panel (ia_chiave) a ogni apertura e resta solo in memoria: mai salvata, mai sincronizzata.
    Niente parte da solo: ogni richiesta nasce da un pulsante. In streaming, così Safari non chiude le richieste lunghe. */
@@ -1137,6 +1145,7 @@ document.addEventListener("click", async (ev) => {
   else if (a === "giudica") { giudica(id, +v); disegnaRap(); }
   else if (a === "rifeed") { b.disabled = true; await caricaFeed(true); disegna(); }
   else if (a === "iavai") consigliaIA();
+  else if (a === "fila") { const e = b.parentNode.firstElementChild; e.scrollBy({ left: v * Math.max(150, e.clientWidth - 160), behavior: "smooth" }); }
   else if (a === "iastop") { if (IA.ctrl) IA.ctrl.abort(); }
   else if (a === "claude") toast(await copia(perClaude()) ? "Copiato: incollalo in Claude" : "Copia non riuscita");
   else if (a === "nointeressa") { const x = VISTI[id]; DB.items[id] = Object.assign({}, DB.items[id], { id, t: x.t, tit: x.tit, st: "da", del: true, no: true, upd: Date.now() }); salva(); disegna(true); }
