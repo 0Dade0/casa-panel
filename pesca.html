@@ -117,6 +117,11 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0}
 .zz{position:absolute;right:10px;top:10px;display:grid;gap:8px}.osm{position:absolute;right:0;bottom:0;background:#fffc;color:#222;font-size:11px;padding:2px 6px}.tab th+td{overflow-wrap:anywhere}
 .setti{display:grid;gap:14px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}.setti>div{min-width:0}.setti .sub{margin:0 0 4px}.setti .sub b{color:var(--txt,#e8eef8)}.zona{margin:22px 0 8px;font-size:17px}
 .posti{display:grid;gap:3px}.po{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:54px;padding:3px 0;border:0;border-radius:6px;color:#08111f;font:inherit;font-size:11px;line-height:1.2;font-variant-numeric:tabular-nums}.po b{font-size:13px}.po small{font-size:9px;font-weight:700;line-height:1}.po.pd{background:none;border:1px dashed #4a6580;color:#a9b8cf}.po.no{background:none;color:#6d86a3}.po.on{outline:2px solid #fff;outline-offset:1px}.po em{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--tu);box-shadow:0 0 0 1.5px #08111f}
+.blk{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;margin-top:14px}@media(min-width:700px){.blk{grid-template-columns:120px minmax(0,1fr)}}
+.lm{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-size:11px;line-height:1.2;color:#e8eef8;overflow-wrap:anywhere}.lm svg{width:38px;height:38px;color:#ffd479;flex:none}.lm:after{content:"";flex:1;min-height:8px;width:0;border-left:3px dotted #4a6580}.lm.vu:after{border-color:#33475f}@media(min-width:700px){.lm{font-size:13px}.lm svg{width:46px;height:46px}}
+.lk{display:flex;gap:8px;align-items:center;margin:6px 0 0;font-size:13px}.lk svg,.gara svg{width:20px;height:20px;color:#ffd479;flex:none;vertical-align:-5px}.po .seg{position:absolute;left:2px;top:2px;width:7px;height:7px;background:#ffd479;transform:rotate(45deg);box-shadow:0 0 0 1.5px #08111f}
+.blk .sub b{color:#e8eef8}.blk .sub{margin:0 0 4px}@media(max-width:699px){.blk .po b{font-size:12px}}
+.senzaR{border:1px dashed #6d86a3;border-radius:14px;padding:14px;margin:10px 0}.senzaR p{margin:6px 0 10px}
 .barra{margin:12px 0}.barra .riga{gap:8px 12px}.barra p{margin:6px 0 0}.esito{margin-bottom:14px;scroll-margin-top:70px}#assChat{scroll-margin-top:70px}
 </style>
 </head>
@@ -136,7 +141,7 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0}
 /* Pesca: archivio delle gare di feeder. Pagina pubblica senza dati personali:
    gare, note e classifiche stanno solo sul dispositivo e in pesca.json nel repository PRIVATO.
    Token e chiave IA arrivano da Casa Panel a ogni apertura e restano solo in memoria. */
-const VER = "1.9", FILE = "pesca.json", K_DB = "pesca-db-v1", K_SYNC = "pesca-sync-v1";
+const VER = "1.10", FILE = "pesca.json", K_DB = "pesca-db-v1", K_SYNC = "pesca-sync-v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const leggi = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -182,7 +187,7 @@ function norm(d) {
       LTX.forEach((c) => { y[c] = String(y[c] ?? ""); }); LLI.forEach((c) => { y[c] = lista(y[c]); }); LNU.forEach((c) => { y[c] = num(y[c]); }); y.dist = lista(y.dist).map(num).filter((n) => n != null);
       const righe = (R) => (Array.isArray(R) ? R : []).filter((r) => r && typeof r === "object").map((r) => ({ a: String(r.a || "").trim().toUpperCase(), s: String(r.s || "").trim().toUpperCase(), p: num(r.p), c: String(r.c || ""), q: String(r.q || ""), g: num(r.g), z: num(r.z) }));
       { const t = prestiti(righe(y.cl)), v = righe(y.pr).concat(t.pr); y.cl = t.cl; if (v.length) y.pr = v; else delete y.pr; }
-      y.ver = [1, -1, 0].includes(y.ver) ? y.ver : null; y.noio = !!y.noio;
+      y.ver = [1, -1, 0].includes(y.ver) ? y.ver : null; { const q = (Array.isArray(y.punti) ? y.punti : []).filter((x) => x && typeof x === "object" && String(x.t || "").trim()).map((x) => ({ a: String(x.a || "").trim().toUpperCase(), s: String(x.s || "").trim().toUpperCase(), p: num(x.p), t: String(x.t).trim() })).filter((x) => x.a || x.s); if (q.length) y.punti = q; else delete y.punti; } y.noio = !!y.noio;
     } else if (k.startsWith("app:") && !y.del) { y.cat = ["past", "attr"].includes(y.cat) ? y.cat : "altro"; y.tit = String(y.tit || "Senza titolo"); y.testo = String(y.testo || ""); y.data = okData(y.data) ? y.data : ""; if (y.usc) normU(y); }
     else if (!y.del) { y.nome = String(y.nome || "Senza nome"); const q = Array.isArray(y.pos) ? y.pos.map(Number) : []; if (q.length === 2 && q[0] > 35 && q[0] < 48 && q[1] > 6 && q[1] < 19) y.pos = q; else delete y.pos; }
     if (!y.del) y.foto = (Array.isArray(y.foto) ? y.foto : []).filter((f) => f && /^[\w-]+\.jpg$/.test(f.f || "")).map((f) => ({ f: f.f, t: String(f.t || "") }));
@@ -395,7 +400,6 @@ const diffKg = (d) => (Math.round(d) >= 0 ? "+" : "−") + kg(Math.abs(d));
 const parG = (q) => q ? GIU[q.v][0] : "Nessun dato";
 const txG = (q) => !q ? "nessun dato" : q.v === "P" ? `pochi dati (${nGare(q.gare)})` : `${parG(q)}, ${diffKg(q.d)} sulla media (${nGare(q.gare)})`;
 const bollo = (q) => q ? `<span style="color:${GIU[q.v][2]};white-space:nowrap">${GIU[q.v][1]} ${parG(q)}</span>` : "–";
-const LEGG = `<div class="leg">${["O", "B", "M", "S"].map((v) => `<span><b style="color:${GIU[v][2]}">${GIU[v][1]}</b> ${GIU[v][0]}</span>`).join("")}</div>`;
 const COME = "Buono, Ottimo o Scarso compaiono solo se la differenza è più grande di quella che farebbe il caso. Sotto le 5 gare: pochi dati.";
 const filtra = (L, st) => L.filter((g) => st === "tutto" || stag(g.data) === st);
 /* numero d'ordine lungo la riva dentro una gara. I numeri possono essere unici su tutto il campo, ripartire a ogni zona o a ogni settore */
@@ -409,7 +413,7 @@ function indici(c, g) {
   R.forEach((r) => I.set(chR(r), off.get(un(r)) + r.p)); return I;
 }
 /* posizione reale sulla riva: quanti picchetti dal punto fisso del campo. Null se il verso di quella gara non e' confermato */
-/* Senza un riferimento di Davide si parte dall'ipotesi che si picchetti sempre allo stesso modo: settore A con settore A, posto 1 con posto 1.
+/* Il settore A di due gare puo' stare in punti diversi della riva: si confrontano solo le gare con un riferimento fisso (ponte, albero, km).
    I settori si contano dal primo e valgono tutti quanto il settore pieno di quella gara, cosi' gli assenti non spostano gli altri. */
 const LETT = "ABCDEFGHILMNOPQRSTUVZ";
 /* Nomi come li usa Davide: zona, poi settore (lettera) e posto: A1…A10, B1…B10. I settori ripartono da A in ogni zona.
@@ -435,7 +439,7 @@ function postoE(c, g, r) {
   const G = griglia(g), e = G.E.get(chR(r)); if (!e || !g.ver || !G.I.has(g.anc)) return e || null; const k = posizioni(c, g).get(chR(r)); if (!(k >= 0)) return null;
   const nz = g.ver < 0 ? G.nz.slice().reverse() : G.nz; let x = Math.floor(k / G.su), i = 0; while (i < nz.length - 1 && x >= nz[i]) x -= nz[i++]; return { z: G.multi ? G.z[i] || String(i + 1) : "", s: LETT[x] || (LETT[x - 21] ? "A" + LETT[x - 21] : String(x + 1)), p: k % G.su + 1 };
 }
-/* posizione lungo il campo: il riferimento confermato ha sempre la precedenza sull'ipotesi */
+/* posizione lungo il campo, contata dal punto fisso */
 function posizioni(c, g) { const { I } = griglia(g), z = g.ver ? I.get(g.anc) : 0, v = g.ver && z != null ? g.ver : 1, P = new Map(); I.forEach((i, k) => P.set(k, v * (i - (z || 0)))); return P; }
 const conPic = (g) => !g.misto && g.cl.some((r) => r.p != null && r.g != null);
 const rigaMia = (g) => g.cl.find((r) => r.p != null && mio(r.c)) || (g.pic == null ? null : g.cl.find((r) => r.p === g.pic && (!g.set || r.s === g.set.toUpperCase()) && (!g.zona || r.a === g.zona.toUpperCase()))) || null;
@@ -452,8 +456,39 @@ function statPic(c, G, una) {
   }
   const L = [...M.values()].sort((a, b) => natur(a.z, b.z) || confS(a.s, b.s) || a.p - b.p), M0 = media(L.flatMap((o) => o.oss.map((x) => x.m))) || 0;
   L.forEach((o) => { const R = o.oss.map((x) => x.resa).filter((x) => x != null); o.n = o.oss.length; o.peso = media(o.oss.map((x) => x.peso)); o.resa = media(R); o.max = Math.max(...o.oss.map((x) => x.peso)); o.q = giud(R, M0, o.n) || { v: "P", m: 1, t: 0, d: 0, z: 0, gare: o.n }; });
-  return { L, M0, miei, senza: G.filter((g) => g.cl.length && !conPic(g)).length, verso: una ? [] : V.filter((g) => !g.ver), gare: V.length };
+  return { L, M0, miei, senza: G.filter((g) => g.cl.length && !conPic(g)).length, gare: V.length };
 }
+/* ---- riferimenti sulla riva. haRif: si sa quale picchetto era davanti al punto fisso del campo e da che parte crescono i numeri */
+const haRif = (c, g) => !!(c && c.pf && g.ver && conPic(g) && griglia(g).I.has(g.anc)), conRif = (c, T) => T.filter((g) => haRif(c, g));
+const LMK = [["km", /\bkm\b|chilometr/i], ["ponte", /\bpont[ei]/i], ["curva", /\bcurv/i], ["acqua", /\bport[oi]\b|darsena|chius|diga\b|canalin/i], ["ingresso", /ingress|cancell|parchegg|entra/i], ["slargo", /slarg|strett/i], ["albero", /alber|piant|bosch|cann/i], ["casa", /\bcas[aeo]|casett|casott|aziend|\bbar\b|cabin|idrovor/i], ["palo", /\bfil[io]\b|elettric|pilon|tralicc|\bpal[oi]/i], ["sassi", /sass|gabbion|digh|cunett|\bmur/i]];
+const LMD = {
+  ponte: '<path d="M2 15h20M4 15v-3M20 15v-3M2 12h20M7 12a5 5 0 0 1 10 0"/><path d="M3 20q2-2 4.500 0t4.500 0 4.500 0 4.500 0"/>', curva: '<path d="M5 21C5 12 9 8 20 8M10 21c0-6 3-8 10-8"/>', acqua: '<path d="M12 4v13M8 8h8M5 13c0 4 3 7 7 7s7-3 7-7"/><circle cx="12" cy="3.500" r="1.500"/>',
+  ingresso: '<path d="M4 21V6M20 21V6M4 9h16M4 15h16M9 9v6M15 9v6"/>', slargo: '<path d="M2 9h5q3 0 4-3t4-3h7M2 15h5q3 0 4 3t4 3h7"/>', albero: '<path d="M12 21v-7M12 17l3-2"/><path d="M12 3a5 5 0 0 0-5 5 4 4 0 0 0 1 7h8a4 4 0 0 0 1-7 5 5 0 0 0-5-5z"/>',
+  casa: '<path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/>', palo: '<path d="M9 21l3-18 3 18M5 8h14M7 12h10M10 16h4"/>', sassi: '<path d="M2 19h20M3 19l3-6 5 1 2 5M11 14l4-5 5 3 1 7"/>', pin: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.500"/>' };
+const tipoL = (t) => (LMK.find((x) => x[1].test(t)) || ["pin"])[0];
+function icoL(t) { const k = tipoL(t), n = k === "km" && (String(t).match(/(?:km|chilometr\w*)\s*(\d+(?:[.,]\d+)?)/i) || [])[1]; return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k === "km" ? `<path d="M12 21v-6M3 4h18v11H3z"/><text x="12" y="${n ? 13 : 12}" text-anchor="middle" font-size="${n ? n.length > 2 ? 7 : 9 : 7}" font-weight="700" fill="currentColor" stroke="none">${esc(n || "km")}</text>` : LMD[k]}</svg>`; }
+const breveL = (t) => String(t).split(/,| dove /)[0].trim();
+/* riferimenti di una gara con le righe della classifica a cui si riferiscono. Se la zona non si capisce non si indovina */
+function puntiG(c, g) {
+  const E = griglia(g).E, R = g.cl.filter((r) => E.has(chR(r))), L = [];
+  if (haRif(c, g)) L.push({ t: c.pf, r: R.find((r) => chR(r) === g.anc), z: false, s: true, p: true, pf: true });
+  for (const x of g.punti || []) { const Q = R.filter((r) => (!x.a || letS(r.a) === letS(x.a)) && (!x.s || letS(r.s) === letS(x.s)) && (x.p == null || E.get(chR(r)).p === x.p)); if (Q.length && (x.a || new Set(Q.map((r) => r.a)).size === 1)) L.push({ t: x.t, r: Q[0], z: !x.s, s: !!x.s, p: x.p != null }); }
+  return L;
+}
+/* gli stessi riferimenti sul disegno: con i posti di quel giorno (una) o contati dal punto fisso. Lo stesso punto detto piu' volte si scrive una volta */
+function puntiS(c, G, una) {
+  const M = new Map(); for (const g of G.slice().reverse()) for (const x of puntiG(c, g)) { const e = una ? griglia(g).E.get(chR(x.r)) : postoE(c, g, x.r); if (!e) continue; const o = { t: x.t, z: e.z, s: x.s ? e.s : "", p: x.p ? e.p : null, pf: x.pf }, k = o.z + "|" + o.s + "|" + (o.p ?? ""); if (!M.has(k)) M.set(k, o); }
+  return [...M.values()].sort((a, b) => ordP(a) - ordP(b));
+}
+const ordP = (o) => Math.max(0, ordL(o.z)) * 1e5 + Math.max(0, ordL(o.s)) * 1e3 + (o.p || 0);
+const nomeL = (o) => o.s && o.p != null ? nomeE(o) : (o.z ? "Zona " + o.z : "") + (o.z && o.s ? ", settore " + o.s : o.s ? "Settore " + o.s : "");
+/* dove sta un posto rispetto ai riferimenti: "all'altezza di", "fra … e …", "dopo …" */
+function dove(PT, e) {
+  const k = ordP(e), q = PT.find((o) => o.z === e.z && o.p != null && o.s === e.s && o.p === e.p) || PT.find((o) => o.z === e.z && o.s === e.s && o.p == null && o.s) || PT.find((o) => o.z && o.z === e.z && !o.s); if (q) return "Riferimento: " + q.t;
+  const a = PT.filter((o) => ordP(o) < k).pop(), b = PT.find((o) => ordP(o) > k), n = a && a.z === e.z && a.s === e.s && a.p != null && e.p != null ? e.p - a.p : 0;
+  return n ? `${n === 1 ? "1 posto" : n + " posti"} dopo: ${a.t}` : a && b ? `Fra: ${a.t} e ${b.t}` : a ? "Dopo: " + a.t : b ? "Prima di: " + b.t : "";
+}
+const rigaL = (o) => `<p class="lk">${icoL(o.t)}<span><b class="num">${esc(nomeL(o))}</b> ${esc(o.t)}</span></p>`;
 const nomeR = (r, g) => { const e = g && r.p != null && griglia(g).E.get(chR(r)); return e ? nomeE(e) : (r.a ? "Zona " + r.a + ", " : "") + (r.s || "") + (r.p ?? ""); };
 const nomePic = (o) => nomeE(o);
 /* il posto di Davide in una gara: dalla classifica, altrimenti da quello che ha scritto lui */
@@ -480,10 +515,10 @@ function vHome() {
   let h = "";
   if (!G.length && !campi().length) h += `<div class="vuoto"><b>L'archivio è vuoto</b><p>Aggiungi il calendario dell'anno, i resoconti delle gare passate o una classifica.</p><button class="btn pri" data-a="vista" data-v="agg">Aggiungi</button></div>`;
   if (pr) {
-    const c = item(pr.campo), P = mie(pr.campo).filter((g) => g.id !== pr.id && fatta(g)), st = stag(pr.data), PS = P.filter((g) => stag(g.data) === st), S = c ? statPic(c, gare(pr.campo)) : null, NP = c ? spicca(c, gare(pr.campo).filter(conPic)) : [], E = statEsche(PS.length ? PS : P).slice(0, 3), Z = P.map((g) => g.piazz).filter((x) => x != null);
+    const c = item(pr.campo), P = mie(pr.campo).filter((g) => g.id !== pr.id && fatta(g)), st = stag(pr.data), PS = P.filter((g) => stag(g.data) === st), S = c ? gare(pr.campo).filter(conPic) : [], NP = c ? spicca(c, gare(pr.campo).filter(conPic)) : [], E = statEsche(PS.length ? PS : P).slice(0, 3), Z = P.map((g) => g.piazz).filter((x) => x != null);
     h += `<section class="pross"><div><span class="sub">Prossima gara</span><div class="tra">${manca(pr)}</div><h1>${esc(nomeC(pr.campo))}</h1><p class="sub">${esc(dataIt(pr.data, { weekday: "long", day: "numeric", month: "long" }))}${pr.nome ? "<br>" + esc(pr.nome) : ""}</p><div class="riga"><button class="btn pri" data-a="assDa" data-id="${esc(pr.id)}">Apri l'assistente</button><button class="btn" data-a="gara" data-id="${esc(pr.id)}">Scheda gara</button></div></div>
     <div class="dati">${c ? vPrev(c, pr.data, true) : ""}${P.length ? `<div><b>I tuoi precedenti</b>${P.length === 1 ? "1 gara" : P.length + " gare"}${PS.length ? ", " + PS.length + " in " + STAG[st].toLowerCase() : ""}${Z.length ? `. Media ${n1(media(Z))}° di settore, miglior risultato ${n1(Math.min(...Z))}°` : ""}${vAff(affid(P, { mese: +pr.data.slice(5, 7) }))}</div>
-      <div><b>Dove si pesa di più</b>${NP.length ? NP.slice(0, 3).map((x) => `${esc(x.n)}: ${bollo(x.q)}, ${diffKg(x.q.d)}`).join("<br>") + `<br><span class="sub">Rispetto alla media, da ${nGare(S.gare)}</span>` : S && S.gare ? "Nessun posto si stacca dalla media" : "Nessuna classifica con i picchetti"}</div>
+      <div><b>Dove si pesa di più</b>${NP.length ? NP.slice(0, 3).map((x) => `${esc(x.n)}: ${bollo(x.q)}, ${diffKg(x.q.d)}`).join("<br>") + `<br><span class="sub">Rispetto alla media, da ${nGare(S.length)}</span>` : S.length ? (conRif(c, S).length ? "Nessun posto con un riferimento si stacca dalla media" : "Nessun riferimento sui picchetti") : "Nessuna classifica con i picchetti"}</div>
       <div><b>Esche più usate${PS.length ? " in " + STAG[st].toLowerCase() : ""}</b>${E.length ? E.map((e) => esc(e.nome) + (e.m != null ? " (media " + n1(e.m) + "°)" : "")).join(", ") : "Nessuna indicata"}</div>` : `<div><b>I tuoi precedenti</b>Nessuna gara in archivio su questo campo</div>`}</div></section>`;
   } else if (campi().length) h += `<section class="pross" style="display:block"><h1>Dove hai la prossima gara?</h1><p>Scegli campo e data: vedi quanto pesce serve, come rendono i posti e cosa consiglia l'IA.</p><button class="btn pri" data-a="vista" data-v="ass">Apri l'assistente</button></section>`;
   h += bottoneRend() + `<div class="annor"><button class="fre" data-a="anno" data-v="-1" aria-label="Anno precedente">‹</button><h2 class="num">Calendario ${ANNO}</h2><button class="fre" data-a="anno" data-v="1" aria-label="Anno successivo">›</button></div><div class="mesi">${MESI.map((m, i) => { const L = A.filter((g) => +g.data.slice(5, 7) === i + 1); return `<div class="mese ${ANNO === ora.getFullYear() && i === ora.getMonth() ? "ora" : ""}"><b>${m}</b>${L.map((g) => `<button class="ev ${fatta(g) ? "" : "fut"}" data-a="gara" data-id="${esc(g.id)}"><span class="g num">${+g.data.slice(8)}</span><span>${esc(nomeC(g.campo))}<span>${g.piazz != null ? n1(g.piazz) + "° di settore" : fatta(g) ? "fatta" : esc(g.nome || "in programma")}</span></span></button>`).join("")}</div>`; }).join("")}</div>`;
@@ -505,32 +540,18 @@ function barre(L, on, M) {
 }
 const kgC = (g) => (g / 1000).toLocaleString("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const mediaR = (R) => media(R.map((x) => x.m)) || 0;
-const perNumero = (R) => { const M = mediaR(R); return [...gruppi(R.filter((x) => x.ap <= 12 && x.su <= 13), (x) => x.ap)].sort((a, b) => a[0] - b[0]).map(([p, L]) => Object.assign({ p }, riass(L, M))); };
-/* un settore contro la media di tutto il campo quel giorno. Zona unica e gare a piu' zone restano separate */
-function perSettore(c, T) {
-  const M = new Map(), MM = [];
-  for (const g of T) { const R = righeGara(c, g), m = media(R.map((x) => x.r.g)), S = gruppi(R, (x) => x.ez + "|" + x.es); if (S.size < 2 || !(m > 0)) continue; MM.push(m); S.forEach((L, k) => { if (!M.has(k)) M.set(k, []); M.get(k).push(media(L.map((x) => x.r.g)) / m); }); }
-  const mm = media(MM) || 0, L = [...M].map(([k, X]) => { const [z, p] = k.split("|"); return { z, p, n: (z ? "Zona " + z + ", settore " : "Settore ") + p, t: z ? "Zona " + z + ", settore" : "Settore", q: giud(X, mm, X.length, .2), gare: X.length }; }).filter((x) => x.gare >= 3).sort((a, b) => natur(a.z, b.z) || confS(a.p, b.p)); L.M = mm; return L;
-}
 const capi = (R, M) => riass(R.filter((x) => x.da === 1 || x.fine === 1), M);
-const IPO = "Ipotesi: si picchetta sempre allo stesso modo, quindi A1 è sempre lo stesso punto della riva.";
-function txIpo(T) { const n = T.filter((g) => g.ver).length; return !n ? IPO : `${nGare(n)} con il tuo riferimento. Per le altre l'ipotesi è che si picchetti sempre allo stesso modo.`; }
-/* quello che si stacca davvero dalla media: capi, posti nel settore, settori */
-function spicca(c, T) { const R = T.flatMap((g) => righeGara(c, g)); if (!R.length) return []; const M = mediaR(R), K = capi(R, M); return [K && { n: "I due capi del campo", q: K.q }, ...perNumero(R).map((x) => ({ n: "Posto " + x.p, q: x.q })), ...perSettore(c, T).map((x) => ({ n: x.n, q: x.q }))].filter((x) => x && x.q && "OB".includes(x.q.v)).sort((a, b) => b.q.m - a.q.m); }
-function vPosti(c, T) {
-  const R = T.flatMap((g) => righeGara(c, g)), M = mediaR(R), N = perNumero(R).filter((x) => x.n >= 3), S = perSettore(c, T), K = capi(R, M); if (N.length < 5 && S.length < 2) return `<p class="sub">Ancora poche righe per confrontare i posti.</p>`;
-  const col = innerWidth < 700 ? 8 : 16; let h = `<h3>Dove si pesa di più</h3><p class="sub">Kg che fa di solito quel posto. La riga chiara è la media. ${txIpo(T)}</p>${LEGG}`;
-  if (K && K.gare >= 5) h += `<p><b>I due capi del campo:</b> ${bollo(K.q)}, ${diffKg(K.q.d)} sulla media del settore, ${nGare(K.gare)}.</p>`;
-  if (N.length > 4) h += `<h4 class="gt">Posto nel settore ${vAff(affid(T))}</h4>${barre(N, null, M)}`;
-  if (S.length > 1) for (const [z, X] of gruppi(S, (x) => x.z)) { h += `<h4>${z ? `Settori della zona ${esc(z)}` : "Settori"}</h4>`; for (let i = 0; i < X.length; i += col) h += barre(X.slice(i, i + col), null, S.M); }
-  return h + `<p class="sub">${COME}</p>`;
-}
+/* quello che si puo' dire senza sapere le lettere: i capi. I singoli posti solo dalle gare con un riferimento */
+function spicca(c, T) { const R = T.flatMap((g) => righeGara(c, g)); if (!R.length) return []; const K = capi(R, mediaR(R)), S = statPic(c, conRif(c, T)), PT = puntiS(c, conRif(c, T)); return [K && "OB".includes(K.q.v) && { n: "I due capi del campo", q: K.q }, ...migliori(S, 3).map((o) => ({ n: nomePic(o) + (dove(PT, o) ? " (" + dove(PT, o).toLowerCase() + ")" : ""), q: o.q }))].filter(Boolean); }
+const txRif = (n, T) => `${n === 1 ? "1 gara ha" : n + " gare hanno"} un riferimento fisso, ${T - n === 1 ? "1 no" : T - n + " no"}`;
+function vCapi(c, T) { const R = T.flatMap((g) => righeGara(c, g)), K = R.length ? capi(R, mediaR(R)) : null; return K && K.gare >= 5 ? `<p><b>I due capi del campo:</b> ${bollo(K.q)}, ${diffKg(K.q.d)} sulla media del settore, ${nGare(K.gare)}. Vale ovunque fosse picchettato.</p>` : ""; }
+const NORIF = "il settore A può stare in punti diversi da una gara all'altra";
 /* ---- risultati delle gare: elenco, distribuzione dei pesi, andamento */
 function esito(g) { if (g._e) return g._e; const W = g.cl.filter((r) => r.g != null).map((r) => r.g), e = { n: g.cl.length, m: media(W), x: W.length ? Math.max(...W) : null, W }; Object.defineProperty(g, "_e", { value: e, enumerable: false }); return e; }
 const tipoG = (g) => g.disc === "colpo" ? "colpo" : "feeder";
 function rigaRis(g) {
   const e = esito(g), z = new Set(g.cl.map((r) => r.a + "|" + r.s)).size;
-  return `<button class="gara" data-a="gara" data-id="${esc(g.id)}"><span class="d num"><b>${+g.data.slice(8)}</b>${MESI[+g.data.slice(5, 7) - 1].slice(0, 3).toLowerCase()} ${g.data.slice(2, 4)}</span><span><b>${esc(g.nome || nomeC(g.campo))}</b><span class="t">${e.n ? `${e.n} concorrenti, ${z === 1 ? "1 settore" : z + " settori"}, ` : "Senza picchetti, "}${tipoG(g)}${g.tr ? ", " + esc(g.tr) : ""}${g.noio ? "" : `, <span style="color:var(--tu)">c'eri tu${g.piazz != null ? ": " + n1(g.piazz) + "°" : ""}</span>`}</span></span><span class="pz num">${e.x != null ? kg(e.x) : "–"}<span>${e.m != null ? "media " + kg(e.m) : ""}</span></span></button>`;
+  return `<button class="gara" data-a="gara" data-id="${esc(g.id)}"><span class="d num"><b>${+g.data.slice(8)}</b>${MESI[+g.data.slice(5, 7) - 1].slice(0, 3).toLowerCase()} ${g.data.slice(2, 4)}</span><span><b>${esc(g.nome || nomeC(g.campo))}</b><span class="t">${e.n ? `${e.n} concorrenti, ${z === 1 ? "1 settore" : z + " settori"}, ` : "Senza picchetti, "}${tipoG(g)}${g.tr ? ", " + esc(g.tr) : ""}${(P => P.length ? `, ${icoL(P[0].t)} con riferimento` : "")(conPic(g) ? puntiG(item(g.campo), g) : [])}${g.noio ? "" : `, <span style="color:var(--tu)">c'eri tu${g.piazz != null ? ": " + n1(g.piazz) + "°" : ""}</span>`}</span></span><span class="pz num">${e.x != null ? kg(e.x) : "–"}<span>${e.m != null ? "media " + kg(e.m) : ""}</span></span></button>`;
 }
 function vRisultati(c, T) {
   const L = T.filter((g) => g.arc || g.cl.length).slice().reverse(); if (!L.length) return ""; const n = F.tut ? L.length : 8;
@@ -553,34 +574,43 @@ function vCanale(c, G0) {
   const dd = new Set(G0.filter((g) => g.cl.length).map((g) => g.disc || "feeder")), G = F.d && dd.size > 1 ? G0.filter((g) => (g.disc || "feeder") === F.d) : G0;
   const TT = [...new Set(G.filter((g) => g.cl.length).map((g) => g.tr || ""))].filter(Boolean).sort(), sm = G.some((g) => g.cl.length && !g.noio) && G.some((g) => g.cl.length && g.noio); if (F.t && !TT.includes(F.t)) F.t = "";
   const T = G.filter((g) => g.cl.length && (!F.t || g.tr === F.t) && (!F.io || !g.noio)); if (F.g && !T.some((g) => g.id === F.g)) F.g = "";
-  const una = F.g ? item(F.g) : null, nPiu = T.filter((g) => conPic(g) && piuZone(g)).length, nUna = T.filter(conPic).length - nPiu, piu = !nUna || (nPiu > 0 && (F.zt ? F.zt === "p" : nPiu > nUna)), TZ = T.filter((g) => conPic(g) && piuZone(g) === piu), S = statPic(c, una ? [una] : TZ, !!una);
+  const una = F.g ? item(F.g) : null, TP = T.filter(conPic), TR = conRif(c, TP), nPiu = TR.filter(piuZone).length, nUna = TR.length - nPiu, piu = !nUna || (nPiu > 0 && (F.zt ? F.zt === "p" : nPiu > nUna)), TZ = TR.filter((g) => piuZone(g) === piu), S = statPic(c, una ? [una] : TZ, !!una), PT = puntiS(c, una ? (conPic(una) ? [una] : []) : TZ, !!una);
   let h = `<h2>Il canale</h2>`;
   const nf = G0.filter((g) => g.arc && !g.cl.length).length, inCar = c.arc && !ARC.campi[c.arc] && ARC.busy;
   if (!T.length && !F.io) return h + `<div class="vuoto">${inCar ? "Sto caricando le classifiche di questo campo…" : nf ? `${nf === 1 ? "La gara FIPSAS di questo campo non riporta" : `Le ${nf} gare FIPSAS di questo campo non riportano`} i picchetti${F.st === "tutto" ? "" : " in questo periodo"}, quindi il grafico non si può fare.` : "Nessuna classifica con i picchetti" + (F.st === "tutto" ? "" : " in questo periodo") + "."} Puoi caricarne una in PDF o in foto.<br><button class="btn" data-a="vista" data-v="agg">Carica una classifica</button></div>`;
   h += `<div class="riga" style="margin-bottom:10px"><select style="flex:1 1 200px;width:auto" id="fgara" aria-label="Gara"><option value="">${T.length === 1 ? "1 classifica" : "Tutte le " + T.length + " classifiche"}</option>${T.slice().reverse().map((g) => `<option value="${esc(g.id)}" ${F.g === g.id ? "selected" : ""}>${esc(dataIt(g.data) + (g.tr ? ", " + g.tr : "") + (g.noio ? ", " + (g.disc === "colpo" ? "colpo" : g.nome || "gara di altri").slice(0, 40) : ", tua"))}</option>`).join("")}</select>${dd.size > 1 ? `<select style="flex:0 1 178px;width:auto" id="fdisc" aria-label="Disciplina">${[["", "Feeder e colpo"], ["feeder", "Solo feeder"], ["colpo", "Solo colpo"]].map(([k, t]) => `<option value="${k}" ${F.d === k ? "selected" : ""}>${t}</option>`).join("")}</select>` : ""}${TT.length ? `<select style="flex:0 1 170px;width:auto" id="ftr" aria-label="Tratto"><option value="">Tutti i tratti</option>${TT.map((t) => `<option ${F.t === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>` : ""}${sm || F.io ? `<button class="chip ${F.io ? "on" : ""}" data-a="soloMie" aria-pressed="${!!F.io}">Solo le mie gare</button>` : ""}</div>`;
+  if (!una) h += vCapi(c, TP);
+  const bRif = F.t || TT.length < 2 ? `<button class="btn" data-a="versi">Aggiungi un riferimento</button>` : `<span class="sub">Per aggiungere un riferimento scegli prima il tratto dal menu.</span>`;
+  if (!una && TP.length && !TR.length) { const lt = [...new Set(TP.flatMap((g) => [...griglia(g).E.values()].map((e) => e.s)))].sort(confS), np = TP.filter((g) => (g.punti || []).length).length; return h + `<div class="senzaR"><b>Nessun riferimento per confrontare i picchetti</b><p>${TP.length === 1 ? "C'è 1 classifica" : `Ci sono ${TP.length} classifiche`} con settori ${lt.length > 1 ? `dalla ${esc(lt[0])} alla ${esc(lt[lt.length - 1])}` : esc(lt[0] || "")}, ma non so dove fosse A1: ${NORIF}. Quindi qui non do giudizi sui posti.</p>${np ? `<p>${np === 1 ? "1 gara ha" : np + " gare hanno"} un riferimento solo per quel giorno: ${np === 1 ? "è segnata" : "sono segnate"} nell'elenco qui sotto.</p>` : ""}<p class="sub">Basta dire per una gara da dove partiva la numerazione (ponte, albero, km). I pesi di una singola gara si vedono scegliendola dal menu.</p>${bRif}</div>${nf ? `<p class="sub">${nf === 1 ? "1 gara" : nf + " gare"} FIPSAS senza picchetti.</p>` : ""}`; }
   if (!una && F.t === "" && TT.length > 1) h += `<p class="sub">Qui ci sono ${TT.length} tratti diversi messi insieme: scegline uno dal menu per un confronto più preciso.</p>`;
   if (!una && nUna && nPiu) h += `<div class="chips" role="group" aria-label="Tipo di gara"><button class="chip ${piu ? "" : "on"}" data-a="zt" data-v="u" aria-pressed="${!piu}">Zona unica (${nUna})</button><button class="chip ${piu ? "on" : ""}" data-a="zt" data-v="p" aria-pressed="${piu}">Più zone (${nPiu})</button></div>`;
-  if (!una && TZ.length) h += vPosti(c, TZ);
-  if (nf && !una) h += `<p class="sub">${T.filter(conPic).length} classifiche con i picchetti, ${nf === 1 ? "1 gara" : nf + " gare"} FIPSAS senza.</p>`;
+  if (nf && !una) h += `<p class="sub">${TP.length} classifiche con i picchetti, ${nf === 1 ? "1 gara" : nf + " gare"} FIPSAS senza.</p>`;
   if (S.senza) h += `<p class="sub">${S.senza === 1 ? "Una classifica non riporta" : S.senza + " classifiche non riportano"} i picchetti e non entra nel disegno.</p>`;
   if (!S.L.length) return h;
-  const vm = Math.max(1, ...S.L.map((o) => o.peso || 0)), P5 = S.L.every((o) => o.p <= 5);
-  h += `<h3>${una ? "Posto per posto quel giorno" : "Posto per posto"}</h3>`; if (!una) h += vAff(affid(TZ));
-  h += `<p class="sub">${una ? "Kg di ogni posto. Più chiaro, più peso." : "Kg che fa di solito ogni posto. Colore e simbolo dicono se si stacca dalla media."} Tocca un posto per vedere ${una ? "i dettagli" : "tutte le sue gare"}.</p>${una ? "" : `<div class="leg">${["O", "B", "M", "S", "P"].map((v) => `<span><i style="background:${v === "P" ? "none;border:1px dashed #6d86a3" : GIU[v][2]}"></i>${GIU[v][1]} ${GIU[v][0]}</span>`).join("")}</div>`}`;
+  const vm = Math.max(1, ...S.L.map((o) => (una ? o.peso : o.q.t) || 0)), P5 = S.L.every((o) => o.p <= 5);
+  const gz = S.L.some((o) => o.q.v !== "P");
+  h += `<h3>${una ? "Posto per posto quel giorno" : "Posto per posto, dai riferimenti"}</h3>`; if (!una) h += vAff(affid(TZ)) + `<p class="sub">${txRif(TR.length, TP.length)} e qui non entrano: ${NORIF}. A1 è il posto davanti a: ${esc(c.pf)}.${TZ.some((g) => g.ver < 0) ? " Dove avevano picchettato al contrario i posti sono ricontati da lì." : ""}</p>`;
+  if (una) { if (una.rif) h += `<p class="nota">${esc(una.rif)}</p>`; if (!PT.length) h += `<div class="senzaR"><b>${una.rif ? "Non so di preciso dove fosse A1" : "Nessun riferimento: non so dove fosse A1"}</b><p class="sub">${una.tr ? `So solo il tratto: ${esc(una.tr)}. ` : ""}Se ti ricordi cosa c'era davanti a un picchetto, toccalo e scrivilo. Oppure indica da dove partiva la numerazione.</p><button class="btn" data-a="verso" data-id="${esc(una.id)}">Da dove partiva?</button></div>`; }
+  h += `<p class="sub">${una ? "Kg di ogni posto. Più chiaro, più peso." : gz ? "Kg che fa di solito ogni posto. Colore e simbolo dicono se si stacca dalla media." : `Kg medi in ${nGare(TZ.length)}, più chiaro più peso. Per dire buono o scarso servono 5 gare.`} Tocca un posto per vedere ${una ? "i dettagli" : "tutte le sue gare"}.</p>${una || !gz ? "" : `<div class="leg">${["O", "B", "M", "S", "P"].map((v) => `<span><i style="background:${v === "P" ? "none;border:1px dashed #6d86a3" : GIU[v][2]}"></i>${GIU[v][1]} ${GIU[v][0]}</span>`).join("")}</div>`}`;
   const sel = F.pic === "" ? null : S.L.find((o) => o.k === F.pic), cella = (z, s, p) => {
     const o = S.L.find((x) => x.z === z && x.s === s && x.p === p), n = s + p; if (!o) return `<span class="po no" title="${esc(nomeE({ z, s, p }))}: vuoto"><b>${esc(n)}</b><span>–</span></span>`;
-    const t = `${nomePic(o)}: ${una ? kg(o.peso) : txG(o.q)}`, i = Math.min(4, Math.floor(o.peso / vm * 5)), v = o.q.v, st = una ? `background:${SCALA[i]};color:${i < 2 ? "#fff" : "#08111f"}` : v === "P" ? "" : `background:${GIU[v][2]}`;
-    return `<button class="po ${!una && v === "P" ? "pd" : ""} ${F.pic === o.k ? "on" : ""}" style="${st}" data-a="pic" data-v="${esc(o.k)}" title="${esc(t)}" aria-label="${esc(t)}"><b>${esc(n)}</b><span>${kgC(una ? o.peso : o.q.t)}</span>${una ? "" : `<small>${GIU[v][1]}</small>`}${S.miei.has(o.k) ? "<em></em>" : ""}</button>`;
+    const t = `${nomePic(o)}: ${una ? kg(o.peso) : txG(o.q)}`, i = Math.min(4, Math.floor((una ? o.peso : o.q.t) / vm * 5)), v = o.q.v, sc = una || !gz, lm = PT.find((x) => x.z === z && x.s === s && x.p === p), st = sc ? `background:${SCALA[i]};color:${i < 2 ? "#fff" : "#08111f"}` : v === "P" ? "" : `background:${GIU[v][2]}`;
+    return `<button class="po ${!sc && v === "P" ? "pd" : ""} ${F.pic === o.k ? "on" : ""}" style="${st}" data-a="pic" data-v="${esc(o.k)}" title="${esc(t)}" aria-label="${esc(t)}"><b>${esc(n)}</b><span>${kgC(una ? o.peso : o.q.t)}</span>${sc ? "" : `<small>${GIU[v][1]}</small>`}${S.miei.has(o.k) ? "<em></em>" : ""}${lm ? `<i class="seg"></i>` : ""}</button>`;
   };
-  const scheda = (o) => `<div class="card" style="margin-top:8px"><b>${esc(nomePic(o))}</b>${una ? "" : `<p>${bollo(o.q)}, ${diffKg(o.q.d)} sulla media</p>`}<p class="sub">Peso medio ${kg(o.peso)}, massimo ${kg(o.max)}</p>${una ? "" : vAff(affid(o.oss.map((x) => x.g)))}<div class="scorri"><table class="tab num"><tr><th>Gara</th>${o.oss.some((x) => x.g.ver) ? "<th>Posto quel giorno</th>" : ""}<th class="r">Peso</th><th class="r">Sulla media</th><th class="r">Settore</th></tr>${o.oss.slice().reverse().map((x) => `<tr class="${x.io ? "io" : ""}"><td>${esc(dataIt(x.g.data, { day: "numeric", month: "short", year: "numeric" }))}</td>${o.oss.some((y) => y.g.ver) ? `<td>${esc(nomeR(x.r, x.g))}</td>` : ""}<td class="r">${kg(x.peso)}</td><td class="r">${x.m == null ? "" : diffKg(x.peso - x.m)}</td><td class="r">${x.z != null ? n1(x.z) + "° su " + x.su : ""}</td></tr>`).join("")}</table></div></div>`;
+  const scheda = (o) => `<div class="card" style="margin-top:8px"><b>${esc(nomePic(o))}</b>${PT.length ? `<p class="lk">${icoL(dove(PT, o))}<span>${esc(dove(PT, o))}</span></p>` : ""}${una ? `<label><span>Cosa c'era qui? (ponte, albero, km…)</span><input id="lmt" value="${esc((((una.punti || []).find((x) => x.a === o.oss[0].r.a && x.s === o.oss[0].r.s && x.p === o.p)) || {}).t || "")}" maxlength="60"></label><button class="btn" data-a="lmOk" data-id="${esc(una.id)}" data-v="${esc(chR(o.oss[0].r))}">Salva riferimento</button>` : ""}${una ? "" : `<p>${bollo(o.q)}, ${diffKg(o.q.d)} sulla media</p>`}<p class="sub">Peso medio ${kg(o.peso)}, massimo ${kg(o.max)}</p>${una ? "" : vAff(affid(o.oss.map((x) => x.g)))}<div class="scorri"><table class="tab num"><tr><th>Gara</th>${o.oss.some((x) => x.g.ver) ? "<th>Posto quel giorno</th>" : ""}<th class="r">Peso</th><th class="r">Sulla media</th><th class="r">Settore</th></tr>${o.oss.slice().reverse().map((x) => `<tr class="${x.io ? "io" : ""}"><td>${esc(dataIt(x.g.data, { day: "numeric", month: "short", year: "numeric" }))}</td>${o.oss.some((y) => y.g.ver) ? `<td>${esc(nomeR(x.r, x.g))}</td>` : ""}<td class="r">${kg(x.peso)}</td><td class="r">${x.m == null ? "" : diffKg(x.peso - x.m)}</td><td class="r">${x.z != null ? n1(x.z) + "° su " + x.su : ""}</td></tr>`).join("")}</table></div></div>`;
+  /* a sinistra il riferimento: per zona se ce n'e' piu' di una, altrimenti per settore. Dentro, i riferimenti sui singoli posti */
+  const lato = (L) => { const q = L.map((x) => x.t).filter((t, i, A) => A.indexOf(t) === i).slice(0, 2); return `<div class="lm ${q.length ? "" : "vu"}">${q.map((t) => `${icoL(t)}<span title="${esc(t)}">${esc(breveL(t))}</span>`).join("")}</div>`; };
+  const blocco = (L0, tit, corpo) => PT.length ? `<div class="blk">${lato(L0)}<div>${tit}${corpo}</div></div>` : `<div style="margin-top:14px">${tit}${corpo}</div>`;
   for (const [z, X] of gruppi(S.L, (o) => o.z)) {
-    h += `${z ? `<h4 class="zona">Zona ${esc(z)}${LETT.includes(z) ? `<span class="sub"> ${LETT.indexOf(z) + 1}ª zona</span>` : ""}</h4>` : ""}<div class="setti">`;
-    for (const [x, L] of gruppi(X, (o) => o.s)) { const n = P5 ? 5 : Math.max(10, Math.ceil(Math.max(...L.map((o) => o.p)) / 10) * 10); h += `<div><div class="sub num"><b>Settore ${esc(x || "unico")}</b>${una ? ` media ${kg(media(L.map((o) => o.peso)))}` : ""}</div><div class="posti" style="grid-template-columns:repeat(${P5 ? 5 : 10},minmax(0,1fr))">${Array.from({ length: n }, (_, i) => cella(z, x, i + 1)).join("")}</div>${sel && sel.z === z && sel.s === x ? scheda(sel) : ""}</div>`; }
-    h += `</div>`;
+    const st = (x, L) => { const n = P5 ? 5 : Math.max(10, Math.ceil(Math.max(...L.map((o) => o.p)) / 10) * 10), Q = PT.filter((o) => o.z === z && o.s === x && (o.p != null ? o.p > 1 : !!z)); return `<div><div class="sub num"><b>Settore ${esc(x || "unico")}</b>${una ? ` media ${kg(media(L.map((o) => o.peso)))}` : ""}</div><div class="posti" style="grid-template-columns:repeat(${P5 ? 5 : 10},minmax(0,1fr))">${Array.from({ length: n }, (_, i) => cella(z, x, i + 1)).join("")}</div>${Q.map(rigaL).join("")}${sel && sel.z === z && sel.s === x ? scheda(sel) : ""}</div>`; }, SS = [...gruppi(X, (o) => o.s)], s0 = SS[0][0];
+    if (z) h += blocco(PT.filter((o) => o.z === z && (!o.s || (o.s === s0 && o.p === 1))), `<h4 class="zona" style="margin-top:0">Zona ${esc(z)}${LETT.includes(z) ? `<span class="sub"> ${LETT.indexOf(z) + 1}ª zona</span>` : ""}</h4>`, `<div class="setti">${SS.map(([x, L]) => st(x, L)).join("")}</div>`);
+    else if (!PT.length) h += `<div class="setti">${SS.map(([x, L]) => st(x, L)).join("")}</div>`;
+    else h += SS.map(([x, L]) => blocco(PT.filter((o) => o.s === x && (o.p == null || o.p === 1)), "", st(x, L))).join("");
   }
   if (S.miei.size) h += `<div class="leg"><span><i style="background:var(--tu);border-radius:50%;width:8px;height:8px;vertical-align:0"></i>Dove hai pescato tu</span></div>`;
-  const B = migliori(S, 5), nf5 = S.L.filter((x) => x.n >= 5).length; if (!una && nf5) h += B.length ? `<p><b>Si staccano dalla media:</b> ${B.map((x) => `${esc(nomePic(x, c))} ${esc(txG(x.q))}`).join("; ")}.</p>` : `<p><b>Nessun posto singolo si stacca dalla media</b> più di quanto farebbe il caso: contano di più i capi e il settore.</p>`;
-  if (!una && S.verso.length) h += `<p class="sub">${S.gare > S.verso.length ? nGare(S.gare - S.verso.length) + " con il tuo riferimento. " : ""}Se un giorno la numerazione partiva dal lato opposto, dillo qui: il tuo riferimento ha la precedenza e i calcoli si aggiornano.${F.t || TT.length < 2 ? "" : " Prima scegli il tratto dal menu."}</p>${F.t || TT.length < 2 ? `<button class="btn" data-a="versi">Correggi il verso</button>` : ""}`;
+  if (PT.some((o) => o.p > 1)) h += `<div class="leg"><span><i style="background:#ffd479;width:8px;height:8px;border-radius:0;transform:rotate(45deg);vertical-align:0"></i>Posto con un riferimento</span></div>`;
+  const B = migliori(S, 5), nf5 = S.L.filter((x) => x.n >= 5).length; if (!una && nf5) h += B.length ? `<p><b>Si staccano dalla media:</b> ${B.map((x) => `${esc(nomePic(x, c))} ${esc(txG(x.q))}`).join("; ")}.</p>` : `<p><b>Nessun posto singolo si stacca dalla media</b> più di quanto farebbe il caso: con le gare che hanno un riferimento.</p>`;
+  if (!una && TP.length > TR.length) h += `<p class="sub">Se per altre gare ti ricordi da dove partiva la numerazione, aggiungilo: entrano nel confronto.</p>${bRif}`;
   return h;
 }
 function vPiazz(G) {
@@ -589,9 +619,9 @@ function vPiazz(G) {
   const passo = Math.ceil(L.length / (W / 74));
   return `<h2>I tuoi piazzamenti</h2><div class="card"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Piazzamenti di settore nel tempo, in alto il primo posto">${tic.map((t) => `<line x1="34" x2="${W - 8}" y1="${y(t)}" y2="${y(t)}" stroke="#22304d"/><text x="28" y="${y(t) + 4}" text-anchor="end" font-size="12" fill="#8ea3c0">${t}°</text>`).join("")}<polyline points="${L.map((g, i) => x(i) + "," + y(g.piazz)).join(" ")}" fill="none" stroke="#36a9c9" stroke-width="2" stroke-linejoin="round"/>${L.map((g, i) => `<g data-a="gara" data-id="${esc(g.id)}" style="cursor:pointer"><title>${esc(dataIt(g.data) + ": " + n1(g.piazz) + "° di settore")}</title><circle cx="${x(i)}" cy="${y(g.piazz)}" r="18" fill="transparent"/><circle cx="${x(i)}" cy="${y(g.piazz)}" r="5" fill="#5fd0e8" stroke="#131c2e" stroke-width="2"/></g>${i % passo === 0 ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="#8ea3c0">${esc(dataIt(g.data, { month: "short", year: "2-digit" }))}</text>` : ""}`).join("")}</svg></div>`;
 }
-function vRes(d, at, costo, aff) {
+function vRes(d, at, costo, aff, rf) {
   const ul = (t, L) => L && L.length ? `<h3>${t}</h3><ul>${L.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-  return `<div class="ia">${aff ? vAff(aff) : ""}<p>${esc(d.situazione)}</p>${ul("Ha funzionato", d.funziona)}${ul("Non ha funzionato", d.evita)}${ul("Picchetti", d.picchetti)}${ul("Come la imposterei", d.piano)}${ul("Cosa non si sa", d.incertezze)}<p class="sub">Scritto il ${esc(new Date(at).toLocaleDateString("it-IT"))}, ${iaCosto(costo || 0)}</p></div>`;
+  return `<div class="ia">${aff ? vAff(aff) : ""}<p>${esc(d.situazione)}</p>${ul("Ha funzionato", d.funziona)}${ul("Non ha funzionato", d.evita)}${rf ? ul("Picchetti", d.picchetti) : (d.picchetti || []).length ? `<p class="sub">La parte sui picchetti è nascosta: confrontava i settori per lettera, senza riferimenti. Rifai l'analisi per averla giusta.</p>` : ""}${ul("Come la imposterei", d.piano)}${ul("Cosa non si sa", d.incertezze)}<p class="sub">Scritto il ${esc(new Date(at).toLocaleDateString("it-IT"))}, ${iaCosto(costo || 0)}</p></div>`;
 }
 /* Analisi con l'IA: sempre subito sotto il titolo, stesso pulsante in ogni pagina. ESI = analisi aperte */
 const ESI = new Set(), IA_TX = "✨ Analizza con l'IA";
@@ -603,7 +633,7 @@ function barraIA(o) {
 const INVIA = "Invia ad Anthropic le tue note, i report e i dati dei picchetti di questo campo, senza i nomi degli altri concorrenti.";
 function bloccoRes(r, id, n, st) {
   const k = id + "|" + (st || ""), qui = IAS.per === id;
-  return barraIA({ a: "ianalisi", id, k, at: r && r.at, busy: qui && IAS.busy, err: qui && IAS.err, no: (item(id) || {}).misto ? "Qui ci sono gare di tratti diversi: analizza il campo del tratto giusto." : n ? "" : `Servono gare o classifiche con i picchetti${st && st !== "tutto" ? " in questo periodo" : " su questo campo"}.`, tx: (st && st !== "tutto" ? "Periodo: " + STAG[st].toLowerCase() + ". " : "") + INVIA }) + (r && ESI.has(k) ? `<div class="card esito">${(item(id) || {}).misto ? `<p class="nota">Analisi fatta prima di dividere i campi: mescola tratti diversi.</p>` : ""}${vRes(r.dati, r.at, r.costo, r.aff)}</div>` : "");
+  return barraIA({ a: "ianalisi", id, k, at: r && r.at, busy: qui && IAS.busy, err: qui && IAS.err, no: (item(id) || {}).misto ? "Qui ci sono gare di tratti diversi: analizza il campo del tratto giusto." : n ? "" : `Servono gare o classifiche con i picchetti${st && st !== "tutto" ? " in questo periodo" : " su questo campo"}.`, tx: (st && st !== "tutto" ? "Periodo: " + STAG[st].toLowerCase() + ". " : "") + INVIA }) + (r && ESI.has(k) ? `<div class="card esito">${(item(id) || {}).misto ? `<p class="nota">Analisi fatta prima di dividere i campi: mescola tratti diversi.</p>` : ""}${vRes(r.dati, r.at, r.costo, r.aff, r.rf)}</div>` : "");
 }
 function vCampo() {
   const c = item(CAMPO); if (!c) { VISTA = "campi"; return vCampi(); }
@@ -646,7 +676,7 @@ function disegnaGara() {
     if (!g.noio) h += `<h2>Foto del picchetto</h2>${vFoto(g)}`;
     if (!g.noio && g.arc) h += `<p class="sub">Trovata da sola nelle classifiche FIPSAS${g.pic == null ? ": il tuo nome c'è, ma non so in quale posto" : ""}. <button class="btn" data-a="nonIo" data-id="${esc(g.id)}">Non sono io</button></p>`;
     if (g.dove) h += `<p class="sub">Campo indicato da FIPSAS: ${esc(g.dove)}${g.tr ? ", tratto " + esc(g.tr) : ""}</p>`;
-    if (g.cl.length) { const kS = (r) => r.a + "|" + r.s, S = [...new Set(g.cl.map(kS))].sort((a, b) => { const x = a.split("|"), y = b.split("|"); return natur(x[0], y[0]) || confS(letS(x[1]), letS(y[1])); }), im = rigaMia(g), pz = new Set(g.cl.map((r) => r.a)).size > 1; h += `<h2>Classifica</h2>${g.clNum ? `<p class="err">I numeri di questa classifica potrebbero essere solo un ordine e non i picchetti.</p>` : ""}${conPic(g) ? `<p>${g.ver ? (g.detto ? "Dal tuo resoconto. " : "") + esc(frase(c, g)) : "Verso di picchettatura non confermato."} <button class="btn" data-a="verso" data-id="${esc(g.id)}">${g.ver ? "Cambia" : "Conferma il verso"}</button></p>` : ""}${S.map((s) => `<details ${im && s === kS(im) ? "open" : ""}><summary>${esc(s.split("|").map((x, i) => x && (i ? "settore " + letS(x) : pz ? "zona " + letS(x) : "")).filter(Boolean).join(", ").replace(/^./, (x) => x.toUpperCase()) || "Senza settore")}</summary><div class="scorri"><table class="tab num"><tr><th class="r">Pos.</th><th class="r">Posto</th>${g.cl.some((r) => r.c) ? "<th>Concorrente</th>" : ""}<th class="r">Peso</th></tr>${g.cl.concat(g.pr || []).filter((r) => kS(r) === s).sort((a, b) => (a.z ?? 99) - (b.z ?? 99)).map((r) => `<tr class="${mio(r.c) || (!g.noio && r === im) ? "io" : ""}"><td class="r">${r.z != null ? n1(r.z) + "°" : ""}</td><td class="r">${r.p == null ? "" : (g.pr || []).includes(r) ? r.p : esc(nomeR(r, g).replace(/^Zona [^,]+, /, ""))}${(g.pr || []).includes(r) ? " T" : ""}</td>${g.cl.some((y) => y.c) ? `<td>${esc(r.c)}${r.q ? `<div class="sub">${esc(r.q)}</div>` : ""}</td>` : ""}<td class="r">${kg(r.g)}</td></tr>`).join("")}</table></div>${(g.pr || []).some((r) => kS(r) === s) ? `<p class="sub">Settore tecnico. T: concorrente del settore accanto, conta solo per i piazzamenti.</p>` : ""}</details>`).join("")}`; }
+    if (g.cl.length) { const kS = (r) => r.a + "|" + r.s, S = [...new Set(g.cl.map(kS))].sort((a, b) => { const x = a.split("|"), y = b.split("|"); return natur(x[0], y[0]) || confS(letS(x[1]), letS(y[1])); }), im = rigaMia(g), pz = new Set(g.cl.map((r) => r.a)).size > 1; h += `<h2>Classifica</h2>${g.clNum ? `<p class="err">I numeri di questa classifica potrebbero essere solo un ordine e non i picchetti.</p>` : ""}${conPic(g) ? `<p>${g.ver ? (g.detto ? "Dal tuo resoconto. " : "") + esc(frase(c, g)) : "Nessun riferimento per la numerazione: non so da dove partiva A1."} <button class="btn" data-a="verso" data-id="${esc(g.id)}">${g.ver ? "Cambia" : "Da dove partiva?"}</button></p>${puntiS(c, [g], true).map(rigaL).join("")}` : ""}${S.map((s) => `<details ${im && s === kS(im) ? "open" : ""}><summary>${esc(s.split("|").map((x, i) => x && (i ? "settore " + letS(x) : pz ? "zona " + letS(x) : "")).filter(Boolean).join(", ").replace(/^./, (x) => x.toUpperCase()) || "Senza settore")}</summary><div class="scorri"><table class="tab num"><tr><th class="r">Pos.</th><th class="r">Posto</th>${g.cl.some((r) => r.c) ? "<th>Concorrente</th>" : ""}<th class="r">Peso</th></tr>${g.cl.concat(g.pr || []).filter((r) => kS(r) === s).sort((a, b) => (a.z ?? 99) - (b.z ?? 99)).map((r) => `<tr class="${mio(r.c) || (!g.noio && r === im) ? "io" : ""}"><td class="r">${r.z != null ? n1(r.z) + "°" : ""}</td><td class="r">${r.p == null ? "" : (g.pr || []).includes(r) ? r.p : esc(nomeR(r, g).replace(/^Zona [^,]+, /, ""))}${(g.pr || []).includes(r) ? " T" : ""}</td>${g.cl.some((y) => y.c) ? `<td>${esc(r.c)}${r.q ? `<div class="sub">${esc(r.q)}</div>` : ""}</td>` : ""}<td class="r">${kg(r.g)}</td></tr>`).join("")}</table></div>${(g.pr || []).some((r) => kS(r) === s) ? `<p class="sub">Settore tecnico. T: concorrente del settore accanto, conta solo per i piazzamenti.</p>` : ""}</details>`).join("")}`; }
     h += `<div class="riga" style="margin-top:22px">${g.noio ? "" : `<button class="btn ${fatta(g) || g.data > isoG() ? "" : "pri"}" data-a="racconta">${g.nota ? "Aggiungi al resoconto" : "Racconta la gara"}</button>`}<button class="btn" data-a="clDi">${g.cl.length ? "Sostituisci classifica" : "Carica classifica"}</button><button class="btn" data-a="mod">Modifica</button>${!g.noio && fatta(g) && !g.cl.length && g.piazz == null ? `<button class="btn" data-a="inUscita" data-id="${esc(g.id)}">Era una pescata libera</button>` : ""}${c ? `<button class="btn" data-a="campo" data-id="${esc(c.id)}">Vai al campo</button>` : ""}</div>`;
   }
   $("#ov").innerHTML = `<div class="ov"><div class="sch" role="dialog" aria-modal="true" aria-label="Gara">${h}</div></div>`; document.body.classList.add("fermo"); caricaFoto();
@@ -861,7 +891,7 @@ const SIS = `Trascrivi e ordini dati di gare di pesca agonistica a feeder in Ita
 const elC = () => campi().map((c) => c.nome).join("; ") || "nessuno";
 function garaId(campoN, data, campoId) { const c = campoId || (trovaCampo(campoN) || {}).id, g = c && gare(c).find((x) => x.data === data); return g ? g.id : ""; }
 async function leggiNote(testi) {
-  const S = iaOgg({ gare: iaLista(iaOgg({ campo: iaTx, data: { type: ["string", "null"] }, nome: iaTx, zona: iaTx, settore: iaTx, picchetto: iaInt, piazzamento_settore: iaNum, concorrenti_settore: iaInt, piazzamento_assoluto: iaNum, peso_grammi: iaNum, distanze_metri: iaLista({ type: "number" }), esche: iaLista(iaTx), pastura: iaTx, montatura: iaTx, condizioni: iaTx, vincitore: iaTx, ha_funzionato: iaLista(iaTx), non_ha_funzionato: iaLista(iaTx), picchettatura: iaTx, prima_zona_da: iaTx, verso: { type: "string", enum: ["punto_fisso", "lato_opposto", "non_detto"] }, riassunto: iaTx })) });
+  const S = iaOgg({ gare: iaLista(iaOgg({ campo: iaTx, data: { type: ["string", "null"] }, nome: iaTx, zona: iaTx, settore: iaTx, picchetto: iaInt, piazzamento_settore: iaNum, concorrenti_settore: iaInt, piazzamento_assoluto: iaNum, peso_grammi: iaNum, distanze_metri: iaLista({ type: "number" }), esche: iaLista(iaTx), pastura: iaTx, montatura: iaTx, condizioni: iaTx, vincitore: iaTx, ha_funzionato: iaLista(iaTx), non_ha_funzionato: iaLista(iaTx), picchettatura: iaTx, prima_zona_da: iaTx, riferimenti: iaLista(iaOgg({ zona: iaTx, settore: iaTx, picchetto: iaInt, cosa: iaTx })), verso: { type: "string", enum: ["punto_fisso", "lato_opposto", "non_detto"] }, riassunto: iaTx })) });
   const out = []; let costo = 0, ko = 0, er = "";
   for (let i = 0; i < testi.length; i++) {
     if (testi.length > 1) { AG.busy = `Leggo la nota ${i + 1} di ${testi.length}…`; disegna(true); }
@@ -875,6 +905,7 @@ async function leggiNote(testi) {
 - "esche": nomi brevi e uniformi al singolare o plurale d'uso (bigattini, dendrobena, mais, pellet 6 mm). Solo quelle usate da chi parla.
 - "ha_funzionato" e "non_ha_funzionato": frasi brevi, concrete, solo ciò che la nota dice.
 - "picchettatura": solo se la nota lo dice, dove erano zone, settori o il suo picchetto rispetto a cose fisse (ponte, ingresso, curva, chiusa, km, casa) e da che parte partivano i numeri. Una o due frasi, al massimo 40 parole. Vuoto se non lo dice: non dedurre.
+- "riferimenti": una voce per ogni cosa fissa che la nota mette davanti a una zona, un settore o un picchetto. "cosa": 1-6 parole (ponte, curva, casetta fra gli alberi, km 5). "zona" e "settore": la lettera (prima zona = A, seconda = B), vuota se non detta. "picchetto": null se vale per tutto il settore o la zona. Elenco vuoto se la nota non lo dice: non dedurre.
 - "prima_zona_da": il punto fisso vicino a cui partiva la prima zona o il primo settore, 2-6 parole. Vuoto se la nota non lo dice chiaramente.
 - "verso": confronta con il punto fisso del campo, se è indicato sotto. "punto_fisso" se la nota dice che la prima zona partiva da lì, "lato_opposto" se dice che partiva dal lato opposto o che avevano picchettato al contrario, altrimenti "non_detto".
 - Se il campo ha più tratti con nomi diversi (per esempio Ostellato Vecchio e Ostellato Vallette) scegli quello di cui parla la nota.
@@ -883,7 +914,7 @@ async function leggiNote(testi) {
         contenuto: `Campi già in archivio: ${elC()}\nPunti fissi: ${campi().filter((c) => c.pf).map((c) => c.nome + " = " + c.pf + (c.opp ? " (lato opposto: " + c.opp + ")" : "")).join("; ") || "nessuno"}\n${per ? `Questa nota riguarda la gara di ${nomeC(per.campo)} del ${per.data}.\n` : ""}\n<nota>\n${testi[i]}\n</nota>` });
       costo += r.costo;
       r.dati.gare.forEach((x) => { const una = per && testi.length === 1 && r.dati.gare.length === 1, data = una ? per.data : okData(x.data) ? x.data : "", cid = una ? per.campo : undefined;
-        out.push({ si: !!data, campoN: x.campo, campoId: cid, data, nome: x.nome || (una ? per.nome : ""), id: una ? per.id : garaId(x.campo, data), zona: x.zona.toUpperCase().replace(/^ZONA\s*/, ""), set: x.settore.toUpperCase().replace(/^SETTORE\s*/, ""), pic: num(x.picchetto), piazz: num(x.piazzamento_settore), su: num(x.concorrenti_settore), ass: num(x.piazzamento_assoluto), peso: num(x.peso_grammi), dist: x.distanze_metri, esche: x.esche, past: x.pastura, mont: x.montatura, cond: x.condizioni, vinc: x.vincitore, funz: x.ha_funzionato, non: x.non_ha_funzionato, rias: x.riassunto, rif: x.picchettatura, da: x.prima_zona_da, verD: x.verso === "punto_fisso" ? 1 : x.verso === "lato_opposto" ? -1 : 0, nota: testi[i] }); });
+        out.push({ si: !!data, campoN: x.campo, campoId: cid, data, nome: x.nome || (una ? per.nome : ""), id: una ? per.id : garaId(x.campo, data), zona: x.zona.toUpperCase().replace(/^ZONA\s*/, ""), set: x.settore.toUpperCase().replace(/^SETTORE\s*/, ""), pic: num(x.picchetto), piazz: num(x.piazzamento_settore), su: num(x.concorrenti_settore), ass: num(x.piazzamento_assoluto), peso: num(x.peso_grammi), dist: x.distanze_metri, esche: x.esche, past: x.pastura, mont: x.montatura, cond: x.condizioni, vinc: x.vincitore, funz: x.ha_funzionato, non: x.non_ha_funzionato, rias: x.riassunto, rif: x.picchettatura, punti: x.riferimenti.map((q) => ({ a: q.zona.replace(/^zona\s*/i, ""), s: q.settore.replace(/^settore\s*/i, ""), p: num(q.picchetto), t: q.cosa })), da: x.prima_zona_da, verD: x.verso === "punto_fisso" ? 1 : x.verso === "lato_opposto" ? -1 : 0, nota: testi[i] }); });
     } catch (e) { if (e.message === "annullato" || (!out.length && testi.length === 1)) { if (!out.length) throw e; er = "Lettura annullata: qui ci sono le note già lette."; break; } ko++; er = `${ko === 1 ? "Una nota non è stata letta" : ko + " note non sono state lette"}: ${e.message}`; }
   }
   if (!out.length) throw new Error(er || "nessuna gara trovata nel testo");
@@ -935,7 +966,7 @@ function agSalva() {
     if (o.nome) p.nome = o.nome;
     if (AG.tipo === "nota") {
       [...LNU, "dist", ...LLI, ...LTX.filter((k) => k !== "nome" && k !== "nota")].forEach((k) => { const v = o[k]; if (Array.isArray(v) ? v.length : v !== "" && v != null) p[k] = v; });
-      { const c = item(cid) || {}; if (c.pf ? o.verD : o.da) { if (!c.pf) metti(cid, { pf: o.da }); p.verD = c.pf ? o.verD : 1; } }
+      { const c = item(cid) || {}; if (c.pf ? o.verD : o.da) { if (!c.pf) metti(cid, { pf: o.da }); p.verD = c.pf ? o.verD : 1; } if ((o.punti || []).length) p.punti = o.punti; }
       p.nota = es && es.nota && es.nota !== o.nota ? es.nota + "\n\n" + o.nota : o.nota;
     }
     if (AG.tipo === "cl") {
@@ -952,13 +983,13 @@ function agSalva() {
 function numCampo(c, T) {
   T = T.filter(conPic); if (!T.length) return "nessuna classifica con i picchetti";
   const pesi = (L) => { const S = L.flatMap((g) => [...gruppi(righeGara(c, g), (x) => x.r.a + "|" + x.r.s).values()].filter((R) => R.length * 2 > R[0].su).map((R) => R.map((x) => x.r.g).sort((a, b) => b - a))), m = (f, X) => Math.round(mediana((X || S).map(f)) || 0); return `${nGare(L.length)}, ${S.length} settori, primo ${m((x) => x[0])} g, terzo ${m((x) => x[2])} g, metà settore ${m((x) => mediana(x))} g`; };
-  const R = T.flatMap((g) => righeGara(c, g)), N = perNumero(R), K = capi(R, mediaR(R)), V = [];
+  const R = T.flatMap((g) => righeGara(c, g)), K = capi(R, mediaR(R)), V = [];
   for (const [d, n] of [["feeder", "Feeder"], ["colpo", "Colpo"]]) { const L = T.filter((g) => (g.disc || "feeder") === d); if (!L.length) continue; V.push(`${n}: ${pesi(L)}`); gruppi(L, (g) => stag(g.data)).forEach((X, k) => V.push(`${n}, ${STAG[k].toLowerCase()}: ${pesi(X)}`)); if (d === "feeder") gruppi(L.filter((g) => g.tr), (g) => g.tr).forEach((X, k) => V.push(`${n}, tratto ${k}: ${pesi(X)}`)); }
-  return `${V.join("\n")}\nPeriodo delle classifiche: dal ${T[0].data} al ${T[T.length - 1].data}\n${txIpo(T)}\nPosto nel settore: ${N.map((x) => `${x.p}: ${txG(x.q)}`).join("; ") || "nessun dato"}\nSettori: ${perSettore(c, T).map((x) => `${x.n}: ${txG(x.q)}`).join("; ") || "nessun dato"}${K ? `\nI due capi del campo: ${txG(K.q)}` : ""}`;
+  return `${V.join("\n")}\nPeriodo delle classifiche: dal ${T[0].data} al ${T[T.length - 1].data}${K ? `\nI due capi del campo: ${txG(K.q)}` : ""}`;
 }
 function contesto(c, G, T) {
-  const S = statPic(c, gare(c.id)), r = (g) => [`Gara del ${g.data} (${STAG[stag(g.data)].toLowerCase()})`, postoG(g) && "posto " + postoG(g), g.piazz != null && `${n1(g.piazz)}° di settore${g.su ? " su " + g.su : ""}`, g.peso != null && g.peso + " g", g.dist.length && "distanze " + g.dist.join(" e ") + " m", g.esche.length && "esche: " + g.esche.join(", "), g.past && "pastura: " + g.past, g.mont && "montatura: " + g.mont, g.cond && "condizioni: " + g.cond, g.rif && "picchettatura: " + g.rif, g.funz.length && "ha funzionato: " + g.funz.join("; "), g.non.length && "non ha funzionato: " + g.non.join("; ")].filter(Boolean).join(". ") + (g.nota ? `\nNota originale: ${g.nota}` : "");
-  return `Campo gara: ${c.nome}\n${c.note ? "Appunti fissi: " + c.note + "\n" : ""}\n<gare>\n${G.map(r).join("\n\n") || "nessuna gara sua"}\n</gare>\n\n<numeri_dalle_classifiche>\n${numCampo(c, T || gare(c.id))}\n</numeri_dalle_classifiche>\n\n<meteo_luna_marea calcolati_dalla_pagina="si">\n${txMeteo(c, "")}\n</meteo_luna_marea>\n\n<pescate_libere>\n${txUscite(c)}\n</pescate_libere>\n\n<report_online>\n${txRep(c, "")}\n</report_online>\n\n<picchetti classifiche="${S.gare}" nomi="zona se ce n'è più di una, poi settore e posto: A1–A10, B1–B10; i settori ripartono da A in ogni zona">\n${(() => { const L = S.L.filter((o) => o.q && "OBS".includes(o.q.v)); return `${txIpo(gare(c.id).filter(conPic))}\n${L.length ? L.sort((a, b) => b.q.z - a.q.z).slice(0, 30).map((o) => `${nomePic(o, c)}: ${txG(o.q)}`).join("\n") : "Nessun picchetto singolo si stacca dalla media piu' di quanto farebbe il caso"}`; })()}\n</picchetti>`;
+  const TP = gare(c.id).filter(conPic), TR = conRif(c, TP), S = statPic(c, TR), PT = puntiS(c, TR), r = (g) => [`Gara del ${g.data} (${STAG[stag(g.data)].toLowerCase()})`, postoG(g) && "posto " + postoG(g), g.piazz != null && `${n1(g.piazz)}° di settore${g.su ? " su " + g.su : ""}`, g.peso != null && g.peso + " g", g.dist.length && "distanze " + g.dist.join(" e ") + " m", g.esche.length && "esche: " + g.esche.join(", "), g.past && "pastura: " + g.past, g.mont && "montatura: " + g.mont, g.cond && "condizioni: " + g.cond, g.rif && "picchettatura: " + g.rif, g.funz.length && "ha funzionato: " + g.funz.join("; "), g.non.length && "non ha funzionato: " + g.non.join("; ")].filter(Boolean).join(". ") + (g.nota ? `\nNota originale: ${g.nota}` : "");
+  return `Campo gara: ${c.nome}\n${c.note ? "Appunti fissi: " + c.note + "\n" : ""}\n<gare>\n${G.map(r).join("\n\n") || "nessuna gara sua"}\n</gare>\n\n<numeri_dalle_classifiche>\n${numCampo(c, T || gare(c.id))}\n</numeri_dalle_classifiche>\n\n<meteo_luna_marea calcolati_dalla_pagina="si">\n${txMeteo(c, "")}\n</meteo_luna_marea>\n\n<pescate_libere>\n${txUscite(c)}\n</pescate_libere>\n\n<report_online>\n${txRep(c, "")}\n</report_online>\n\n<picchetti gare_con_riferimento="${TR.length}" gare_senza="${TP.length - TR.length}" nomi="zona se ce n'è più di una, poi settore e posto: A1–A10, B1–B10">\n${!TR.length ? `Nessuna gara con un riferimento fisso sulla riva: ${NORIF}, quindi non esiste un giudizio sui posti.` : `Posti contati da: ${c.pf}.\nRiferimenti: ${PT.map((o) => nomeL(o) + " = " + o.t).join("; ")}\n${(() => { const L = S.L.filter((o) => "OBS".includes(o.q.v)); return L.length ? L.sort((a, b) => b.q.z - a.q.z).slice(0, 30).map((o) => `${nomePic(o)} (${dove(PT, o)}): ${txG(o.q)}`).join("\n") : "Nessun posto si stacca dalla media, oppure le gare sono troppo poche per dirlo"; })()}`}\n</picchetti>`;
 }
 async function analizza(id) {
   const g = id.startsWith("gara:") ? item(id) : null, c = item(g ? g.campo : id), st = F.st; if (!c || IAS.busy) return;
@@ -972,12 +1003,12 @@ async function analizza(id) {
 - Le pescate libere sono uscite senza gara: se ne usi una, di' che viene da una pescata libera e non contarla fra le gare.
 - Adegua la sicurezza del tono all'affidabilità indicata: sotto 4 parla di indizi, da 4 a 6 di tendenze, da 7 in su di abitudini del campo. Non ricalcolarla e non dare altri voti.
 - Dai più peso alle gare nello stesso periodo dell'anno e alle più recenti.
-- Dei posti hai un giudizio già calcolato (Ottimo, Buono, Nella media, Scarso, pochi dati) e la differenza in kg dalla media del settore: usa quelle parole e i kg, mai percentuali. "Nella media" vuol dire che la differenza può essere un caso: non trattarla come un vantaggio. Le gare sono allineate come se si picchettasse sempre allo stesso modo, salvo dove c'è un suo riferimento: è un'ipotesi, dillo una volta sola in "incertezze". I pesi della pesca al colpo valgono solo come indizio sulla presenza di pesce. Il picchetto viene sorteggiato: spiega quali sperare e come comportarsi in quelli deboli, non di sceglierlo.
+- Dei posti hai un giudizio già calcolato (Ottimo, Buono, Nella media, Scarso, pochi dati) e la differenza in kg dalla media del settore: usa quelle parole e i kg, mai percentuali. "Nella media" vuol dire che la differenza può essere un caso: non trattarla come un vantaggio. La stessa lettera in gare diverse può essere in punti diversi della riva: parla di un settore o di un posto solo se in <picchetti> o nella sua nota c'è un riferimento fisso, e scrivi sempre il riferimento accanto al posto (per esempio "A1, al ponte"). Mai confrontare settori per lettera fra gare senza riferimento. Se non ci sono riferimenti, in "picchetti" di' solo quello che vale per i capi del campo e che manca un riferimento. I pesi della pesca al colpo valgono solo come indizio sulla presenza di pesce. Il picchetto viene sorteggiato: spiega quali sperare e come comportarsi in quelli deboli, non di sceglierlo.
 - Le classifiche danno solo pesi e posti: esche, distanze e pasture si sanno solo dalle sue gare e dai report. Se note e report dicono cose diverse valgono le sue note; di' quando una cosa viene dai report. Se mancano, dillo in "incertezze" e non inventarle.
 - "situazione": 2 o 3 frasi con la conclusione. Le altre voci: al massimo 5 frasi brevi ciascuna, vuote se non c'è nulla da dire.
 - "piano": distanza, esche, pastura e gestione della gara ${g ? "per questa data" : "che emergono dall'archivio"}.
 - Italiano semplice, senza markdown.` });
-    const R = { at: Date.now(), costo: r.costo, dati: r.dati, aff };
+    const R = { at: Date.now(), costo: r.costo, dati: r.dati, aff, rf: 1 };
     if (item(id)) { if (g) metti(id, { prep: R }); else metti(id, { res: Object.assign({}, item(id).res, { [st]: R }) }); }
     IAS = { per: id, busy: "", err: "" }; ESI.add(id + "|" + (g ? "" : st));
   } catch (e) { IAS = { per: id, busy: "", err: maiusc(e.message) }; }
@@ -1014,44 +1045,38 @@ function numeri() {
   const Q = [["feeder, stesso periodo", F0.filter(vic)], ["feeder, tutto l'anno", F0], ["feeder e colpo, stesso periodo", T.filter(vic)], ["feeder e colpo, tutto l'anno", T]].filter((x) => conD || !x[0].includes("stesso")), q = Q.find((x) => x[1].length >= 3) || Q.find((x) => x[1].length) || Q[Q.length - 1];
   const righe = T.flatMap((g) => righeGara(c, g)), S = new Map(); q[1].forEach((g) => righeGara(c, g).forEach((x) => { const k = g.id + chR(x.r).replace(/\|[^|]*$/, ""); if (!S.has(k)) S.set(k, Object.assign([], { su: x.su })); S.get(k).push(x.r.g); }));
   const sett = [...S.values()].filter((L) => L.length * 2 > L.su).map((L) => L.sort((a, b) => b - a)), o = { c, T, base: q[0], nBase: q[1].length, baseL: q[1], sett: sett.length, primo: mediana(sett.map((L) => L[0])), terzo: mediana(sett.filter((L) => L.length > 2).map((L) => L[2])), meta: mediana(sett.map((L) => mediana(L))), feeder: F0.length, colpo: T.length - F0.length, zone: T.filter((g) => new Set(g.cl.map((r) => r.a)).size > 1).length };
-  o.numeri = perNumero(righe);
-  o.M = mediaR(righe); o.capi = capi(righe, o.M); o.dentro = riass(righe.filter((x) => x.da > 1 && x.fine > 1));
+  o.TR = conRif(c, T); o.PT = puntiS(c, o.TR);
+  o.M = mediaR(righe); o.capi = capi(righe, o.M);
   const P = leggiPosto(ASS.posto); o.posto = P; if (!P) return o;
-  const a = P.a || ASS.zona; o.ambiguo = !a && P.s && o.zone > 0;
-  const zOk = (x) => a ? x.ez === a : !x.ez, sOk = (x) => !P.s || x.es === P.s;
-  const qui = righe.filter((x) => zOk(x) && sOk(x) && x.ap === P.p); o.qui = riass(qui, o.M); o.quiL = qui.sort((x, y) => y.g.data.localeCompare(x.g.data));
-  o.postoL = righe.filter((x) => zOk(x) && sOk(x) && Math.abs(x.ap - P.p) <= 2).map((x) => x.g);
-  o.vicini = riass(righe.filter((x) => zOk(x) && sOk(x) && x.ap !== P.p && Math.abs(x.ap - P.p) <= 2));
-  o.settore = P.s ? riass(righe.filter((x) => zOk(x) && sOk(x))) : null;
-  if (o.settore && P.s) { const L = []; T.forEach((g) => { const R = righeGara(c, g).filter(zOk), m = media(R.map((x) => x.r.g)), s = R.filter(sOk); if (s.length && m > 0 && new Set(R.map((x) => x.r.a + x.r.s)).size > 1) L.push(media(s.map((x) => x.r.g)) / m); }); o.settResa = L.length ? { n: L.length, m: media(L), q: giud(L, mediaR(righe), L.length, .2) } : null; }
-  /* se quel giorno picchettavano al contrario, lo stesso punto di riva aveva il numero contato dalla fine */
-  const idx = P.s && /^[A-Z]$/.test(P.s) ? (ordS(T, P.s)) * 10 + P.p : P.p; o.idx = idx;
-  if (!a || !o.zone) o.specchio = riass(righe.filter((x) => x.zone === 1 && x.fine === idx));
-  if (c.pf && ASS.ver && (ASS.ver > 0 || ASS.ult)) { const k = ASS.ver > 0 ? idx - 1 : (ordS(T, ASS.ult.toUpperCase()) + 1) * 10 - idx, q0 = { z: a || "", s: LETT[Math.floor(k / 10)] || "", p: k % 10 + 1 }, H = statPic(c, T, false), e = H.L.find((x) => x.k === chE(q0)), v = H.L.filter((x) => x.z === q0.z && x.s === q0.s && x.p !== q0.p && Math.abs(x.p - q0.p) <= 2); o.riva = { k, e: e || null, v: v.length ? { q: giud(v.flatMap((x) => x.oss.map((y) => y.resa)).filter((x) => x != null), H.M0, Math.max(...v.map((x) => x.n))) } : null, gare: H.gare }; }
+  /* il posto sorteggiato si giudica solo se oggi si sa da dove parte la numerazione: allora si guarda lo stesso punto di riva nelle gare con un riferimento */
+  const a = P.a || ASS.zona, si = P.s && LETT.includes(P.s) ? LETT.indexOf(P.s) : 0; o.zone = o.TR.filter(piuZone).length; o.ambiguo = !a && P.s && o.zone > 0; o.postoL = [];
+  o.capo = si === 0 && P.p === 1 && (!a || a === "A");
+  if (o.TR.length && ASS.ver && (ASS.ver > 0 || ASS.ult)) {
+    const TA = o.TR.filter((g) => piuZone(g) === !!a), nz = Math.max(1, ...TA.map((g) => griglia(g).nz.length)), k = ASS.ver > 0 ? si * 10 + P.p - 1 : (Math.max(0, LETT.indexOf(ASS.ult.toUpperCase())) + 1) * 10 - (si * 10 + P.p), q0 = { z: a ? ASS.ver > 0 ? a : LETT[nz - 1 - LETT.indexOf(a)] || "" : "", s: LETT[Math.floor(k / 10)] || "", p: k % 10 + 1 };
+    const H = statPic(c, TA), e = k < 0 ? null : H.L.find((x) => x.k === chE(q0)), v = H.L.filter((x) => x.z === q0.z && x.s === q0.s && x.p !== q0.p && Math.abs(x.p - q0.p) <= 2);
+    o.riva = { q0, e: e || null, dove: k < 0 ? "" : dove(puntiS(c, TA), q0), v: v.length ? { q: giud(v.flatMap((x) => x.oss.map((y) => y.resa)).filter((x) => x != null), H.M0, Math.max(...v.map((x) => x.n))) } : null, gare: H.gare }; o.postoL = [...(e ? e.oss : []), ...v.flatMap((x) => x.oss)].map((x) => x.g);
+  }
   return o;
 }
-/* i settori FIPSAS saltano J e K: l'ordine si prende dalle classifiche */
-function ordS(T, s) { const S = new Set("ABCDEFGHILMNOPQRSTUVZ".split("")); T.forEach((g) => g.cl.forEach((r) => { if (/^[A-Z]$/.test(r.s)) S.add(r.s); })); return Math.max(0, [...S].sort().indexOf(s)); }
 const perc = (x) => Math.round(x * 100) + "%";
 const nGare = (n) => n === 1 ? "1 gara" : n + " gare";
 function vNumeri(o) {
   const P = o.posto, nomeP = P ? P.s ? nomeE({ z: P.a || ASS.zona, s: P.s, p: P.p }) : "Posto " + P.p : "";
   let h = ""; const A = affAss(o);
   if (P) {
-    const q = o.qui; h += `<h2>${maiusc(nomeP)}</h2>`;
-    if (o.ambiguo && !ASS.zona) h += `<p class="err">Qui alcune gare hanno più zone. Se ti hanno dato anche la zona, sceglila.</p>`;
-    if (o.zone || P.a) h += `<div class="chips">${["", "A", "B", "C", "D"].map((z) => `<button class="chip ${(P.a || ASS.zona) === z ? "on" : ""}" data-a="assZona" data-v="${z}">${z ? "Zona " + z : "Zona unica"}</button>`).join("")}</div>`;
-    h += `<div class="cifre num"><div><b>${q ? bollo(q.q) : "–"}</b><span>il tuo posto${q ? `, ${diffKg(q.q.d)} sulla media, ${nGare(q.gare)}` : ""}</span></div><div><b>${q ? q.top + " su " + q.n : "–"}</b><span>volte nei primi tre</span></div><div><b>${o.vicini ? bollo(o.vicini.q) : "–"}</b><span>i vicini, 2 per lato${o.vicini ? ", " + diffKg(o.vicini.q.d) : ""}</span></div><div><b>${o.settResa ? bollo(o.settResa.q) : "–"}</b><span>${P.s ? "settore " + esc(P.s) + " rispetto al campo" + (o.settResa ? ", " + diffKg(o.settResa.q.d) : "") : "settore"}</span></div></div>${vAff(A.posto)}`;
-    h += `<p class="sub">${txIpo(o.T)} ${COME}</p>`;
-    if (o.riva) h += `<p><b>Stesso punto di riva:</b> ${o.riva.e ? esc(txG(o.riva.e.q)) : "nessuna gara"}${o.riva.v ? `, vicini: ${esc(txG(o.riva.v.q))}` : ""}.</p>`;
-    else if (o.specchio && o.specchio.n > 2) h += `<p><b>Se picchettano al contrario:</b> i posti contati dalla fine come il tuo: ${esc(txG(o.specchio.q))}.</p>`;
-    h += o.c.pf ? `<p style="margin-bottom:6px">Oggi il settore A da dove parte?</p><div class="riga"><button class="chip ${ASS.ver === 1 ? "on" : ""}" data-a="assVer" data-v="1">Da "${esc(o.c.pf)}"</button><button class="chip ${ASS.ver === -1 ? "on" : ""}" data-a="assVer" data-v="-1">Dal lato opposto</button><button class="chip ${!ASS.ver ? "on" : ""}" data-a="assVer" data-v="0">Non lo so</button></div>${ASS.ver < 0 ? `<label><span>Ultimo settore di oggi (per esempio F)</span><input id="assUlt" maxlength="1" value="${esc(ASS.ult)}" autocapitalize="characters"></label>` : ""}` : "";
-    if (o.quiL.length) h += `<details><summary>Gare in quel posto</summary><div class="scorri"><table class="tab num"><tr><th>Gara</th><th class="r">Peso</th><th class="r">Sulla media</th><th class="r">Settore</th></tr>${o.quiL.slice(0, 30).map((x) => `<tr class="${x.g.noio ? "" : rigaMia(x.g) === x.r ? "io" : ""}"><td>${esc(dataIt(x.g.data, { day: "numeric", month: "short", year: "numeric" }))}${x.g.disc === "colpo" ? ", colpo" : ""}<div class="sub">${esc([nomeR(x.r, x.g), x.g.tr].filter(Boolean).join(", "))}</div></td><td class="r">${kg(x.r.g)}</td><td class="r">${diffKg(x.r.g - x.m)}</td><td class="r">${n1(x.z)}° su ${x.su}</td></tr>`).join("")}</table></div></details>`;
+    const r = o.riva, e = r && r.e; h += `<h2>${maiusc(nomeP)}</h2>`;
+    if (r && r.dove) h += `<div class="lk" style="font-size:16px">${icoL(r.dove).replace("<svg", '<svg style="width:40px;height:40px"')}<b>${esc(r.dove)}</b></div>`;
+    if (!o.TR.length) h += `<div class="senzaR"><b>Non so dove sia ${esc(nomeP)}</b><p>Su questo campo nessuna gara ha un riferimento fisso, e ${NORIF}. Quindi niente giudizio sul posto: qui sotto trovi quanto pesce serve.</p><button class="btn" data-a="campo" data-id="${esc(o.c.id)}">Apri il campo e aggiungi un riferimento</button></div>`;
+    else {
+      if (o.ambiguo && !ASS.zona) h += `<p class="err">Qui alcune gare hanno più zone. Se ti hanno dato anche la zona, sceglila.</p>`;
+      if (o.zone || P.a) h += `<div class="chips">${["", "A", "B", "C", "D"].map((z) => `<button class="chip ${(P.a || ASS.zona) === z ? "on" : ""}" data-a="assZona" data-v="${z}">${z ? "Zona " + z : "Zona unica"}</button>`).join("")}</div>`;
+      h += `<p style="margin-bottom:6px"><b>Oggi da dove parte ${o.zone && (P.a || ASS.zona) ? "la zona A" : "il settore A"}?</b>${ASS.ver ? "" : " Mi serve per sapere dove sei."}</p><div class="riga"><button class="chip ${ASS.ver === 1 ? "on" : ""}" data-a="assVer" data-v="1">${esc(maiusc(o.c.pf))}</button><button class="chip ${ASS.ver === -1 ? "on" : ""}" data-a="assVer" data-v="-1">Dal lato opposto</button><button class="chip ${!ASS.ver ? "on" : ""}" data-a="assVer" data-v="0">Non lo so</button></div>${ASS.ver < 0 ? `<label><span>Ultimo settore ${P.a || ASS.zona ? "della zona" : "di oggi"} (per esempio F)</span><input id="assUlt" maxlength="1" value="${esc(ASS.ult)}" autocapitalize="characters"></label>` : ""}`;
+      if (r) h += `<div class="cifre num"><div><b>${e ? bollo(e.q) : "–"}</b><span>${e ? `questo punto di riva${e.q.v === "P" ? "" : ", " + diffKg(e.q.d) + " sulla media"}, ${nGare(e.q.gare)}` : "nessuna gara con un riferimento in questo punto"}</span></div>${e ? `<div><b>${kg(e.peso)}</b><span>peso medio qui</span></div>` : ""}<div><b>${r.v ? bollo(r.v.q) : "–"}</b><span>i vicini, 2 per lato</span></div></div>${o.postoL.length ? vAff(A.posto) : ""}<p class="sub">${txRif(o.TR.length, o.T.length)}: uso solo le prime. ${COME}</p>`;
+      if (e) h += `<details><summary>Gare in quel punto</summary><div class="scorri"><table class="tab num"><tr><th>Gara</th><th class="r">Peso</th><th class="r">Sulla media</th><th class="r">Settore</th></tr>${e.oss.slice().reverse().map((x) => `<tr class="${x.io ? "io" : ""}"><td>${esc(dataIt(x.g.data, { day: "numeric", month: "short", year: "numeric" }))}${x.g.disc === "colpo" ? ", colpo" : ""}<div class="sub">quel giorno era ${esc(nomeR(x.r, x.g))}</div></td><td class="r">${kg(x.peso)}</td><td class="r">${x.m == null ? "" : diffKg(x.peso - x.m)}</td><td class="r">${x.z != null ? n1(x.z) + "° su " + x.su : ""}</td></tr>`).join("")}</table></div></details>`;
+    }
+    if (o.capo) h += `<p>${esc(nomeP)} è il primo picchetto, quindi un capo del campo.</p>`;
   } else if (ASS.posto) h += `<p class="err">Scrivi il posto come A6, oppure BA6 se è zona B, settore A.</p>`;
-  if (o.sett) h += `${o.capi && o.dentro && o.capi.n > 5 ? `<p><b>I due capi del campo:</b> ${bollo(o.capi.q)}, ${diffKg(o.capi.q.d)} sulla media, ${nGare(o.capi.gare)}.</p>` : ""}<h2>Quanto pesce serve</h2><div class="cifre num"><div><b>${kg(o.primo)}</b><span>per vincere il settore</span></div><div><b>${kg(o.terzo)}</b><span>per il terzo posto</span></div><div><b>${kg(o.meta)}</b><span>a metà settore</span></div><div><b>${o.nBase}</b><span>${o.nBase === 1 ? "gara" : "gare"}: ${o.base}</span></div></div>${vAff(A.pesi)}<p class="sub">Valori centrali di ${o.sett} settori.</p>`;
-  if (o.numeri.length > 4) {
-    const L = o.numeri.filter((x) => x.n >= 3); if (L.length > 4) h += `<h2>Posto nel settore</h2>${vAff(A.numeri)}<p class="sub">Kg che fa di solito quel posto. La riga chiara è la media.${P ? "" : " " + txIpo(o.T)}</p>${LEGG}${barre(L, P ? P.p : null, o.M)}`;
-  }
+  if (o.sett) h += `${o.capi && o.capi.n > 5 ? `<p><b>I due capi del campo:</b> ${bollo(o.capi.q)}, ${diffKg(o.capi.q.d)} sulla media, ${nGare(o.capi.gare)}.</p>` : ""}<h2>Quanto pesce serve</h2><div class="cifre num"><div><b>${kg(o.primo)}</b><span>per vincere il settore</span></div><div><b>${kg(o.terzo)}</b><span>per il terzo posto</span></div><div><b>${kg(o.meta)}</b><span>a metà settore</span></div><div><b>${o.nBase}</b><span>${o.nBase === 1 ? "gara" : "gare"}: ${o.base}</span></div></div>${vAff(A.pesi)}<p class="sub">Valori centrali di ${o.sett} settori.</p>`;
   return h;
 }
 function vAss() {
@@ -1120,16 +1145,15 @@ function ctxAss(o) {
 ${o.posto ? `Posto sorteggiato: ${ASS.posto.toUpperCase()}, letto come ${[o.posto.a || ASS.zona ? "zona " + (o.posto.a || ASS.zona) : "zona unica o non indicata", o.posto.s ? "settore " + o.posto.s : "", "posto " + o.posto.p].filter(Boolean).join(", ")}.` : "Posto non ancora sorteggiato."}
 
 <affidabilita calcolata_dalla_pagina="si">
-${(() => { const A = affAss(o); return `Dati nel complesso: ${txAff(A.tutto)}\nPesi di settore: ${txAff(A.pesi)}\nPosto nel settore: ${txAff(A.numeri)}${A.posto ? "\nPosto sorteggiato e vicini: " + txAff(A.posto) : ""}`; })()}
+${(() => { const A = affAss(o); return `Dati nel complesso: ${txAff(A.tutto)}\nPesi di settore: ${txAff(A.pesi)}${A.posto ? "\nPosto sorteggiato e vicini: " + txAff(A.posto) : ""}`; })()}
 </affidabilita>
 
 <numeri_dalle_classifiche>
 Gare con picchetti: ${o.feeder} feeder, ${o.colpo} al colpo.
 Pesi di settore (${o.base}, ${o.nBase} gare, ${o.sett} settori): primo ${Math.round(o.primo || 0)} g, terzo ${Math.round(o.terzo || 0)} g, metà settore ${Math.round(o.meta || 0)} g.
-${txIpo(o.T)}
-Posto nel settore: ${o.numeri.map((x) => `${x.p}: ${txG(x.q)}`).join("; ") || "nessun dato"}
+Picchetti: ${o.TR.length ? `${txRif(o.TR.length, o.T.length)}. Riferimenti: ${o.PT.map((x) => nomeL(x) + " = " + x.t).join("; ")}` : `nessuna gara con un riferimento fisso sulla riva: ${NORIF}`}.
 ${o.capi ? q("I due capi del campo", o.capi) : ""}
-${o.posto ? [q("Questo numero di posto", o.qui), q("I vicini, due per lato", o.vicini), o.settResa ? `Settore rispetto alla media del campo: ${txG(o.settResa.q)}` : "", o.riva ? `Stesso punto di riva: ${o.riva.e ? txG(o.riva.e.q) : "nessun dato"}` : `Verso di picchettatura di oggi: non confermato. ${q("Posti contati dalla fine", o.specchio)}`].filter(Boolean).join("\n") : ""}
+${o.posto ? o.riva ? `Punto di riva del posto sorteggiato: ${o.riva.dove || "non riconosciuto"}. In quel punto: ${o.riva.e ? txG(o.riva.e.q) : "nessuna gara"}. Vicini, due per lato: ${o.riva.v ? txG(o.riva.v.q) : "nessun dato"}.` : `Dove sia oggi il posto sorteggiato: NON SI SA. Nessun giudizio sul posto.${o.capo ? " E' pero' il primo picchetto, quindi un capo del campo." : ""}` : ""}
 </numeri_dalle_classifiche>
 ${okData(ASS.data) ? "" : `
 <pesi_per_stagione_e_tratto>
@@ -1168,7 +1192,7 @@ async function assChiedi(dom) {
 - Dei posti hai un giudizio già calcolato (Ottimo, Buono, Nella media, Scarso, pochi dati) e la differenza in kg dalla media del settore: usa quelle parole e i kg, mai percentuali. "Nella media" vuol dire che la differenza può essere un caso: non trattarla come un vantaggio.
 - Le pescate libere sono uscite senza gara: se ne usi una, di' che viene da una pescata libera e non contarla fra le gare.
 - Adegua la sicurezza del tono all'affidabilità indicata: sotto 4 parla di indizi, da 4 a 6 di tendenze, da 7 in su di abitudini del campo. Non ricalcolarla e non dare altri voti.
-- Il posto è sorteggiato, non si sceglie. I numeri di posto cadono in punti diversi se la picchettatura è al contrario: i dati sono allineati come se si picchettasse sempre allo stesso modo, dillo in "dubbi" solo se cambia la scelta.
+- Il posto è sorteggiato, non si sceglie. La stessa lettera in gare diverse può essere in punti diversi della riva: giudica un posto solo se nei dati c'è il suo punto di riva, e scrivi il riferimento accanto al posto (per esempio "A1, al ponte"). Se non si sa dove sia, dillo in "dubbi" e consiglia senza giudicare il posto. Nelle sue note un posto vale solo per quella gara, se non c'è un riferimento.
 - I pesi al colpo dicono dove c'è pesce, non quanto se ne fa a feeder.
 - Meteo, luna e marea: di' che contano solo per i legami indicati in <meteo_luna_marea>. Dove non c'è legame non dedurne uno dai dati: puoi dare la regola generale, con fonte "esperienza". Se una sua nota descrive un meteo diverso, vale la nota.
 - "dubbi": al massimo 3, solo quelli che cambiano la scelta.
@@ -1262,8 +1286,8 @@ const txAff = (a) => `${a.v}/10 (${a.t})`;
 const meseD = (d) => +(okData(d) ? d : isoG()).slice(5, 7);
 /* affidabilita' delle parti dell'assistente, dai dati di numeri() */
 function affAss(o) {
-  const m = okData(ASS.data) ? meseD(ASS.data) : 0, A = { pesi: affid(o.baseL, { mese: m }), numeri: affid(o.T, { mese: m }) };
-  if (o.posto) A.posto = affid(o.postoL, { mese: m, verso: !!(o.c.pf && ASS.ver) }); A.tutto = A.posto || affid(o.T.concat(mie(o.c.id).filter(fatta)), { mese: m }); return A;
+  const m = okData(ASS.data) ? meseD(ASS.data) : 0, A = { pesi: affid(o.baseL, { mese: m }) };
+  if (o.posto && o.postoL.length) A.posto = affid(o.postoL, { mese: m }); A.tutto = A.posto || affid(o.T.concat(mie(o.c.id).filter(fatta)), { mese: m }); return A;
 }
 
 /* ---------- il mio rendimento ----------
@@ -1608,6 +1632,7 @@ document.addEventListener("click", async (ev) => {
   else if (a === "mis") { F.mis = v; disegna(true); }
   else if (a === "pic") { F.pic = F.pic === v ? "" : v; disegna(true); }
   else if (a === "verso") chiediVerso(id);
+  else if (a === "lmOk") { const g = item(id), [x, y, p] = v.split("|"), t = $("#lmt").value.trim(), e = griglia(g).E.get(v), n = e ? e.p : +p, L = (g.punti || []).filter((q) => !(q.a === x && q.s === y && q.p === n)); metti(id, { punti: t ? L.concat({ a: x, s: y, p: n, t }) : L }); toast(t ? "Riferimento salvato" : "Riferimento tolto"); disegna(true); }
   else if (a === "versi") apriVersi();
   else if (a === "repTut") { F.rt = !F.rt; disegna(true); }
   else if (a === "zt") { F.zt = v; F.pic = ""; disegna(true); }
