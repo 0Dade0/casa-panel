@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.coingecko.com https://api.anthropic.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
-<title>Cruscotto Finanze · v70</title>
+<title>Cruscotto Finanze · v71</title>
 
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
@@ -376,13 +376,14 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 .w-pu{padding:10px 0;border-top:1px solid var(--line)}.w-pu:first-child{border-top:0;padding-top:0}.w-pu p{margin:0;font-size:15px}.w-pu p+p,.w-pt p+p{margin-top:5px;font-size:14px;color:var(--ink-2)}.w-pu p b,.w-pt p b{color:var(--ink)}.w-mini{margin-top:10px}.w-mini>p{font-size:12.5px!important;color:var(--ink-2)}.w-mini>div{height:120px}@media(prefers-reduced-motion:reduce){.w-sez>summary::after{transition:none}}
 .w-q>div{grid-template-columns:minmax(0,150px) minmax(0,1fr) 56px}.w-q i{background:none}.w-qe>div{grid-template-columns:minmax(0,130px) minmax(0,1fr) 74px}.w-ia{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;margin-top:16px}#etfBody [data-wt]{margin-bottom:14px}[data-wt] h2{margin:0;font-size:16px}.w-pt{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:10px 0;font-size:14.5px}.w-pt>i{font-style:normal;font-weight:700;font-size:13px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:var(--ink);border:2px solid var(--c)}.w-pt p{margin:2px 0 0;font-size:15px}.w-pt small{color:var(--ink-2);margin-left:4px}
 
+#iaBar{margin:0 0 14px}.ia-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.ia-go{appearance:none;border:0;cursor:pointer;background:var(--accent);color:var(--surface);font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:10px 18px;border-radius:10px}.ia-u{font-size:14px;color:var(--ink-2)}.ia-l{appearance:none;background:none;border:0;padding:12px 4px;margin:-12px 0;font:inherit;font-size:14px;color:var(--accent);font-weight:600;text-decoration:underline;cursor:pointer}#iaBar textarea{width:100%;box-sizing:border-box;height:240px;margin-top:10px;font:12.5px/1.5 ui-monospace,Menlo,monospace;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:10px}.ia-qui{scroll-margin-top:14px}@media(max-width:560px){.ia-go{width:100%}}
 .w-cta{background:var(--accent);color:var(--surface);font-weight:600;font-size:14px;padding:9px 14px;border-radius:8px;text-decoration:none;display:inline-block}.w-m4{grid-template-columns:minmax(0,1fr) repeat(3,minmax(90px,auto))}
 @media(max-width:760px){.hs{grid-template-columns:minmax(0,1fr)}.hs-big{font-size:34px}}
 </style>
 <div class="topbar">
 <div class="topbar-in">
 <div class="brand">
-<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v70</small></h1>
+<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v71</small></h1>
 <span class="sub" id="srcLabel">archivio locale</span>
 </div>
 <span class="filemeta" id="fileMeta"></span><span class="syncbadge hidden" id="syncBadge"></span>
@@ -410,7 +411,7 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 <div class="field"><label for="cA">a</label><select id="cA"></select></div>
 <span class="hintline" id="speseBarLab" style="margin-left:auto"></span>
 </div><p class="hint" style="margin:8px 0 0">Il periodo vale per tutte le schede di Spese: Budget (riepilogo del periodo), Categorie (tutti i riquadri, confronti compresi) e Fissi (speso nel periodo).</p></div>
-<div aria-label="andamento" class="v31-subnav hidden" id="nav-andamento" role="tablist"><button aria-controls="tab-analisi" class="tab" data-subtab="analisi" role="tab">Quadro generale</button><button aria-controls="tab-flussi" class="tab" data-subtab="flussi" role="tab">Entrate e uscite</button><button aria-controls="tab-acquisto" class="tab" data-subtab="acquisto" role="tab">Potere d’acquisto</button></div><section class="hidden" id="tab-altro"><div id="altroBox"></div></section><section class="hidden" id="tab-home"><div id="homeSemplice"></div><div id="homeCompleta"><div class="card v31-intro"><h2>Le tue finanze, a colpo d’occhio</h2><p class="hint" id="homePeriod"></p><div class="v31-answer" id="homeAnswer"></div><div class="field"><label for="homeMonth">Mensilità</label><select id="homeMonth"></select></div></div><div class="grid g4" id="homeKpis" style="margin-bottom:14px"></div><div style="margin-bottom:14px"><button class="ghostbtn" id="v51Semplice" type="button">Torna alla vista semplice</button></div><div class="card"><h2>Da tenere d’occhio</h2><div class="v31-actions" id="homeActions"></div></div><details class="v31-details"><summary>Come leggere questa sintesi</summary><p>I movimenti seguono la mensilità contabile originale (dal 27 al 26). Il netto e il rapporto netto/entrate seguono l’opzione «Considera il risparmio come spesa» di Andamento → Entrate e uscite. Il budget confronta previsto e registrato: non rappresenta denaro disponibile. Patrimonio e liquidità si riferiscono all’ultima rilevazione in euro, indicata nei rispettivi riquadri.</p></details></div></section><section id="tab-inserisci">
+<div aria-label="andamento" class="v31-subnav hidden" id="nav-andamento" role="tablist"><button aria-controls="tab-analisi" class="tab" data-subtab="analisi" role="tab">Quadro generale</button><button aria-controls="tab-flussi" class="tab" data-subtab="flussi" role="tab">Entrate e uscite</button><button aria-controls="tab-acquisto" class="tab" data-subtab="acquisto" role="tab">Potere d’acquisto</button></div><div id="iaBar" hidden></div><section class="hidden" id="tab-altro"><div id="altroBox"></div></section><section class="hidden" id="tab-home"><div id="homeSemplice"></div><div id="homeCompleta"><div class="card v31-intro"><h2>Le tue finanze, a colpo d’occhio</h2><p class="hint" id="homePeriod"></p><div class="v31-answer" id="homeAnswer"></div><div class="field"><label for="homeMonth">Mensilità</label><select id="homeMonth"></select></div></div><div class="grid g4" id="homeKpis" style="margin-bottom:14px"></div><div style="margin-bottom:14px"><button class="ghostbtn" id="v51Semplice" type="button">Torna alla vista semplice</button></div><div class="card"><h2>Da tenere d’occhio</h2><div class="v31-actions" id="homeActions"></div></div><details class="v31-details"><summary>Come leggere questa sintesi</summary><p>I movimenti seguono la mensilità contabile originale (dal 27 al 26). Il netto e il rapporto netto/entrate seguono l’opzione «Considera il risparmio come spesa» di Andamento → Entrate e uscite. Il budget confronta previsto e registrato: non rappresenta denaro disponibile. Patrimonio e liquidità si riferiscono all’ultima rilevazione in euro, indicata nei rispettivi riquadri.</p></details></div></section><section id="tab-inserisci">
 <div class="subtabs">
 <button aria-pressed="true" class="subtab" data-mov="S">Spesa</button>
 <button aria-pressed="false" class="subtab" data-mov="E">Entrata</button>
@@ -7793,7 +7794,7 @@ function renderAll(){
   if(state.tab==="etf") renderEtf();
   if(state.tab==="dati") renderSyncCard();
   if(state.tab==="dati"){ renderAssets(); updateStoreInfo(); renderSec(); }
-  renderAvvisoBackup();
+  renderAvvisoBackup(); wBarra();
   var np = DATA.pat ? DATA.pat.months.length : 0;
   var mine = DB.movimenti.filter(function(m){ return m.src==="app"; }).length;
   aggiornaEtichetta();
@@ -8506,7 +8507,34 @@ function wAzioni(l,serie,titolo){
 }
 /* analisi con la chiave: parte solo dal pulsante; l'ultima resta nei dati cifrati (DB.ia) e si sincronizza con il resto */
 var wIA={busy:false,err:''};
-function iaPronta(){if(!DB)return;if(el('wIAbox'))wIADisegna();wTTutti();}
+function iaPronta(){if(!DB)return;if(el('wIAbox'))wIADisegna();wTTutti();wBarra();}
+/* v71: un solo pulsante per l'IA, sempre sotto le schede. Il risultato resta nella sua pagina, «Vedi analisi» ci porta */
+var wBv={};
+function wBarra(){
+ var b=el('iaBar');if(!b||!DB)return;var id=state.tab,casa=id==='home',D=W_TAB[id],s=casa?wIA:(wT[id]=wT[id]||{}),u=null,ok=false,x='';
+ if(casa){ok=!!el('wIAbox');u=wIAUltima();}
+ else if(D&&(id==='etf'||semplice())){if(s.ok===undefined||id==='etf')try{s.ok=!!wTTesto(id);}catch(e){s.ok=false;}ok=s.ok;u=wTUltima(id);}
+ if(!(casa?ok:D&&(ok||u))||(!IA.chiave&&!u)){b.hidden=true;b.innerHTML='';return;}b.hidden=false;
+ var et=!casa&&D.et?D.et():'',cosa=casa?'totali, categorie, abbonamenti, patrimonio e le tue risposte, non i singoli movimenti':D.cosa+(wNote().length?'. In più, le tue precisazioni della Home':'');
+ x='<div class="ia-r">';
+ if(IA.chiave&&s.busy)x+='<span class="ia-u" role="status">Analizzo, può servire un minuto…</span><button class="ghostbtn" type="button" data-iab="stop">Annulla</button>';
+ else{
+  if(IA.chiave&&ok)x+='<button class="ia-go" type="button" data-iab="go"><span aria-hidden="true">✨</span> Analizza con l’IA</button>';
+  if(u)x+='<span class="ia-u">Ultima: '+new Date(u.at).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:new Date(u.at).getFullYear()===new Date().getFullYear()?undefined:'numeric'})+(u.et&&u.et!==et?', altro periodo':'')+'</span><button class="ia-l" type="button" data-iab="vai">Vedi analisi</button>';
+  if(IA.chiave&&ok)x+='<button class="ia-l" type="button" data-iab="dati" aria-expanded="'+!!wBv[id]+'" style="font-weight:400;color:var(--ink-2)">'+(wBv[id]?'Nascondi i dati':'Vedi cosa invio')+'</button>';
+ }
+ x+='</div>'+(s.err?'<p class="hs-sub neg" role="alert" style="margin-top:8px">'+esc(s.err)+'</p>':'');
+ if(IA.chiave&&ok&&!s.busy&&(!u||wBv[id]))x+='<p class="hs-sub" style="margin-top:8px">Invia ad Anthropic '+cosa+'.</p>';
+ if(IA.chiave&&ok&&!s.busy&&wBv[id])x+='<textarea readonly aria-label="Dati inviati">'+esc(casa?wRapporto():wTTesto(id)||'')+'</textarea>';
+ b.innerHTML=x;
+ b.querySelectorAll('[data-iab]').forEach(function(q){q.onclick=function(){var k=q.dataset.iab;if(k==='go'){wBv[id]=0;casa?wIAVai():wTVai(id);}else if(k==='stop'){if(IA.ctrl)IA.ctrl.abort();}else if(k==='vai')wVedi();else{wBv[id]=!wBv[id];wBarra();var n=b.querySelector('[data-iab=dati]');if(n)n.focus();}};});
+}
+function wVedi(){
+ var id=state.tab,q=function(){return id==='home'?document.querySelector('#wIAbox [data-sezb]'):document.querySelector('[data-wt="'+id+'"]');},b;
+ if(id==='etf'&&ETF.sub!=='allocazione'){ETF.sub='allocazione';renderEtf();}
+ if(id==='categorie'&&!q()&&state.sc){state.sc.sub=null;state.sc.q='';catSemplice();}
+ b=q();if(!b)return;b.classList.add('ia-qui');b.tabIndex=-1;b.focus({preventScroll:true});b.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+}
 function wIAUltima(){try{return DB.ia&&DB.ia.analisi?JSON.parse(DB.ia.analisi):null;}catch(e){return null;}}
 function wNote(){try{var n=DB.ia&&DB.ia.note?JSON.parse(DB.ia.note):[];return Array.isArray(n)?n:[];}catch(e){return [];}}
 function wNota(q,a){
@@ -8525,7 +8553,6 @@ function wDom(){
 function wDomLibere(){return Date.now()-wDom().at>180*864e5;}
 function wIAHtml(){
  var u=wIAUltima(),h='',d=u&&u.d;wMiniVia('home');
- if(IA.chiave)h+='<div class="hs-btn">'+(wIA.busy?'<span class="hs-sub" role="status" style="align-self:center">Analizzo, può servire un minuto…</span><button class="ghostbtn" type="button" id="wIAstop">Annulla</button>':'<button class="w-cta" type="button" id="wIAgo" style="border:0;cursor:pointer">'+(u?'Rifai l’analisi':'Analizza con l’IA')+'</button>')+'</div>'+(wIA.err?'<p class="hs-sub neg" role="alert" style="margin-top:8px">'+esc(wIA.err)+'</p>':'')+'<p class="hs-sub" style="margin-top:8px">Invia ad Anthropic il riassunto che vedi con «Vedi cosa invio»: totali, categorie, abbonamenti, patrimonio e le tue risposte, non i singoli movimenti.</p>';
  if(u){var X=function(id,t,l){return wSez('home.'+id,t,wPunti(l,'home',wSerieHome));},pp='';try{var pv=wTProve();if(pv.c.voci.length)pp='<div class="w-mini"><p>Margine sopra la riserva nel mese più basso. Rosso: tocchi la riserva.</p></div>'+wBarre(pv.o);}catch(e){}
   h+='<div data-sezb="1" style="margin-top:14px"><div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line)"><p class="hs-sub" style="margin:0">Analisi del '+new Date(u.at).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})+' · '+iaCosto(u.costo)+'</p><button class="w-sezt" type="button"></button></div>'+
   X('come','Come stai andando',d.come)+wSez('home.azioni','Da cambiare subito',wAzioni(d.azioni,wSerieHome,1))+X('peggiorato','Peggiorato in un anno',d.peggiorato)+X('migliorato','Migliorato in un anno',d.migliorato)+wSez('home.piano','Piano a 5 anni',d.piano&&d.piano.length?wPunti(d.piano)+pp:'')+X('rischi','Rischi',d.rischi)+X('ipotesi','Ipotesi',d.ipotesi)+X('opinione','Opinione',d.opinione)+'</div>';}
@@ -8537,9 +8564,9 @@ function wIAHtml(){
  return h;
 }
 function wIADisegna(){
- var b=el('wIAbox');if(!b)return;b.innerHTML=wIAHtml();wMiniVai('home');b.querySelectorAll('[data-sezb]').forEach(sezTasto);b.querySelectorAll('[data-wq]').forEach(function(x){x.onchange=function(){wNota(x.dataset.wq,x.value);};});
+ wBarra();var b=el('wIAbox');if(!b)return;b.innerHTML=wIAHtml();wMiniVai('home');b.querySelectorAll('[data-sezb]').forEach(sezTasto);b.querySelectorAll('[data-wq]').forEach(function(x){x.onchange=function(){wNota(x.dataset.wq,x.value);};});
  if(el('wDomNo'))el('wDomNo').onclick=function(){DB.ia.dom=JSON.stringify({at:Date.now(),q:[]});save();wIADisegna();toast('Va bene: niente domande per 6 mesi');};
- if(el('wIAgo'))el('wIAgo').onclick=wIAVai;if(el('wIAstop'))el('wIAstop').onclick=function(){if(IA.ctrl)IA.ctrl.abort();};
+ 
  var a=el('wAI');if(a){a.className=IA.chiave?'ghostbtn':'w-cta';a.style.textDecoration='none';a.textContent=IA.chiave?'Copia e apri Claude':'Chiedi l’analisi a Claude';el('wNota').textContent=IA.chiave?'«Copia e apri Claude» usa il tuo abbonamento, senza costi aggiunti.':'Copia un riassunto dei tuoi numeri e apre Claude: tu incolli e invii. Usa il tuo account, senza costi aggiunti.';}
 }
 async function wIAVai(){
@@ -8551,7 +8578,7 @@ async function wIAVai(){
   if(!DB)return;
   r.dati.azioni=r.dati.azioni.slice(0,3);['come','piano','rischi','ipotesi'].forEach(function(k){r.dati[k]=r.dati[k].slice(0,3);});['peggiorato','migliorato'].forEach(function(k){r.dati[k]=r.dati[k].slice(0,4);});r.dati.opinione=r.dati.opinione.slice(0,2);DB.ia=DB.ia||{};var dq=dl?(r.dati.domande||[]).map(function(q){return q.trim().slice(0,200);}).filter(Boolean).slice(0,2):[];delete r.dati.domande;if(dq.length)DB.ia.dom=JSON.stringify({at:Date.now(),q:dq});DB.ia.analisi=JSON.stringify({at:Date.now(),costo:r.costo,d:r.dati});save();wIA.busy=false;
  }catch(e){wIA={busy:false,err:e.message.replace(/^./,function(x){return x.toUpperCase();})};}
- if(DB)wIADisegna();
+ if(DB){wIADisegna();if(!wIA.err&&state.tab==='home')wVedi();}
 }
 /* ---- v67: da controllare. Guarda solo i movimenti registrati, mai i saldi: niente cifra di soldi mancanti.
    Pochi avvisi e solo su voci regolari; budget, accumulo, importi a zero e trading restano fuori. ---- */
@@ -8767,9 +8794,9 @@ function wTUltima(id){try{return DB.ia&&DB.ia['tab_'+id]?JSON.parse(DB.ia['tab_'
 function wTTutti(){document.querySelectorAll('[data-wt]').forEach(function(b){wTDisegna(b.dataset.wt);});}
 function wTTesto(id){var t=W_TAB[id].dati(),n=wNote();return t?t+(n.length?'\n\nPRECISAZIONI (scritte dall’utente: valgono più delle tue ipotesi)\n'+n.map(function(x){return '- '+x.q+' Risposta: '+x.a;}).join('\n'):''):null;}
 function wTDisegna(id){
- var b=document.querySelector('[data-wt="'+id+'"]'),D=W_TAB[id],s=wT[id]=wT[id]||{},u=wTUltima(id),t=null,h;if(!b)return;
+ var b=document.querySelector('[data-wt="'+id+'"]'),D=W_TAB[id],s=wT[id]=wT[id]||{},u=wTUltima(id),t=null,h;if(!b){wBarra();return;}
  try{t=wTTesto(id);}catch(e){console.warn(e);}
- if((!t&&!u)||(!IA.chiave&&!u)){b.innerHTML='';b.style.display='none';return;}b.style.display='';
+ s.ok=!!t;wBarra();if(!u){b.innerHTML='';b.style.display='none';return;}b.style.display='';
  wMiniVia(id);
  h='<div style="display:flex;align-items:center;justify-content:space-between"><h2>'+D.tit+'</h2>'+(u?'<button class="w-sezt" type="button"></button>':'')+'</div>';b.dataset.sezb='1';
  if(u){
@@ -8780,10 +8807,8 @@ function wTDisegna(id){
   if(vale)try{gr=D.graf();}catch(e){console.warn(e);}
   h+=wSez(id+'.grafici','I numeri in grafico',gr)+wSez(id+'.azioni','Cosa puoi fare',wAzioni(u.d.azioni,se||function(){return null;}))+X('rischi','Rischi',u.d.rischi)+X('ipotesi','Ipotesi',u.d.ipotesi)+X('opinione','Opinione',u.d.opinione)+(D.mercati?'<p class="hs-sub" style="margin-top:12px">Commento automatico sui tuoi numeri, non una consulenza finanziaria.</p>':'');
  }
- if(IA.chiave&&t)h+='<div class="hs-btn">'+(s.busy?'<span class="hs-sub" role="status" style="align-self:center">Analizzo, può servire un minuto…</span><button class="ghostbtn" type="button" data-wta="stop">Annulla</button>':'<button class="'+(u?'ghostbtn':'w-cta')+'" type="button" data-wta="go"'+(u?'':' style="border:0;cursor:pointer"')+'>'+(u?'Rifai l’analisi':'Analizza con l’IA')+'</button><button class="ghostbtn" type="button" data-wta="vedi">'+(s.vedi?'Nascondi':'Vedi cosa invio')+'</button>')+'</div>'+(s.err?'<p class="hs-sub neg" role="alert" style="margin-top:8px">'+esc(s.err)+'</p>':'')+(u&&!s.vedi?'':'<p class="hs-sub" style="margin-top:8px">Invia ad Anthropic '+D.cosa+(wNote().length?'. In più, le tue precisazioni della Home':'')+'.</p>')+(s.vedi&&!s.busy?'<textarea readonly aria-label="Dati inviati" style="width:100%;box-sizing:border-box;height:240px;margin-top:10px;font:12.5px/1.5 ui-monospace,Menlo,monospace;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:10px">'+esc(t)+'</textarea>':'');
  b.innerHTML=h;
  wMiniVai(id);sezTasto(b);
- b.querySelectorAll('[data-wta]').forEach(function(x){x.onclick=function(){var k=x.dataset.wta;if(k==='go')wTVai(id);else if(k==='stop'){if(IA.ctrl)IA.ctrl.abort();}else{s.vedi=!s.vedi;wTDisegna(id);}};});
 }
 async function wTVai(id){
  var D=W_TAB[id],s=wT[id],t=wTTesto(id),et=D.et?D.et():'';if(!t||s.busy)return;if(IA.ctrl){s.err='C’è già un’analisi in corso: aspetta che finisca';wTDisegna(id);return;}
@@ -8797,7 +8822,7 @@ async function wTVai(id){
   d.punti=d.punti.filter(function(p){if(visti[p.tema])return false;return visti[p.tema]=true;});if(d.azioni)d.azioni=d.azioni.slice(0,3);['rischi','ipotesi','opinione'].forEach(function(k){d[k]=d[k].slice(0,2);});
   DB.ia=DB.ia||{};DB.ia['tab_'+id]=JSON.stringify({at:Date.now(),costo:r.costo,et:et,d:d});save();
  }catch(e){s.err=e.message.replace(/^./,function(x){return x.toUpperCase();});}
- s.busy=false;if(DB)wTDisegna(id);
+ s.busy=false;if(DB){wTDisegna(id);if(!s.err&&state.tab===id)wVedi();}
 }
 /* ---- come sto andando: poche frasi in chiaro, e il resto lo si chiede a Claude ---- */
 /* confronti e raccordo: li calcola il cruscotto, mai l'IA */

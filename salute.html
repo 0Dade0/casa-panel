@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salute">
 <meta name="theme-color" content="#0b1220">
-<title>Salute · v13</title>
+<title>Salute · v14</title>
 <style>
 :root{--bg:#0b1220;--card:#131c2e;--card2:#18233a;--line:#22304d;--ink:#e8eef8;--sub:#8ea3c0;--acc:#4fd1e8;--ok:#3ddc97;--warn:#f6b93b;--bad:#ff5d6c;--blue:#5aa9ff;--r:16px}
 *{box-sizing:border-box}
@@ -27,6 +27,7 @@ header.top h1 .heart{color:var(--bad)}
 .btn{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;line-height:1.2}
 .btn:hover{border-color:#36507d}
 .btn.pri{background:var(--acc);color:#05202a;border-color:var(--acc)}
+.iabar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.iabar select{width:auto;min-height:44px}.iabar .iu{display:inline-flex;align-items:center;gap:14px}.iabar .pri{white-space:nowrap;min-height:44px;padding:10px 18px;font-size:15px}.ial{background:none;border:0;padding:12px 4px;margin:-12px 0;color:var(--acc);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer}@media(max-width:560px){.iabar .pri{flex:1;justify-content:center}.iabar select{max-width:42%}.iabar .iu{flex-basis:100%}}
 .btn.ok{background:#173a2e;border-color:#245a46;color:var(--ok)}
 .btn.bad{color:var(--bad)}
 .btn.sm{padding:5px 10px;font-size:13px;border-radius:10px}
@@ -370,7 +371,7 @@ var JSCRYPTO = (function(){
 
 
 /* ======================================================================
-   Salute di famiglia — v13
+   Salute di famiglia — v14
    Dati solo cifrati: PBKDF2-SHA256 (310.000 iterazioni) + AES-256-GCM.
    In locale resta solo la busta cifrata; la sincronizzazione invia a un
    repository GitHub privato il file salute.json, anch'esso cifrato.
@@ -766,7 +767,7 @@ function render() {
   </div>
   <nav class="tabs">${[["scadenze", "Scadenze"], ["calendario", "Calendario"], ["visite", "Visite ed esami"], ["risultati", "Risultati"], ["consigli", "Consigli"], ["importa", "Importa referto"], ["impostazioni", "Impostazioni"]]
     .map(([k, l]) => `<button class="${VIEW === k ? "on" : ""}" data-a="view" data-v="${k}">${l}</button>`).join("")}</nav>
-  <main>${({ scadenze: vScadenze, visite: vVisite, risultati: vRisultati, consigli: vConsigli, calendario: vCalendario, importa: vImporta, impostazioni: vImpostazioni }[VIEW] || vScadenze)()}</main>`;
+  <main>${barraIA()}${({ scadenze: vScadenze, visite: vVisite, risultati: vRisultati, consigli: vConsigli, calendario: vCalendario, importa: vImporta, impostazioni: vImpostazioni }[VIEW] || vScadenze)()}</main>`;
 }
 const chi = () => (WHO === "tutti" ? persone().map((p) => p.id) : [WHO]);
 
@@ -969,7 +970,7 @@ const iaLista = (x) => ({ type: "array", items: x }), iaTx = { type: "string" },
 
 /* ---------- IA: lettura dei referti e analisi ---------- */
 let REF = { file: [], pid: "", busy: "", err: "", avvisi: [], costo: 0 }, ANA = { pid: "", err: "", msg: "" };
-function iaPronta() { if (DB && ["importa", "consigli", "risultati", "impostazioni"].includes(VIEW)) ridisegna(); }
+function iaPronta() { if (DB && VIEW !== "calendario") ridisegna(); }
 /* ridisegna senza perdere quello che si sta scrivendo nella scheda */
 function ridisegna() {
   const t = [...document.querySelectorAll("[data-sk]")].map((x) => [x.dataset.sk, x.dataset.k, x.value]), i = $("#impTxt") && $("#impTxt").value; render();
@@ -1063,14 +1064,24 @@ const analisiDi = (pid) => DB.analisi.filter((x) => x.pid === pid).sort((x, y) =
 /* lettura dei valori in Risultati: fa parte della stessa analisi di Consigli, quindi si paga una volta sola */
 function letturaValori(pid) {
   const a = analisiDi(pid).find((x) => x.valori), nuovi = a ? DB.risultati.filter((r) => r.pid === pid && (r.u || 0) > (a.u || 0)).length : 0;
-  if (!a) return barraIA(pid);
+  if (!a) return "";
   return `<div class="card an" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">Lettura dei valori</h3><span class="sp"></span><span class="small sub">${fData(a.data)}</span></div>
     ${a.valori.length ? a.valori.map((v) => `<div class="cons"><b>${esc(v.nome)}</b><div class="small">${esc(v.testo)}</div></div>`).join("") : `<p class="sub">Nessun valore da segnalare.</p>`}
     ${(a.domande || []).length ? `<details open><summary class="small"><b>Da chiedere al medico</b></summary><ul class="small" style="margin:6px 0 0;padding-left:20px">${a.domande.map((q) => `<li>${esc(q)}</li>`).join("")}</ul></details>` : ""}
-    <p class="small sub" style="margin-top:8px">${nuovi ? `<b>${nuovi === 1 ? "Un valore aggiunto o modificato" : nuovi + " valori aggiunti o modificati"} dopo questa lettura.</b> ` : ""}Non è una diagnosi. Fa parte dell'analisi che trovi in Consigli.</p></div>` + barraIA(pid);
+    <p class="small sub" style="margin-top:8px">${nuovi ? `<b>${nuovi === 1 ? "Un valore aggiunto o modificato" : nuovi + " valori aggiunti o modificati"} dopo questa lettura.</b> ` : ""}Non è una diagnosi. Fa parte dell'analisi che trovi in Consigli.</p></div>`;
 }
-const barraIA = (pid) => !IA.chiave ? "" : `<div class="card" style="margin-bottom:12px"><div class="row">${ANA.pid === pid ? `<span class="sub" role="status">Analizzo, può servire un minuto…</span><span class="sp"></span><button class="btn" data-a="iaStop">Annulla</button>` : `<span class="sub" style="flex:1;min-width:200px">Invia ad Anthropic scheda, valori e visite, senza nome né data di nascita.</span><button class="btn pri" data-a="iaAnalizza" data-id="${esc(pid)}" ${ANA.pid ? "disabled" : ""}>Analizza con l'IA</button>`}</div>${ANA.err === pid ? `<div class="err" role="alert">${esc(ANA.msg)}</div>` : ""}</div>`;
+/* un solo pulsante per l'IA, sempre sotto le schede; con «Tutti» si sceglie la persona accanto */
+let IAP = "";
+function barraIA() {
+  if (!["scadenze", "visite", "risultati", "consigli"].includes(VIEW)) return "";
+  const l = persone(), pid = ANA.pid || (WHO !== "tutti" ? WHO : l.some((p) => p.id === IAP) ? IAP : (l[0] || {}).id); if (!pid) return "";
+  const a = analisiDi(pid)[0]; if (!IA.chiave && !a) return "";
+  const err = ANA.err === pid ? `<div class="err" role="alert">${esc(ANA.msg)}</div>` : "";
+  if (ANA.pid) return `<div style="margin-bottom:14px"><div class="iabar"><span class="sub" role="status">Analizzo ${esc(nomeP(pid))}, può servire un minuto…</span><button class="btn" data-a="iaStop">Annulla</button></div></div>`;
+  return `<div style="margin-bottom:14px"><div class="iabar">${WHO === "tutti" && l.length > 1 ? `<select id="iaP" aria-label="Persona da analizzare">${l.map((p) => `<option value="${esc(p.id)}" ${p.id === pid ? "selected" : ""}>${esc(p.nome)}</option>`).join("")}</select>` : ""}${IA.chiave ? `<button class="btn pri" data-a="iaAnalizza" data-id="${esc(pid)}"><span aria-hidden="true">✨</span> Analizza con l'IA</button>` : ""}${a ? `<span class="iu"><span class="sub">Ultima: ${fData(a.data)}</span><button class="ial" data-a="iaVedi" data-id="${esc(pid)}">Vedi analisi</button></span>` : ""}</div>${err}${IA.chiave ? `<p class="small sub" style="margin:8px 0 0">Invia ad Anthropic scheda, valori e visite, senza nome né data di nascita.</p>` : ""}</div>`;
+}
 document.addEventListener("change", (ev) => {
+  if (ev.target.id === "iaP") { IAP = ev.target.value; ridisegna(); }
   if (ev.target.id === "refP") REF.pid = ev.target.value;
   if (ev.target.id === "refF") { const n = REF.file.concat([...ev.target.files]); REF.err = n.length > 12 ? "Massimo 12 file alla volta" : ""; REF.file = n.slice(0, 12); ridisegna(); }
 });
@@ -1200,7 +1211,7 @@ function vConsigli() {
   ids.forEach((pid) => {
     const p = persona(pid); if (!p) return;
     const an = analisiDi(pid), sc = DB.schede.find((x) => x.id === pid) || {};
-    h += `<div class="sec">${esc(p.nome)}</div>${barraIA(pid)}<div class="grid g2">`;
+    h += `<div class="sec">${esc(p.nome)}</div><div class="grid g2" id="an_${esc(pid)}" style="scroll-margin-top:14px">`;
     if (an.length) {
       const a = an[0];
       h += `<div class="card an"><div class="row"><h3 style="margin:0">${esc(a.titolo || "Analisi")}</h3><span class="sp"></span><span class="small sub">${fData(a.data)}</span></div>
@@ -1209,7 +1220,7 @@ function vConsigli() {
           return (on.length ? `<div class="sec" style="margin-top:10px">🎗️ Prevenzione oncologica</div>${on.map(one).join("")}` : "") + (al.length ? `${on.length ? '<div class="sec" style="margin-top:10px">Altri consigli</div>' : ""}${al.map(one).join("")}` : ""); })()}
         ${an.length > 1 ? `<details><summary class="small">Analisi precedenti (${an.length - 1})</summary>${an.slice(1).map((o) => `<div class="small" style="margin-top:8px"><b>${fData(o.data)} · ${esc(o.titolo || "")}</b>${testoPar(o.sintesi)}</div>`).join("")}</details>` : ""}
         <div class="row"><span class="sp"></span><button class="btn sm bad" data-a="delAnalisi" data-id="${esc(a.id)}">Elimina</button></div></div>`;
-    } else h += `<div class="card"><h3>Nessuna analisi</h3><p class="sub">${IA.chiave ? "Compila la scheda qui accanto, poi premi <b>Analizza con l'IA</b>." : "Compila la scheda qui accanto (o raccontami tutto in chat), poi premi <b>Copia per Claude</b> e incollalo nella chat: ti restituisco il testo da importare con analisi e consigli."}</p></div>`;
+    } else h += `<div class="card"><h3>Nessuna analisi</h3><p class="sub">${IA.chiave ? "Compila la scheda qui accanto, poi premi <b>✨ Analizza con l'IA</b> in alto." : "Compila la scheda qui accanto (o raccontami tutto in chat), poi premi <b>Copia per Claude</b> e incollalo nella chat: ti restituisco il testo da importare con analisi e consigli."}</p></div>`;
     h += `<div class="card"><h3>Scheda di ${esc(p.nome)}</h3>${SCHEDA.map(([k, l, ph]) => `<label class="f"><span>${l}</span><textarea class="sk" data-sk="${esc(pid)}" data-k="${k}" placeholder="${esc(ph)}">${esc(sc[k] || "")}</textarea></label>`).join("")}
       <div class="row">${sc.u ? `<span class="small sub">Aggiornata il ${new Date(sc.u).toLocaleDateString("it-IT")}</span>` : ""}<span class="sp"></span><button class="btn" data-a="copiaScheda" data-id="${esc(pid)}">📋 Copia per Claude</button><button class="btn pri" data-a="salvaScheda" data-id="${esc(pid)}">Salva</button></div></div></div>`;
   });
@@ -1560,6 +1571,7 @@ document.addEventListener("click", async (ev) => {
     case "refLeggi": return leggiReferto();
     case "iaStop": if (IA.ctrl) IA.ctrl.abort(); return;
     case "iaAnalizza": return analizza(id);
+    case "iaVedi": VIEW = "consigli"; if (WHO !== "tutti") WHO = id; render(); { const n = document.getElementById("an_" + id); if (n) n.scrollIntoView({ behavior: "smooth", block: "start" }); } return;
     case "impIncolla": { try { $("#impTxt").value = await navigator.clipboard.readText(); } catch (e) { toast("Incolla a mano: tieni premuto nel riquadro → Incolla"); } return; }
     case "impPulisci": IMPORT = null; return render();
     case "impControlla": { const raw = $("#impTxt").value; try { IMPORT = { raw, voci: controllaImport(raw) }; render(); } catch (e) { IMPORT = { raw }; $("#impErr").textContent = e.message; } return; }
