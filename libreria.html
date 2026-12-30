@@ -36,6 +36,10 @@ h2{font-size:17px;margin:20px 0 10px}h2 small{color:var(--sub);font-weight:500;f
 .btn{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:600;font-size:14px;text-decoration:none;color:var(--ink);display:inline-block}
 .btn.pri{background:var(--acc);color:#05202a;border-color:var(--acc)}.btn.bad{color:var(--bad)}
 .riga{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.iatop{margin:4px 0 12px}.iatop .btn{width:100%;min-height:46px;font-size:15px}
+.iatop .sotto{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;font-size:13px;color:var(--sub);margin-top:4px}
+.lnk{background:none;border:0;padding:9px 0;color:var(--acc);font-weight:600;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+@media(min-width:700px){.iatop{display:flex;align-items:center;flex-wrap:wrap;gap:0 16px}.iatop .btn{width:auto}.iatop .sotto{margin:0}}
 input,select,textarea{width:100%;background:#0e1728;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px}
 textarea{min-height:76px;resize:vertical}
 label{display:block;margin:10px 0}label>span{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
@@ -105,7 +109,7 @@ ol{padding-left:20px}ol li{margin:4px 0}a{color:var(--acc)}
 /* Libreria: libri, film e serie. Pagina pubblica senza dati personali:
    elenco e chiavi stanno solo sul dispositivo e in libreria.json nel repository PRIVATO.
    Il token arriva da Casa Panel a ogni apertura e resta solo in memoria. */
-const VER = "1.9", FILE = "libreria.json", K_DB = "libreria-db-v1", K_SYNC = "libreria-sync-v1", K_CACHE = "libreria-cache-v1", K_FEED = "libreria-feed-v1";
+const VER = "1.10", FILE = "libreria.json", K_DB = "libreria-db-v1", K_SYNC = "libreria-sync-v1", K_CACHE = "libreria-cache-v1", K_FEED = "libreria-feed-v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const leggi = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -393,7 +397,7 @@ function vHome() {
   if (h) VISTI[h.id] = VISTI[h.id] || pulisci(Object.assign({}, h, { perche: "" }));
   const inv = (DB.cfg.tmdb || libro) && V.length ? `<div class="card" style="margin-top:14px"><b>Affina i tuoi gusti</b><p class="sub">${libro ? "Ti mostro un libro alla volta" : T === "film" ? "Ti mostro un film alla volta" : "Ti mostro una serie alla volta"}: un tocco per il giudizio e i consigli migliorano.</p><div class="riga"><button class="btn pri" data-a="vista" data-v="calibra">Inizia</button><button class="btn" data-a="vista" data-v="elenco">Incolla un elenco</button></div></div>` : "";
   const err = !V.length && !Object.values(rg).some((r) => r.tipo === T && (r.L || []).length) ? `<div class="vuoto">${S.busy ? "Carico i titoli del momento…" : "Titoli del momento non ancora disponibili."}</div>` : "";
-  return (libro ? "" : avvisoChiave()) + inizio + (eroe || inv) + err + (righe.length ? `<h2>Continua</h2><div class="ora">${righe.join("")}</div>` : "")
+  return barraIA() + (libro ? "" : avvisoChiave()) + inizio + (eroe || inv) + err + (righe.length ? `<h2>Continua</h2><div class="ora">${righe.join("")}</div>` : "")
     + (CS.length > 1 ? `<h2>${libro ? "Cosa leggere adesso" : "Cosa guardare adesso"}</h2>${striscia(CS.slice(1, 13), true, "h-c")}` : "")
     + (U.length ? `<h2>Prossime uscite che segui</h2><div class="ora">${U.map(rigaU).join("")}</div>` : "") + (eroe ? inv : "")
     + (da.length ? `<h2>La mia lista</h2>${striscia(da, false, "h-da")}` : "")
@@ -973,7 +977,7 @@ const iaLista = (x) => ({ type: "array", items: x }), iaTx = { type: "string" },
 /* ---------- consigli dell'IA ----------
    Claude propone titoli e motivo; id, copertina e "dove vederlo" arrivano da TMDB e Open Library. Un titolo non trovato non si mostra. */
 const K_IA = "libreria-ia-v1"; let PIA = leggi(K_IA, {}), IAS = { busy: "", err: "" };
-function iaPronta() { if (VISTA === "scopri") disegna(true); }
+function iaPronta() { if (VISTA === "scopri" || VISTA === "home") disegna(true); }
 const pulT = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 async function trovaTitolo(p) {
   if (p.tipo === "libro") {
@@ -988,7 +992,7 @@ async function trovaTitolo(p) {
   return null;
 }
 async function consigliaIA() {
-  const tp = T; IAS = { busy: "Scelgo i titoli per te, può servire un minuto…", err: "" }; disegna(true);
+  const tp = T; IAS = { busy: "Scelgo i titoli per te, può servire un minuto…", err: "" }; if (VISTA !== "scopri") { VISTA = "scopri"; disegna(); window.scrollTo(0, 0); } else disegna(true);
   try {
     const tipi = [tp];
     const n = (f) => vivi().filter(f).sort((a, b) => b.upd - a.upd).slice(0, 80).map((x) => `- ${x.tit}${x.anno ? " (" + x.anno + ")" : ""}, ${TIPI[x.t].toLowerCase()}${(x.aut || [])[0] ? ", " + x.aut[0] : ""}${x.voto ? ", voto " + x.voto + "/10" : ""}${x.note ? ", nota: " + x.note : ""}`).join("\n") || "- nessuno";
@@ -1005,14 +1009,21 @@ async function consigliaIA() {
     const es = await Promise.allSettled(r.dati.consigli.filter((c) => c.tipo === tp).slice(0, 14).map(async (c) => { const x = await trovaTitolo(c); if (x && tp !== "libro" && !(await dove(x).catch(() => "?"))) return null; return x ? Object.assign(x, { perche: c.perche }) : tp === "libro" && c.titolo && c.autore ? Object.assign(libroMano(c.titolo, c.autore, String(c.anno || "")), { perche: c.perche + " (Scheda non trovata: verifica che ci sia in libreria.)" }) : null; })), L = [], ids = new Set(), miei = new Set(vivi().filter((x) => x.t === "libro").map(chiaveLibro));
     es.forEach((e) => { const x = e.status === "fulfilled" && e.value; if (!x || ids.has(x.id) || escluso(x.id) || (x.t === "libro" && miei.has(chiaveLibro(x)))) return; ids.add(x.id); delete x.mano; L.push(x); });
     if (!L.length) throw new Error(es.some((e) => e.status === "rejected") ? "titoli scelti, ma le fonti non rispondono: riprova" : "nessun titolo nuovo trovato: riprova");
-    PIA = { at: Date.now(), costo: r.costo, L: (PIA.L || []).filter((x) => x.t !== tp).concat(L) }; scrivi(K_IA, PIA); IAS = { busy: "", err: "" };
+    PIA = { at: Date.now(), costo: r.costo, d: Object.assign({}, PIA.d, { [tp]: [Date.now(), r.costo] }), L: (PIA.L || []).filter((x) => x.t !== tp).concat(L) }; scrivi(K_IA, PIA); IAS = { busy: "", err: "" };
   } catch (e) { IAS = { busy: "", err: e.message.replace(/^./, (x) => x.toUpperCase()) }; }
   if (["scopri", "home", "cal"].includes(VISTA)) disegna(true);
 }
-function bloccoIA(n) {
-  if (!IA.chiave || !n) return "";
-  const righe = ["tv", "film", "libro"].filter((t) => S.tipo === "tutti" || S.tipo === t).map((t) => { const L = (PIA.L || []).filter((x) => x.t === t && !escluso(x.id)); return L.length ? `<h2>${TIPI[t]} ${t === "tv" ? "scelte" : "scelti"} dall'IA</h2>${striscia(L, true, "ia-" + t)}` : ""; }).join("");
-  return `<div class="card" style="margin-top:12px"><b>Consigli dell'IA</b><p class="sub">${PIA.at ? `Ultimi: ${new Date(PIA.at).toLocaleDateString("it-IT", { day: "numeric", month: "long" })}, ${iaCosto(PIA.costo)}. ` : ""}Invia ad Anthropic titoli, voti e note.</p>${IAS.busy ? `<p class="sub" role="status">${esc(IAS.busy)}</p><button class="btn" data-a="iastop">Annulla</button>` : `<button class="btn pri" data-a="iavai">${(PIA.L || []).some((x) => x.t === T) ? "Nuovi consigli" : "Consigliami " + (T === "libro" ? "dei libri" : T === "film" ? "dei film" : "delle serie")}</button>`}${IAS.err ? `<p class="sub" role="alert" style="color:var(--warn)">${esc(IAS.err)}</p>` : ""}</div>` + righe;
+/* sempre in cima a Home e Scopri, sotto Film / Serie / Libri: pulsante, data degli ultimi consigli e collegamento per vederli */
+const iaLista1 = () => (PIA.L || []).filter((x) => x.t === T && !escluso(x.id));
+function barraIA() {
+  if (!piaciuti().some((x) => x.t === T)) return "";
+  const L = iaLista1(), u = L.length ? (PIA.d || {})[T] || [PIA.at, PIA.costo] : null, sc = VISTA === "scopri", copia = sc ? `<button class="lnk" data-a="claude">Copia per la chat di Claude</button>` : "";
+  if (!IA.chiave) return copia && `<div class="iatop"><div class="sotto">${copia}</div></div>`;
+  if (IAS.busy) return `<div class="iatop"><button class="btn" data-a="iastop">Annulla</button><div class="sotto" role="status">${esc(IAS.busy)}</div></div>`;
+  return `<div class="iatop"><button class="btn pri" data-a="iavai">✨ ${L.length ? "Nuovi consigli" : "Consigliami"} ${T === "libro" ? "di libri" : T === "film" ? "di film" : "di serie"} con l'IA</button><div class="sotto">${u && u[0] ? `<span>Ultimi: ${new Date(u[0]).toLocaleDateString("it-IT", { day: "numeric", month: "long" })}${sc && u[1] ? ", " + iaCosto(u[1]) : ""}</span>` : ""}${L.length && !sc ? `<button class="lnk" data-a="vista" data-v="scopri">Vedi i consigli</button>` : ""}${copia}</div>${IAS.err ? `<p class="sub" role="alert" style="color:var(--warn);margin:4px 0">${esc(IAS.err)}</p>` : ""}${sc ? `<p class="sub small" style="margin:2px 0;flex-basis:100%">Invia ad Anthropic titoli, voti e note.</p>` : ""}</div>`;
+}
+function risultatiIA() {
+  const L = IA.chiave ? iaLista1() : []; return L.length ? `<h2>${TIPI[T]} ${T === "tv" ? "scelte" : "scelti"} dall'IA</h2>${striscia(L, true, "ia-" + T)}` : "";
 }
 
 /* testo da incollare in Claude: usa l'abbonamento che c'e' gia', nessuna chiave a pagamento */
@@ -1028,9 +1039,9 @@ function vScopri() {
   const O = ["c-tv", "c-film", "c-libro", "u-film", "e-tv", "u-tv", "t-tv", "t-film", "t-libro", "nf-tv", "nf-film", "pv-tv", "pv-film", "dp-tv", "dp-film", "n-libro"], righe = FEED.righe || {}, n = piaciuti().filter((x) => x.t === T).length;
   const h = O.filter((k) => righe[k] && (S.tipo === "tutti" || righe[k].tipo === S.tipo)).map((k) => { const g = righe[k], L = g.L.filter((x) => x.id && x.img && !escluso(x.id)).slice(0, 20); if (!L.length) return "";
     return `<h2>${esc(g.tit)}</h2>${g.sotto ? `<p class="sub small" style="margin:-6px 0 10px">${esc(g.sotto)}</p>` : ""}${striscia(L, k[0] === "c", k, k[0] === "u" || k === "e-tv")}`; }).join("");
-  return `<button class="btn" data-a="vista" data-v="calibra" style="width:100%">Affina i miei gusti</button>` + (S.tipo === "libro" ? "" : avvisoChiave())
-    + (n < 3 ? `<div class="card" style="margin-top:12px"><b>${n ? "Aggiungi altri titoli che ti sono piaciuti" : "I consigli partono dai tuoi gusti"}</b><p class="sub">Con una decina di giudizi diventano più precisi.</p><button class="btn pri" data-a="vista" data-v="rapido">Segna cosa hai già ${T === "libro" ? "letto" : "visto"}</button></div>` : "") + bloccoIA(n)
-    + S.err.slice(0, 3).map((e) => `<p class="sub" style="color:var(--warn)">${esc(e)}</p>`).join("") + (h || (S.busy ? `<div class="vuoto">Preparo i consigli…</div>` : "")) + (h ? `<p style="margin-top:22px"><button class="btn" data-a="rifeed">Aggiorna i consigli</button></p>${T === "libro" ? "" : `<p class="sub small">Piattaforme: dati JustWatch per l'Italia.</p>`}${n ? `<div class="card"><b>Chiedi anche a Claude</b><p class="sub">Copia i tuoi gusti e incollali in una chat di Claude: usi l'abbonamento che hai già.</p><button class="btn" data-a="claude">Copia per Claude</button></div>` : ""}` : "");
+  return barraIA() + risultatiIA() + `<button class="btn" data-a="vista" data-v="calibra" style="width:100%;margin-top:12px">Affina i miei gusti</button>` + (S.tipo === "libro" ? "" : avvisoChiave())
+    + (n < 3 ? `<div class="card" style="margin-top:12px"><b>${n ? "Aggiungi altri titoli che ti sono piaciuti" : "I consigli partono dai tuoi gusti"}</b><p class="sub">Con una decina di giudizi diventano più precisi.</p><button class="btn pri" data-a="vista" data-v="rapido">Segna cosa hai già ${T === "libro" ? "letto" : "visto"}</button></div>` : "")
+    + S.err.slice(0, 3).map((e) => `<p class="sub" style="color:var(--warn)">${esc(e)}</p>`).join("") + (h || (S.busy ? `<div class="vuoto">Preparo i consigli…</div>` : "")) + (h ? `<p style="margin-top:22px"><button class="btn" data-a="rifeed">Aggiorna i consigli</button></p>${T === "libro" ? "" : `<p class="sub small">Piattaforme: dati JustWatch per l'Italia.</p>`}` : "");
 }
 
 /* ---------- scheda ---------- */
