@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https://tile.openstreetmap.org; connect-src https://api.anthropic.com https://api.github.com https://api.open-meteo.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https://tile.openstreetmap.org; connect-src https://api.anthropic.com https://api.github.com https://api.open-meteo.com https://view.eumetsat.int; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -52,6 +52,10 @@ label{display:block;margin:10px 0}label>span{display:block;font-size:13px;color:
 .tra{font-size:34px;font-weight:700;line-height:1.1;margin:2px 0 4px}
 .dati{display:grid;gap:10px}.dati>div{border-top:1px solid #234a68;padding-top:10px}.dati>div:first-child{border:0;padding:0}
 .dati b{display:block;font-size:13px;color:#a9c4dc;font-weight:600}
+.ful{border:1px solid var(--line);border-left:5px solid var(--sub);border-radius:var(--r);background:var(--card);padding:12px 14px;margin:6px 0 14px}
+.ful.rosso{border-color:var(--bad);background:#3a1520}.ful.arancio{border-color:var(--tu);background:#33230f}.ful.giallo{border-left-color:var(--warn)}.ful.ignoto{border-color:var(--warn)}
+.ful .cima{display:flex;align-items:center;gap:10px;margin-bottom:6px}.ful .cima b{flex:none;font-size:13px;color:var(--sub)}.ful select{padding:7px 10px;font-size:16px}
+.ful .st{font-size:18px;font-weight:700;line-height:1.25}
 .cifre{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 @media(min-width:700px){.cifre{grid-template-columns:repeat(4,1fr)}}
 .cifre div{background:var(--card);padding:12px 14px}.cifre b{display:block;font-size:24px;line-height:1.2}.cifre span{color:var(--sub);font-size:13px}
@@ -142,7 +146,7 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0}
 /* Pesca: archivio delle gare di feeder. Pagina pubblica senza dati personali:
    gare, note e classifiche stanno solo sul dispositivo e in pesca.json nel repository PRIVATO.
    Token e chiave IA arrivano da Casa Panel a ogni apertura e restano solo in memoria. */
-const VER = "1.12", FILE = "pesca.json", K_DB = "pesca-db-v1", K_SYNC = "pesca-sync-v1";
+const VER = "1.13", FILE = "pesca.json", K_DB = "pesca-db-v1", K_SYNC = "pesca-sync-v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const leggi = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -528,7 +532,7 @@ function rigaGara(g) {
 }
 function vHome() {
   const G = mie(), oggi = isoG(), pr = G.find((g) => g.data >= oggi && (g.data > oggi || !g.nota)), A = G.filter((g) => +g.data.slice(0, 4) === ANNO), ora = new Date();
-  let h = "";
+  let h = vFulmini();
   if (!G.length && !campi().length) h += `<div class="vuoto"><b>L'archivio è vuoto</b><p>Aggiungi il calendario dell'anno, i resoconti delle gare passate o una classifica.</p><button class="btn pri" data-a="vista" data-v="agg">Aggiungi</button></div>`;
   if (pr) {
     const c = item(pr.campo), P = mie(pr.campo).filter((g) => g.id !== pr.id && fatta(g)), st = stag(pr.data), PS = P.filter((g) => stag(g.data) === st), S = c ? gare(pr.campo).filter(conPic) : [], NP = c ? spicca(c, gare(pr.campo).filter(conPic)) : [], E = statEsche(PS.length ? PS : P).slice(0, 3), Z = P.map((g) => g.piazz).filter((x) => x != null);
@@ -1622,6 +1626,131 @@ function txMeteo(c, d) {
   if (okData(d)) { const g = gare(c.id).find((x) => x.data === d), m = d < isoG() ? g && condDi(g) : condPer(c, d); if (m) { R.push(`Condizioni del ${d}${m.tm == null ? " (previsioni non ancora disponibili)" : d >= isoG() ? " (previsione)" : ""}: ${vociMet(m).map(([t, v]) => t + " " + v).join("; ")}.`); const S = d >= isoG() ? simili(c, d, m) : []; if (S.length) R.push(`Giornate passate più simili: ${S.map(({ x }) => { const mi = x.g.find((q) => !q.noio), w = medG(x); return x.d + (x.colpo ? " colpo" : "") + (w == null ? "" : ` metà settore ${Math.round(w)} g`) + (mi && mi.piazz != null ? `, lui ${n1(mi.piazz)}°` : ""); }).join("; ")}.`); } }
   return R.join("\n");
 }
+/* ---------- fulmini ----------
+   Stesso codice del widget Casa Meteo per iPhone: se cambia qui va cambiato anche la'. */
+// Satellite Meteosat (MTG Lightning Imager) da EUMETView, una immagine ogni 5 minuti, circa 10-15 minuti dopo. Nessuna chiave.
+// Regola: senza dati completi e freschi si dice "dati non disponibili", mai "nessun fulmine".
+const LI = { base: "https://view.eumetsat.int/geoserver/", km: 100, lato: 141, passo: 300, quadri: 7, fermo: 1500, rosso: 25, arancio: 50 };
+// GIF (una immagine, tavolozza globale o locale) -> { w, h, giu(x, y) } con giu = true dove c'e' un fulmine (tutto cio' che non e' bianco)
+function gif(b) {
+  const B = i => b[i] & 255, D = i => B(i) | B(i + 1) << 8;
+  if (B(0) !== 71 || B(1) !== 73 || B(2) !== 70) throw new Error("fulmini: risposta senza immagine");
+  let i = 13, tav = null, nt = 0, tra = -1;
+  if (B(10) & 128) { tav = i; nt = 2 << (B(10) & 7); i += 3 * nt; }
+  for (; ;) {
+    const k = B(i++);
+    if (k === 33) { const e = B(i++); if (e === 249 && B(i + 1) & 1) tra = B(i + 4); while (B(i)) i += B(i) + 1; i++; }
+    else if (k === 44) break;
+    else throw new Error("fulmini: immagine non leggibile");
+  }
+  const w = D(i + 4), h = D(i + 6), f = B(i + 8); i += 9;
+  if (f & 128) { tav = i; nt = 2 << (f & 7); i += 3 * nt; }
+  if (tav === null) throw new Error("fulmini: immagine senza colori");
+  const min = B(i++), out = new Uint8Array(w * h), pre = new Int16Array(4096), suf = new Uint8Array(4096), pila = new Uint8Array(4097), fine = (1 << min) + 1;
+  let bit = min + 1, pros = fine + 1, prima = -1, primo = 0, acc = 0, n = 0, o = 0, resta = 0, chiusa = false;
+  for (let j = 0; j < 1 << min; j++) suf[j] = j;
+  while (o < out.length && !chiusa) {
+    while (n < bit) { if (!resta) { resta = B(i++); if (!resta || i > b.length) throw new Error("fulmini: immagine incompleta"); } acc |= B(i++) << n; n += 8; resta--; }
+    let c = acc & (1 << bit) - 1, p = 0; acc >>= bit; n -= bit;
+    if (c === fine) { chiusa = true; break; }
+    if (c === fine - 1) { bit = min + 1; pros = fine + 1; prima = -1; continue; }
+    const io = c;
+    if (c >= pros) { if (prima < 0 || c > pros) throw new Error("fulmini: immagine non leggibile"); pila[p++] = primo; c = prima; }
+    while (c > fine) { pila[p++] = suf[c]; c = pre[c]; }
+    primo = suf[c]; pila[p++] = primo;
+    if (prima >= 0 && pros < 4096) { pre[pros] = prima; suf[pros] = primo; pros++; if (pros === 1 << bit && bit < 12) bit++; }
+    prima = io;
+    while (p && o < out.length) out[o++] = pila[--p];
+  }
+  if (o < out.length) throw new Error("fulmini: immagine incompleta");
+  // bianco = nessun fulmine; il giallo piu' chiaro della scala ha il blu a 186
+  const vuoto = []; for (let j = 0; j < nt; j++) vuoto[j] = j === tra || (B(tav + 3 * j) > 250 && B(tav + 3 * j + 1) > 250 && B(tav + 3 * j + 2) > 245);
+  const v = new Uint8Array(w * h), righe = []; let tot = 0;
+  for (const [da, ogni] of f & 64 ? [[0, 8], [4, 8], [2, 4], [1, 2]] : [[0, 1]]) for (let y = da; y < h; y += ogni) righe.push(y); // righe intrecciate
+  righe.forEach((y, r) => { for (let x = 0; x < w; x++) if (!vuoto[out[r * w + x]]) { v[y * w + x] = 1; tot++; } });
+  return { w, h, v, tot };
+}
+const isoLI = t => new Date(t * 1000).toISOString().slice(0, 19) + "Z";
+function urlLI(t, box, w, h, ora) { return `${LI.base}wms?service=WMS&version=1.1.1&request=GetMap&layers=mtg_fd:li_afa&srs=EPSG:4326&bbox=${box.map(x => x.toFixed(3)).join(",")}&width=${w}&height=${h}&styles=&format=image/gif&time=${isoLI(t)}&_=${Math.floor(ora)}`; }
+// leggi(url, comeTesto) -> { b: byte } oppure { testo }; eventuale "avviso" = intestazione Warning con l'orario usato davvero dal server
+async function fulmini(leggi, lat, lon, ora) {
+  if (!(Math.abs(lat) < 60 && Math.abs(lon) < 50)) throw new Error("fuori dalla zona vista bene dal satellite");
+  const cap = (await leggi(`${LI.base}mtg_fd/li_afa/ows?service=WMS&version=1.3.0&request=GetCapabilities&_=${Math.floor(ora)}`, true)).testo, d = /<Dimension name="time" default="([^"]+)"/.exec(cap || ""), T = d ? Date.parse(d[1]) / 1000 : NaN;
+  if (!Number.isFinite(T)) throw new Error("orario dei dati mancante");
+  const dy = LI.km * 1.05 / 111.2, dx = dy / Math.cos(lat * Math.PI / 180), qui = [lon - dx, lat - dy, lon + dx, lat + dy];
+  const uno = async (t, box, w, h) => { for (let k = 0; ; k++) try { return await una(t, box, w, h); } catch (e) { if (k || /altro orario/.test(e.message)) throw e; } };
+  const una = async (t, box, w, h) => { const r = await leggi(urlLI(t, box, w, h, ora)), v = /time=([0-9T:.-]+Z)/.exec(r.avviso || ""); if (v && Math.abs(Date.parse(v[1]) / 1000 - t) > 1) throw new Error("immagine di un altro orario"); return gif(r.b); };
+  // il server elenca le immagini con qualche minuto di ritardo: provo anche quella dopo
+  const Q = await Promise.all(Array.from({ length: LI.quadri + 1 }, async (_, i) => {
+    const t = T + LI.passo * (1 - i);
+    try {
+      // il disco intero prova che l'immagine c'e' davvero: in 5 minuti fulmina sempre da qualche parte
+      const [z, g] = await Promise.all([uno(t, qui, LI.lato, LI.lato), uno(t, [-70, -70, 70, 70], 140, 140)]);
+      if (g.tot < 5) throw new Error("satellite senza dati");
+      let km = Infinity, da = 0;
+      for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (z.v[y * z.w + x]) { const a = ((x + 0.5) / z.w * 2 - 1) * LI.km * 1.05, b = (1 - (y + 0.5) / z.h * 2) * LI.km * 1.05, k = Math.hypot(a, b); if (k < km) { km = k; da = Math.atan2(a, b) * 180 / Math.PI; } }
+      return { t, ok: true, km: km <= LI.km ? km : Infinity, da, disco: g.v };
+    } catch (e) { return { t, ok: false, km: Infinity, err: e.message }; }
+  }));
+  // orario mancante = il server ripete l'immagine vicina: due dischi uguali non valgono
+  const pari = (a, b) => a.ok && b.ok && a.disco.every((x, i) => x === b.disco[i]), doppi = Q.map((q, i) => i > 0 && pari(q, Q[i - 1]) ? i : 0).filter(Boolean);
+  for (const i of doppi) { Q[i - 1].ok = false; if (i > 1) Q[i].ok = false; }
+  return riassumiLI(Q[0].ok && !doppi.includes(1) ? Q.slice(0, LI.quadri) : Q.slice(1), ora);
+}
+// quadri dal piu' nuovo al piu' vecchio: { t, ok, km, da }
+function riassumiLI(Q, ora) {
+  Q = Q.map(({ t, ok, km, da, err }) => ({ t, ok, km: ok ? km : Infinity, da, err }));
+  const buoni = Q.filter(q => q.ok), visti = buoni.filter(q => q.km < Infinity), dato = buoni.length ? buoni[0].t : null;
+  if (!dato) throw new Error((Q.find(q => q.err) || {}).err || "nessuna immagine");
+  if (ora - dato > LI.fermo) return { ok: false, dato, fermo: true };
+  if (!visti.length) return { ok: buoni.length === Q.length, dato, incompleto: buoni.length < Q.length, ultimo: null };
+  const m = (a, b) => Math.min(...Q.slice(a, b).map(q => q.km)), A = m(0, 2), B = m(3, 6), tutti = Q.slice(0, 6).every(q => q.ok);
+  const verso = !tutti ? null : A === Infinity ? "cessati" : B === Infinity ? "nuovi" : B - A >= 8 ? "avvicina" : A - B >= 8 ? "allontana" : "stabile";
+  const vicino = visti.reduce((a, b) => b.km < a.km ? b : a), ultimo = visti[0];
+  const livello = vicino.km <= LI.rosso ? "rosso" : vicino.km <= LI.arancio && !["allontana", "cessati"].includes(verso) ? "arancio" : "giallo";
+  return { ok: true, dato, incompleto: buoni.length < Q.length, ultimo, vicino, verso, livello };
+}
+// Parole uguali nel widget e nella Pesca. Orari assoluti: valgono anche se la schermata resta ferma
+const VERSO_LI = { avvicina: "si avvicinano", allontana: "si allontanano", stabile: "stabili", nuovi: "appena comparsi", cessati: "non se ne vedono di nuovi" };
+function fraseLI(F, ora1) {
+  if (!F || F.fermo || (!F.ok && !F.ultimo)) return { t: "Fulmini: dati non disponibili", s: F && F.fermo ? `Satellite fermo alle ${ora1(F.dato)}` : F && F.incompleto ? "Mancano alcune immagini del satellite" : "Il satellite non risponde", c: "ignoto" };
+  if (!F.ultimo) return { t: `Nessun fulmine visto entro ${LI.km} km`, s: `Satellite fino alle ${ora1(F.dato)}`, c: "neutro" };
+  const u = F.ultimo, v = F.vicino, r8 = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"][Math.round(((u.da % 360) + 360) % 360 / 45) % 8], k = x => x < 5 ? "meno di 5" : Math.round(x);
+  return { t: `Fulmine a ${k(u.km)} km (${r8}) alle ${ora1(u.t)}`, s: [F.verso ? VERSO_LI[F.verso] : "", v.km < u.km - 5 ? `a ${k(v.km)} km alle ${ora1(v.t)}` : "", F.incompleto ? "dati incompleti" : ""].filter(Boolean).join(", "), c: F.livello };
+}
+/* riquadro in cima alla Home: il campo della gara di oggi o della prossima, altrimenti quello scelto da lui */
+const FUL = { k: "", F: null, at: 0, busy: false }, K_FUL = "pesca-fulmini-campo";
+function campoFul() {
+  const L = campi().filter((c) => posDi(c)).sort((a, b) => mie(b.id).length - mie(a.id).length || a.nome.localeCompare(b.nome, "it")), s = leggi(K_FUL, null), oggi = isoG(), pr = mie().find((g) => g.data >= oggi && L.some((c) => c.id === g.campo));
+  return { L, c: (s && s.d === oggi && L.find((c) => c.id === s.id)) || (pr && L.find((c) => c.id === pr.campo)) || (s && L.find((c) => c.id === s.id)) || L[0] };
+}
+function vFulmini() {
+  const { L, c } = campoFul(); if (!c) return "";
+  return `<section class="ful" id="ful"><div class="cima"><b>⚡ Fulmini a</b><select id="fulc" aria-label="Campo per i fulmini">${L.map((x) => `<option value="${esc(x.id)}" ${x.id === c.id ? "selected" : ""}>${esc(x.nome)}</option>`).join("")}</select></div><div id="fult" role="status">${txFul(c)}</div></section>`;
+}
+function txFul(c) {
+  const p = posDi(c), k = p.la + "," + p.lo, ora = Date.now() / 1000; if (FUL.k !== k) return `<div class="st">Leggo il satellite…</div>`;
+  let F = FUL.F; if (F && F.dato && ora - F.dato > LI.fermo) F = { ok: false, dato: F.dato, fermo: true };
+  const x = fraseLI(F, (s) => oraR(s * 1000)), min = (t) => Math.max(0, Math.round((ora - t) / 60)), u = F && F.ok !== false && F.ultimo;
+  const consiglio = { rosso: "Metti giù la canna e allontanati dall'acqua: fulmini entro 25 km negli ultimi 30 minuti.", arancio: "Preparati a smettere: sono entro 50 km e non si allontanano.", ignoto: "Non vuol dire che non ce ne siano: guarda il cielo." }[x.c] || "";
+  return `<div class="st" data-c="${x.c}">${esc(x.t)}${u ? `, ${min(u.t)} min fa` : ""}</div><div>${esc(maiusc(x.s))}${F && F.dato && !u && !F.fermo ? `, ${min(F.dato)} min fa` : ""}</div>${consiglio ? `<p><b>${consiglio}</b></p>` : ""}<p class="sub">Il satellite arriva con 10-15 minuti di ritardo e può non vedere tutti i fulmini: se senti un tuono smetti subito.${p.n === "scelto da te" ? "" : ` Distanza dal centro di ${esc(p.n)}.`} Dati <a href="https://view.eumetsat.int/" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">EUMETSAT</a>.</p>`;
+}
+function pitturaFul() { const e = $("#ful"), t = $("#fult"), { c } = campoFul(); if (!e || !t || !c) return; const n = txFul(c); if (t.innerHTML !== n) t.innerHTML = n; const s = t.querySelector("[data-c]"); e.className = "ful " + (s ? s.dataset.c : ""); }
+async function leggiLI(u, testo) {
+  const r = await fetch(u, { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined }); if (!r.ok) throw new Error("satellite " + r.status);
+  return testo ? { testo: await r.text() } : { b: new Uint8Array(await r.arrayBuffer()) };
+}
+async function giroFul() {
+  if (VISTA !== "home" || document.visibilityState !== "visible" || !$("#ful")) return;
+  const { c } = campoFul(); if (!c) return; const p = posDi(c), k = p.la + "," + p.lo;
+  if (!FUL.busy && (FUL.k !== k || Date.now() - FUL.at > 15e4)) {
+    FUL.busy = true; let F = null; try { F = await fulmini(leggiLI, p.la, p.lo, Date.now() / 1000); } catch (e) { console.warn("Fulmini: " + e.message); }
+    FUL.k = k; FUL.F = F; FUL.at = Date.now() - (F ? 0 : 12e4); FUL.busy = false; // se non risponde riprova fra 30 secondi
+  }
+  pitturaFul();
+}
+setInterval(giroFul, 2000); document.addEventListener("visibilitychange", () => { pitturaFul(); giroFul(); });
+document.addEventListener("change", (ev) => { if (ev.target.id !== "fulc") return; scrivi(K_FUL, { id: ev.target.value, d: isoG() }); pitturaFul(); giroFul(); });
 /* ---------- posizione sulla mappa ----------
    Mappa minima di OpenStreetMap: si trascina finche' il mirino sta sul campo. */
 let MAP = null; const tileX = (lo, z) => (lo + 180) / 360 * 2 ** z, tileY = (la, z) => (1 - Math.log(Math.tan(la * RAD) + 1 / Math.cos(la * RAD)) / Math.PI) / 2 * 2 ** z, lonT = (x, z) => x / 2 ** z * 360 - 180, latT = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) / RAD;
