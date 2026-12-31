@@ -311,4 +311,6 @@ function mira(ev) {
 }
 let rs; addEventListener("resize", () => { clearTimeout(rs); rs = setTimeout(mappa, 200); });
 disegnaChip(); disegna(); leggiCampi(); if (window.parent !== window) window.parent.postMessage({ tipo: "meteo-ciao" }, "*");
+// il pannello sa che qualcuno sta usando la pagina: ferma lo scorrimento delle schede
+let TOCCO = 0; for (const e of ["pointerdown", "keydown", "wheel"]) addEventListener(e, () => { if (Date.now() - TOCCO > 5000) { TOCCO = Date.now(); window.parent.postMessage({ tipo: "meteo-tocco" }, "*"); } }, { capture: true, passive: true });
 </script></body></html>

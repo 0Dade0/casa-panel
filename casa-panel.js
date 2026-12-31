@@ -32,8 +32,11 @@
  *                                                                     cinque pagine e tenuta in memoria)
  *   ia_credito: input_number.claude_credito                          (facoltativo: aiutante con il credito Claude stimato; lo crea
  *                                                                     il pannello la prima volta che un amministratore scrive il saldo)
+ *   scorrimento: false                                               (facoltativo: sul tablet fisso le prime schede scorrono da sole quando
+ *                                                                     nessuno tocca. Per cambiare i tempi: { secondi: 60, pausa_minuti: 5,
+ *                                                                     utenti: [tablet], schede: [casa, clima, ...], lato_minimo: 800 })
  */
-const CP_VERSION = '1.17.0';
+const CP_VERSION = '1.18.0';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -155,6 +158,8 @@ class CasaPanel extends HTMLElement {
 
   connectedCallback() {
     if (this._root && !this._onMsg) { this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); this._meteoMsg(ev); this._iaMsg(ev); }; window.addEventListener('message', this._onMsg); }
+    if (!this._usato) { this._usato = () => { this._usatoAt = Date.now(); }; ['pointerdown', 'keydown', 'wheel'].forEach((e) => window.addEventListener(e, this._usato, { capture: true, passive: true })); }
+    if (!this._scTimer) { this._tabAt = Date.now(); this._scTimer = setInterval(() => this._scorri(), 5000); }
     if (!this._timer) {
       this._timer = setInterval(() => {
         this._tick++;
@@ -166,6 +171,8 @@ class CasaPanel extends HTMLElement {
     if (this._onResize) { window.removeEventListener('resize', this._onResize); window.removeEventListener('orientationchange', this._onResize); }
     if (this._onMsg) { window.removeEventListener('message', this._onMsg); this._onMsg = null; }
     clearInterval(this._timer); this._timer = null;
+    clearInterval(this._scTimer); this._scTimer = null;
+    if (this._usato) { ['pointerdown', 'keydown', 'wheel'].forEach((e) => window.removeEventListener(e, this._usato, { capture: true })); this._usato = null; }
     if (this._wxSub) { this._wxSub.forEach((u) => u && u.then && u.then((f) => f && f())); this._wxSub = null; }
   }
 
@@ -204,7 +211,7 @@ class CasaPanel extends HTMLElement {
     c.telecamere.forEach((t) => add(t.entita));
     Object.values(c.sicurezza).flat().forEach(add);
     if (c.esterno) { add(c.esterno.temperatura); add(c.esterno.umidita); }
-    add(c.blocco); add(this._weatherId()); add('weather.casa_meteo'); add('binary_sensor.casa_meteo_pioggia_in_arrivo_casa'); add('sensor.casa_meteo_radar_casa'); add(this._saluteEnt()); add(this._acquaEnt());
+    add(c.blocco); add(this._weatherId()); add('sun.sun'); add('weather.casa_meteo'); add('binary_sensor.casa_meteo_pioggia_in_arrivo_casa'); add('sensor.casa_meteo_radar_casa'); add(this._saluteEnt()); add(this._acquaEnt());
     this._btProxies().forEach((p) => p.ids.forEach(add));
     Object.keys(this._hass.states).forEach((k) => { if (/^(person|switch|light|fan|cover|vacuum|lock|camera|media_player)\./.test(k)) ids.add(k); });
     this._watch = [...ids]; this._watchAt = Date.now();
@@ -233,7 +240,7 @@ class CasaPanel extends HTMLElement {
         if (arr.length) { arr[0].t = Math.max(arr[0].t, now - hours * 3600e3); arr.push({ t: now, v: arr[arr.length - 1].v }); }
         this._hist[key(id)] = arr; this._histAt[key(id)] = now;
       });
-    } catch (e) { console.warn('casa-panel history', e); }
+    } catch (e) { console.warn('casa-panel history', e); need.forEach((id) => { this._histAt[key(id)] = Date.now() - 270000; }); } // dopo un errore riprova fra 30 secondi, non subito
     this._histBusy[hours] = false;
     this._render(true);
   }
@@ -259,7 +266,7 @@ class CasaPanel extends HTMLElement {
       }));
       this._stats = { days, perId, monthStart: s1.getTime() };
       this._statsAt = Date.now();
-    } catch (e) { console.warn('casa-panel stats', e); }
+    } catch (e) { console.warn('casa-panel stats', e); setTimeout(() => { this._statsBusy = false; this._schedule(); }, 30000); return; }
     this._statsBusy = false;
     this._render(true);
   }
@@ -307,13 +314,33 @@ class CasaPanel extends HTMLElement {
     this._hass.callService('input_button', 'press', { entity_id: btn }).catch(() => {});
   }
 
+  /* ----- scorrimento delle prime schede sul tablet fisso -----
+     Solo con l'utente del tablet e uno schermo da iPad grande (l'iPad mini, gli iPhone e il Mac restano fuori). Si ferma al tocco e riparte dopo
+     qualche minuto. Non parte con una finestra aperta (codice, diretta di una telecamera) e non lascia mai da sola le altre pagine esterne
+     (Spese, Libreria...), perché lì i tocchi non si vedono da qui. */
+  _scorriCfg() { const c = this._cfg.scorrimento; if (c === false) return null; const o = c && typeof c === 'object' ? c : {};
+    return { ms: Math.max(10, Number(o.secondi) || 60) * 1000, pausa: Math.max(1, Number(o.pausa_minuti) || 5) * 60000, lato: Number(o.lato_minimo ?? 800), utenti: (o.utenti || this._cfg.tocco_utenti || ['tablet']).map((u) => String(u).toLowerCase()),
+      schede: (o.schede || ['casa', 'clima', 'energia', 'telecamere', 'aria', 'robot', 'meteo']).filter((t) => !['finanze', 'salute', 'crypto'].includes(t)) }; }
+  _scorriQui() { const o = this._cfg && this._scorriCfg(), me = String(this._hass?.user?.name || '').toLowerCase(); return !!o && o.utenti.includes(me) && Math.min(screen.width, screen.height) >= o.lato; }
+  _scorriSpento() { try { return localStorage.getItem('casa-panel-scorri') === 'no'; } catch (e) { return !!this._scorriNo; } }
+  _finestraHa() { if (/[?&]more-info-entity-id=/.test(location.search)) return true; const d = document.querySelector('home-assistant')?.shadowRoot?.querySelector('ha-more-info-dialog'); return !!(d && d._entityId); }
+  _scorri() {
+    if (!this._root || !this.isConnected || document.hidden || !this._scorriQui() || this._scorriSpento() || this._modal || this._finestraHa()) return;
+    const o = this._scorriCfg(), ora = Date.now(), L = o.schede.filter((t) => (this._tabIds || []).includes(t));
+    if (L.length < 2 || ora - (this._usatoAt || 0) < o.pausa || ora - (this._tabAt || 0) < o.ms) return;
+    const i = L.indexOf(this._tab); if (i < 0 && ['frigate', 'crypto', 'finanze', 'salute', 'libreria', 'pesca', 'carrello'].includes(this._tab)) return;
+    this._tab = L[(i + 1) % L.length]; this._tabAt = ora; this._render(true); this._main.scrollTop = 0;
+  }
+
   _note(msg) { this.dispatchEvent(new CustomEvent('hass-notification', { detail: { message: msg }, bubbles: true, composed: true })); }
 
   /* ----- azioni ----- */
   _act(a, d) {
     const h = this._hass;
     switch (a) {
-      case 'tab': this._tab = d.t; this._render(true); this._main.scrollTop = 0; break;
+      case 'scorri': { const sp = !this._scorriSpento(); try { localStorage.setItem('casa-panel-scorri', sp ? 'no' : 'si'); } catch (e) { this._scorriNo = sp; }
+        this._usatoAt = sp ? Date.now() : 0; this._note(sp ? 'Scorrimento delle schede fermato su questo tablet' : 'Le schede scorrono da sole quando nessuno tocca'); this._render(true); break; }
+      case 'tab': this._tab = d.t; this._tabAt = Date.now(); this._render(true); this._main.scrollTop = 0; break;
       case 'more': this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: d.id }, bubbles: true, composed: true })); break;
       case 'toggle': this._guard(() => this._toggle(d.id), d.conf === '1', d.label); break;
       case 'preset': this._guard(() => h.callService('fan', 'set_preset_mode', { entity_id: d.id, preset_mode: d.m })); break;
@@ -573,19 +600,22 @@ class CasaPanel extends HTMLElement {
     const alerts = this._alerts();
     const tabs = [
       ['casa', 'mdi:home-outline', 'Casa'], ['clima', 'mdi:thermometer', 'Clima'], ['energia', 'mdi:lightning-bolt-outline', 'Energia'],
-      ['telecamere', 'mdi:cctv', 'Telecamere'], ['aria', 'mdi:air-purifier', 'Purificatori'], ...(this._cfg.robot ? [['robot', 'mdi:robot-vacuum', 'Robot']] : []), ['musica', 'mdi:music', 'Musica'], ['comandi', 'mdi:gesture-tap-button', 'Comandi'],
+      ['telecamere', 'mdi:cctv', 'Telecamere'], ['aria', 'mdi:air-purifier', 'Purificatori'], ...(this._cfg.robot ? [['robot', 'mdi:robot-vacuum', 'Robot']] : []),
+      ...(this._meteoUrl() ? [['meteo', 'mdi:weather-partly-rainy', 'Meteo']] : []),
+      ['musica', 'mdi:music', 'Musica'], ['comandi', 'mdi:gesture-tap-button', 'Comandi'],
       ...(this._cfg.frigate_url ? [['frigate', 'mdi:bird', 'Frigate']] : []),
       ...(this._cfg.crypto_url ? [['crypto', 'mdi:chart-line', 'Crypto']] : []),
       ...(this._cfg.finanze_url ? [['finanze', 'mdi:wallet-outline', 'Spese']] : []),
       ...(this._cfg.salute_url ? [['salute', 'mdi:heart-pulse', 'Salute']] : []),
       ...(this._cfg.libreria_url ? [['libreria', 'mdi:bookshelf', 'Libreria']] : []),
       ...(this._cfg.pesca_url ? [['pesca', 'mdi:fish', 'Pesca']] : []),
-      ...(this._meteoUrl() ? [['meteo', 'mdi:weather-partly-rainy', 'Meteo']] : []),
       ...(this._cfg.carrello_url ? [['carrello', 'mdi:cart-outline', 'Carrello']] : []),
     ];
+    this._tabIds = tabs.map((t) => t[0]);
     const lockIc = this._cfg.blocco ? (this._locked() ? 'mdi:lock-outline' : 'mdi:lock-open-variant-outline') : null;
     this._nav.innerHTML = tabs.map(([id, i, l]) => `<button class="tb ${this._tab === id ? 'on' : ''}" data-a="tab" data-t="${id}">${ic(i)}<span>${l}</span></button>`).join('')
       + `<span class="sp"></span>`
+      + (this._scorriQui() ? `<button class="tb ico" data-a="scorri" title="${this._scorriSpento() ? 'Fai scorrere le schede da sole' : 'Ferma lo scorrimento delle schede'}">${ic(this._scorriSpento() ? 'mdi:play-circle-outline' : 'mdi:pause-circle-outline')}</button>` : '')
       + (lockIc ? `<button class="tb ico ${this._locked() ? '' : 'unl'}" data-a="${this._locked() ? 'unlock' : 'lock'}" title="${this._locked() ? 'Sblocca' : 'Blocca ora'}">${ic(lockIc)}</button>` : '')
       + `<button class="tb ico ${this._tab === 'avvisi' ? 'on' : ''}" data-a="tab" data-t="avvisi">${ic('mdi:bell-outline')}${alerts.length ? `<b class="badge ${alerts[0].l}">${alerts.length}</b>` : ''}</button>`;
     // sul telefono la barra scorre: la scheda scelta resta visibile
@@ -673,11 +703,12 @@ class CasaPanel extends HTMLElement {
   /* tab Meteo: la pagina chiede radar e previsioni, qui si leggono da HA (integrazione Casa Meteo). Passano solo questi due comandi. */
   async _meteoMsg(ev) {
     const d = ev && ev.data, u = this._cfg && this._hass && this._xf ? this._meteoUrl() : '';
-    if (!d || !u || !['meteo-ciao', 'meteo-chiedi'].includes(d.tipo)) return;
+    if (!d || !u || !['meteo-ciao', 'meteo-chiedi', 'meteo-tocco'].includes(d.tipo)) return;
     const f = this._xf.querySelector('iframe[data-t="meteo"]'); let org;
     if (!f || ev.source !== f.contentWindow) return;
     try { org = new URL(u, location.href).origin; if (ev.origin !== org) return; } catch (e) { return; }
     const di = (o) => { try { ev.source.postMessage(o, org); } catch (e) { /* pagina chiusa */ } };
+    if (d.tipo === 'meteo-tocco') { this._usatoAt = Date.now(); return; }
     if (d.tipo === 'meteo-ciao') { const t = this._st('sensor.casa_meteo_radar_telefono'); di({ tipo: 'meteo-pronto', telefono: !!t && t.state !== 'unavailable' && t.state !== 'unknown' }); this._iaSync(f, 'meteo'); return; }
     const cmd = { radar: 'casa_meteo/radar', previsione: 'casa_meteo/previsione' }[d.cmd], p = d.punto || {}; if (!cmd) return;
     const m = { type: cmd }; if (p.telefono === true) m.telefono = true; else if (Number.isFinite(p.lat) && Number.isFinite(p.lon)) { m.lat = p.lat; m.lon = p.lon; }
@@ -848,16 +879,17 @@ class CasaPanel extends HTMLElement {
     const wid = this._weatherId(), w = this._st(wid);
     let meteo = `<div class="card wx"><div class="nodata">Meteo non configurato</div></div>`, giorni = '';
     if (w) {
-      const [wi, wl] = WX[w.state] || ['mdi:weather-cloudy', w.state];
+      const sole = this._st('sun.sun'), notte = w.state === 'clear-night' || (sole ? sole.state === 'below_horizon' : now.getHours() < 7 || now.getHours() >= 19);
+      const [wi0, wl] = WX[w.state] || ['mdi:weather-cloudy', w.state], wi = notte && w.state === 'partlycloudy' ? 'mdi:weather-night-partly-cloudy' : wi0;
       const tExt = c.esterno ? this._n(c.esterno.temperatura) : null;
       const ra = this._st('binary_sensor.casa_meteo_pioggia_in_arrivo_casa'), pio = ra && ra.state === 'on' ? ra.attributes.testo : '';
       const hrs = (this._fcH || []).slice(0, 5).map((f) => {
         const d = new Date(f.datetime); const [fi] = WX[f.condition] || ['mdi:weather-cloudy'];
         return `<div class="hr"><small>${String(d.getHours()).padStart(2, '0')}</small>${ic(fi, 'wsm')}<b>${fmt(f.temperature)}°</b></div>`;
       }).join('');
-      meteo = `<div class="card wx" ${this._meteoUrl() ? 'data-a="tab" data-t="meteo"' : `data-a="more" data-id="${wid}"`}><div class="wxnow">${ic(wi, 'wbig')}<div><div class="wt">${fmt(tExt ?? w.attributes.temperature, tExt != null ? 1 : 0)}°</div><div class="wl">${esc(wl)}</div>
+      meteo = `<div class="card wx" ${this._meteoUrl() ? 'data-a="tab" data-t="meteo"' : `data-a="more" data-id="${wid}"`}>${wxSfondo(w.state, notte)}<div class="wxnow">${ic(wi, 'wbig')}<div><div class="wt">${fmt(tExt ?? w.attributes.temperature, tExt != null ? 1 : 0)}°</div><div class="wl">${esc(wl)}</div>
         ${c.esterno && this._n(c.esterno.umidita) != null ? `<small class="sub">${ic('mdi:water-percent', 'xs')} ${fmt(this._n(c.esterno.umidita))}% fuori</small>` : ''}</div></div>
-        <div class="wxh"><div class="ctl"${pio ? ' style="color:#f6b93b"' : ''}>${pio ? esc(pio) : 'Prossime ore'}</div><div class="hrs">${hrs || '<span class="sub">…</span>'}</div></div></div>`;
+        <div class="wxh"><div class="ctl"${pio ? ' style="color:#ffe08a"' : ''}>${pio ? esc(pio) : 'Prossime ore'}</div><div class="hrs">${hrs || '<span class="sub">…</span>'}</div></div></div>`;
       giorni = (this._fcD || []).slice(1, 5).map((f) => {
         const d = new Date(f.datetime); const [fi] = WX[f.condition] || ['mdi:weather-cloudy'];
         return `<div class="day"><small>${GG[d.getDay()]}</small>${ic(fi, 'wmd')}<b>${fmt(f.temperature)}°<span class="sub">/${fmt(f.templow)}°</span></b>${f.precipitation ? `<small class="rain">${fmt(f.precipitation, 0)} mm</small>` : '<small>&nbsp;</small>'}</div>`;
@@ -1272,6 +1304,28 @@ class CasaPanel extends HTMLElement {
   }
 }
 
+/* ---------- sfondo del riquadro meteo in Home: disegnato qui, nessuna immagine da fuori ---------- */
+const WXS = { sunny: ['#2673ba', '#2b6c9f'], 'clear-night': ['#0c1538', '#1a2a57'], partlycloudy: ['#2a6cab', '#3e6d8f'], cloudy: ['#526275', '#3c4a5b'], fog: ['#58646f', '#47525c'], rainy: ['#3a5570', '#24384e'],
+  pouring: ['#273a50', '#141f2d'], snowy: ['#4a6788', '#566f88'], 'snowy-rainy': ['#40596f', '#33495f'], hail: ['#374a60', '#212e3e'], lightning: ['#352f58', '#191a30'], 'lightning-rainy': ['#2f2c50', '#151a2c'],
+  windy: ['#356a8a', '#2a536d'], 'windy-variant': ['#41617a', '#32495d'], exceptional: ['#7c3a2b', '#46201f'] };
+function wxSfondo(st, notte) {
+  if (notte && st === 'sunny') st = 'clear-night';
+  const [a, b] = WXS[st] || WXS.cloudy, n = notte || st === 'clear-night', ha = (...x) => x.includes(st), fila = (k, f) => Array.from({ length: k }, (_, i) => f(i, Math.round(((i * .618034 + .13) % 1) * 400), Math.round(((i * .754878 + i * i * .137 + .21) % 1) * 240))).join('');
+  const nube = (x, y, z, o, c = '#fff') => `<path transform="translate(${x} ${y}) scale(${z})" fill="${c}" opacity="${o}" d="M22 60a22 22 0 0 1 3-44 32 32 0 0 1 60-6 26 26 0 0 1 38 16 18 18 0 0 1-3 34z"/>`;
+  let d = '';
+  if (ha('sunny', 'partlycloudy') && !n) d += `<g fill="#ffc93c">${[[150, .1], [104, .2], [62, .5]].map(([r, o]) => `<circle cx="40" cy="56" r="${st === 'sunny' ? r : r * .82}" opacity="${o}"/>`).join('')}</g>`;
+  if (n && ha('clear-night', 'partlycloudy', 'windy')) d += `<g fill="#fff">${fila(st === 'clear-night' ? 34 : 18, (i, x, y) => `<circle cx="${x}" cy="${y}" r="${1 + (i % 3) * .5}" opacity="${.35 + (i % 4) * .13}"/>`)}</g><circle cx="34" cy="20" r="120" fill="url(#wxl)"/>`;
+  if (ha('partlycloudy')) d += nube(235, 150, 1.5, .13) + nube(70, 178, 1.2, .1);
+  if (ha('cloudy', 'windy-variant')) d += nube(-30, 120, 2, .1) + nube(215, 130, 1.9, .1) + nube(90, -18, 1.7, .08) + nube(290, -12, 1.4, .08);
+  if (ha('rainy', 'pouring', 'snowy', 'snowy-rainy', 'hail', 'lightning', 'lightning-rainy')) d += nube(-24, -26, 1.9, .1) + nube(150, -40, 2, .09) + nube(300, -22, 1.6, .1);
+  if (ha('fog')) d += `<g stroke="#fff" stroke-width="16" stroke-linecap="round" opacity=".1">${[24, 68, 112, 156, 200].map((y, i) => `<path d="M${i % 2 ? -20 : 40} ${y}H${i % 2 ? 330 : 430}"/>`).join('')}</g>`;
+  if (ha('windy', 'windy-variant')) d += `<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".16"><path d="M-10 66H250a24 24 0 1 0-24-24"/><path d="M60 122H350a28 28 0 1 1-28 28"/><path d="M-10 186H190a22 22 0 1 1-22 22"/></g>`;
+  if (ha('rainy', 'pouring', 'snowy-rainy', 'lightning-rainy', 'hail')) d += `<g stroke="#9fd2ff" stroke-width="${st === 'pouring' ? 3 : 2.2}" stroke-linecap="round" opacity="${st === 'pouring' ? .42 : .34}">${fila(ha('pouring', 'lightning-rainy') ? 60 : st === 'rainy' ? 36 : 18, (i, x, y) => `<path d="M${x} ${y}l${st === 'pouring' ? '-9 26' : '-6 17'}"/>`)}</g>`;
+  if (ha('snowy', 'snowy-rainy', 'hail')) d += `<g fill="${st === 'hail' ? '#dff1ff' : '#fff'}" opacity="${st === 'hail' ? .32 : .42}">${fila(st === 'snowy' ? 46 : 22, (i, x, y) => `<circle cx="${(x + 45) % 400}" cy="${(y + 30) % 240}" r="${st === 'hail' ? 4 : 1.6 + (i % 3)}"/>`)}</g>`;
+  if (ha('lightning', 'lightning-rainy')) d += `<path d="M256 -4l-34 84h26l-22 74 62-92h-30l34-66z" fill="#ffd84d" opacity=".3"/>`;
+  return `<svg class="wxbg${n && st !== 'clear-night' ? ' n' : ''}" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="wxg" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><radialGradient id="wxl"><stop stop-color="#dbe6ff" stop-opacity=".34"/><stop offset="1" stop-color="#dbe6ff" stop-opacity="0"/></radialGradient></defs><rect width="400" height="240" fill="url(#wxg)"/>${d}<rect width="400" height="240" opacity="${n ? 0 : .16}"/></svg>`;
+}
+
 /* ---------- stile ---------- */
 const CSS = `
 :host{display:block;width:100%;max-width:100%;min-width:0;contain:inline-size;--bg:#0a1426;--line:rgba(120,170,230,.14);--txt:#e9f2ff;--sub:#8ea3c0;--acc:#4fd1e8;--ok:#3ddc97;--warn:#f6b93b;--bad:#ff5d6c;--blue:#5aa9ff;
@@ -1327,6 +1381,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 .wxnow{display:flex;align-items:center;gap:12px;padding-right:16px;border-right:1px solid var(--line)}
 ha-icon.wbig{--mdc-icon-size:56px;color:#ffd166}
 .wt{font-size:54px;font-weight:700;line-height:1} .wl{font-size:15px;color:#cfe0f5}
+.wxbg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none} .wxbg.n{filter:brightness(.55)} .wxbg~* ha-icon.wbig{color:#ffe49a;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
+.wxbg~*{position:relative;text-shadow:0 1px 3px rgba(0,0,0,.45)} .card.wx .wxbg~* .sub,.card.wx .wxbg~* small,.wxbg~* .wl{color:#f1f7ff} .wxbg~.wxnow{border-color:rgba(255,255,255,.28)}
 .wxh{flex:1;min-width:0;overflow:hidden} .hrs{display:flex;justify-content:space-between;gap:6px}
 .hr{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px} .hr small{color:var(--sub)}
 ha-icon.wsm{--mdc-icon-size:22px;color:#ffd166} ha-icon.wmd{--mdc-icon-size:30px;color:#cfe0f5}
