@@ -18,6 +18,10 @@
  *                                                                     scrive i prossimi episodi, letto dall'automazione della notifica)
  *   pesca_url: https://0dade0.github.io/casa-panel/pesca.html        (tab "Pesca": archivio delle gare di feeder; usa lo stesso
  *                                                                     repository/token delle Spese, o pesca_repo/pesca_token)
+ *   carrello_url: https://0dade0.github.io/casa-panel/carrello.html  (tab "Carrello": scontrini e prezzi di supermercati e Amazon; usa lo
+ *                                                                     stesso repository/token delle Spese, o carrello_repo/carrello_token)
+ *   carrello_ia: ai_task.carrello_lettura                            (facoltativo: AI Task di HA che legge le foto. La chiave sta solo in HA)
+ *   carrello_ia_analisi: ai_task.carrello_analisi                    (facoltativo: AI Task più capace, rilegge quando i conti non tornano)
  *   salute_scadenze: input_text.salute_scadenze                       (facoltativo: riceve SOLO le date delle prossime scadenze
  *                                                                     per l'avviso generico e la notifica, nessun dato sanitario)
  *   ia_chiave: sk-ant-...                                            (facoltativa: chiave API di Claude per i pulsanti IA di Salute, Spese,
@@ -25,7 +29,7 @@
  *   ia_credito: input_number.claude_credito                          (facoltativo: aiutante con il credito Claude stimato; lo crea
  *                                                                     il pannello la prima volta che un amministratore scrive il saldo)
  */
-const CP_VERSION = '1.14.0';
+const CP_VERSION = '1.15.0';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -146,7 +150,7 @@ class CasaPanel extends HTMLElement {
   }
 
   connectedCallback() {
-    if (this._root && !this._onMsg) { this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); }; window.addEventListener('message', this._onMsg); }
+    if (this._root && !this._onMsg) { this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); }; window.addEventListener('message', this._onMsg); }
     if (!this._timer) {
       this._timer = setInterval(() => {
         this._tick++;
@@ -272,7 +276,7 @@ class CasaPanel extends HTMLElement {
     this._xf = this._root.querySelector('.xframe');   // pagina esterna (tab Crypto): resta caricata anche cambiando tab
     this._wrap = this._root.querySelector('.wrap');
     // tab Salute: la pagina manda solo le date delle prossime scadenze (nessun nome né contenuto sanitario)
-    this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); };
+    this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); };
     window.addEventListener('message', this._onMsg);
     this._onResize = () => { this._fitKey = ''; this._render(true); };
     window.addEventListener('resize', this._onResize);
@@ -568,6 +572,7 @@ class CasaPanel extends HTMLElement {
       ...(this._cfg.salute_url ? [['salute', 'mdi:heart-pulse', 'Salute']] : []),
       ...(this._cfg.libreria_url ? [['libreria', 'mdi:bookshelf', 'Libreria']] : []),
       ...(this._cfg.pesca_url ? [['pesca', 'mdi:fish', 'Pesca']] : []),
+      ...(this._cfg.carrello_url ? [['carrello', 'mdi:cart-outline', 'Carrello']] : []),
     ];
     const lockIc = this._cfg.blocco ? (this._locked() ? 'mdi:lock-outline' : 'mdi:lock-open-variant-outline') : null;
     this._nav.innerHTML = tabs.map(([id, i, l]) => `<button class="tb ${this._tab === id ? 'on' : ''}" data-a="tab" data-t="${id}">${ic(i)}<span>${l}</span></button>`).join('')
@@ -576,21 +581,22 @@ class CasaPanel extends HTMLElement {
       + `<button class="tb ico ${this._tab === 'avvisi' ? 'on' : ''}" data-a="tab" data-t="avvisi">${ic('mdi:bell-outline')}${alerts.length ? `<b class="badge ${alerts[0].l}">${alerts.length}</b>` : ''}</button>`;
     // sul telefono la barra scorre: la scheda scelta resta visibile
     if (this._navTab !== this._tab) { this._navTab = this._tab; const on = this._nav.querySelector('.tb.on'); if (on) this._nav.scrollLeft = on.offsetLeft - (this._nav.clientWidth - on.offsetWidth) / 2; }
-    const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi, crypto: () => '', finanze: () => '', salute: () => '', libreria: () => '', pesca: () => '', frigate: this._vFrigate }[this._tab] || this._vCasa;
+    const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi, crypto: () => '', finanze: () => '', salute: () => '', libreria: () => '', pesca: () => '', carrello: () => '', frigate: this._vFrigate }[this._tab] || this._vCasa;
     this._main.innerHTML = `<section class="view v-${this._tab}">${fn.call(this, alerts)}</section>`;
     // tab esterni (Crypto, Spese): ogni pagina ha il suo iframe, creato una sola volta (i render periodici non lo ricaricano)
-    const xUrl = { crypto: this._cfg.crypto_url, finanze: this._cfg.finanze_url, salute: this._cfg.salute_url, libreria: this._cfg.libreria_url, pesca: this._cfg.pesca_url, frigate: this._frigateOk() ? this._cfg.frigate_url : '' }[this._tab] || '';
+    const xUrl = { crypto: this._cfg.crypto_url, finanze: this._cfg.finanze_url, salute: this._cfg.salute_url, libreria: this._cfg.libreria_url, pesca: this._cfg.pesca_url, carrello: this._cfg.carrello_url, frigate: this._frigateOk() ? this._cfg.frigate_url : '' }[this._tab] || '';
     if (xUrl) {
       let f = this._xf.querySelector(`iframe[data-t="${this._tab}"]`);
       if (f && f.dataset.src !== xUrl) { f.remove(); f = null; }
       if (!f) {
         f = document.createElement('iframe');
-        f.dataset.t = this._tab; f.dataset.src = xUrl; f.src = ['salute', 'finanze', 'libreria', 'pesca'].includes(this._tab) ? xUrl + (xUrl.includes('?') ? '&' : '?') + 'cp=' + CP_VERSION + '-' + Math.floor(Date.now() / 6e5) : xUrl; // la seconda parte cambia ogni 10 minuti: le pagine aggiornate su GitHub si vedono subito
+        f.dataset.t = this._tab; f.dataset.src = xUrl; f.src = ['salute', 'finanze', 'libreria', 'pesca', 'carrello'].includes(this._tab) ? xUrl + (xUrl.includes('?') ? '&' : '?') + 'cp=' + CP_VERSION + '-' + Math.floor(Date.now() / 6e5) : xUrl; // la seconda parte cambia ogni 10 minuti: le pagine aggiornate su GitHub si vedono subito
         f.referrerPolicy = 'no-referrer'; f.setAttribute('allow', 'clipboard-write; fullscreen; autoplay'); f.allowFullscreen = true;
         if (this._tab === 'finanze') f.addEventListener('load', () => { this._finanzeSync(f); this._iaSync(f, 'finanze'); });
         if (this._tab === 'salute') f.addEventListener('load', () => { this._saluteSync(f); this._iaSync(f, 'salute'); });
         if (this._tab === 'libreria') f.addEventListener('load', () => { this._libreriaSync(f); this._iaSync(f, 'libreria'); });
         if (this._tab === 'pesca') f.addEventListener('load', () => { this._pescaSync(f); this._iaSync(f, 'pesca'); });
+        if (this._tab === 'carrello') f.addEventListener('load', () => this._carrelloSync(f));
         this._xf.appendChild(f);
       }
     }
@@ -642,6 +648,52 @@ class CasaPanel extends HTMLElement {
     if (!repo || !token || !f.contentWindow) return;
     try { f.contentWindow.postMessage({ tipo: 'pesca-sync', repo, token }, new URL(c.pesca_url, location.href).origin); } catch (e) { /* la pagina salva solo sul dispositivo */ }
   }
+  /* tab Carrello: repository/token come le altre pagine. Per l'IA passa solo il nome del modello: la chiave resta in Home Assistant */
+  _carrelloMod(id) {
+    const h = this._hass, st = id && this._st(id); if (!st || st.state === 'unavailable') return null;
+    const e = (h.entities || {})[id], d = e && (h.devices || {})[e.device_id]; return (d && (d.model_id || d.model)) || 'modello non noto';
+  }
+  _carrelloSync(f) {
+    const c = this._cfg, repo = c.carrello_repo || c.finanze_repo, token = c.carrello_token || c.finanze_token;
+    if (!f.contentWindow) return;
+    const lettura = this._carrelloMod(c.carrello_ia), analisi = this._carrelloMod(c.carrello_ia_analisi);
+    f.dataset.ia = `${lettura}|${analisi}`;
+    const perche = !c.carrello_ia ? 'manca carrello_ia nella configurazione della card' : !this._st(c.carrello_ia) ? `${c.carrello_ia} non esiste in Home Assistant` : !lettura ? `${c.carrello_ia} non è disponibile` : '';
+    try { f.contentWindow.postMessage({ tipo: 'carrello-sync', repo, token, lettura, analisi, perche }, new URL(c.carrello_url, location.href).origin); } catch (e) { /* la pagina dirà che manca il collegamento */ }
+  }
+  /* il Carrello chiede una lettura: foto caricate in HA, richiesta con AI Task, foto tolte da HA. L'IA riceve solo foto e testo,
+     nessun comando di casa. Accetta solo la pagina Carrello e solo le due AI Task scritte nella configurazione. */
+  async _carrelloIa(ev) {
+    const d = ev && ev.data, c = this._cfg;
+    if (!d || d.tipo !== 'carrello-ia' || !c || !c.carrello_url || !this._hass || !this._xf) return;
+    const f = this._xf.querySelector('iframe[data-t="carrello"]'); let org;
+    if (!f || ev.source !== f.contentWindow) return;
+    try { org = new URL(c.carrello_url, location.href).origin; if (ev.origin !== org) return; } catch (e) { return; }
+    const h = this._hass, ent = { lettura: c.carrello_ia, analisi: c.carrello_ia_analisi }[d.compito], foto = Array.isArray(d.foto) ? d.foto : [], ids = [];
+    const rispondi = (o) => { try { ev.source.postMessage(Object.assign({ tipo: 'carrello-ia-esito', id: d.id }, o), org); } catch (e) { /* pagina chiusa */ } };
+    if (!ent || !/^ai_task\./.test(ent) || typeof d.testo !== 'string' || d.testo.length > 60000 || foto.length > 6 || !foto.every((b) => b instanceof Blob && b.size < 9e6)) return rispondi({ errore: 'richiesta non valida' });
+    try {
+      for (const b of foto) {
+        const fd = new FormData(); fd.append('file', new File([b], 'scontrino.jpg', { type: 'image/jpeg' }));
+        const r = await h.fetchWithAuth('/api/image/upload', { method: 'POST', body: fd });
+        if (!r.ok) throw new Error('foto non caricata in Home Assistant (' + r.status + ')');
+        ids.push((await r.json()).id);
+      }
+      const dati = { task_name: 'Carrello ' + d.compito, entity_id: ent, instructions: d.testo };
+      if (ids.length) dati.attachments = ids.map((i) => ({ media_content_id: 'media-source://image_upload/' + i, media_content_type: 'image/jpeg' }));
+      const r = await h.callWS({ type: 'call_service', domain: 'ai_task', service: 'generate_data', service_data: dati, return_response: true }), x = r && r.response && r.response.data;
+      rispondi(x == null ? { errore: 'risposta vuota' } : { testo: typeof x === 'string' ? x : JSON.stringify(x) });
+    } catch (e) { rispondi({ errore: String((e && e.message) || e || 'errore di Home Assistant').slice(0, 300) }); }
+    this._carrelloPulisci(ids);
+  }
+  /* solo un amministratore può togliere le foto da HA: quelle rimaste si tolgono alla prima occasione */
+  async _carrelloPulisci(ids) {
+    const h = this._hass, K = 'casa-panel-foto-carrello'; let L = [];
+    try { L = JSON.parse(localStorage.getItem(K)) || []; } catch (e) { /* elenco vuoto */ }
+    L = [...new Set(L.concat(ids || []))]; const resto = [];
+    if (h.user && h.user.is_admin) for (const i of L) { try { await h.callWS({ type: 'image/delete', image_id: i }); } catch (e) { if (e && e.code !== 'not_found') resto.push(i); } } else resto.push(...L);
+    try { localStorage.setItem(K, JSON.stringify(resto)); } catch (e) { /* niente memoria */ }
+  }
   /* riceve dalla Libreria i prossimi episodi delle serie seguite e allinea l'elenco attività di HA.
      Tocca solo le voci create da qui (riconosciute dalla descrizione): quelle scritte a mano restano. */
   _libreriaUscite(ev) {
@@ -674,7 +726,7 @@ class CasaPanel extends HTMLElement {
   _iaCosto(ev) {
     const d = ev && ev.data, c = this._cfg;
     if (!d || d.tipo !== 'ia-costo' || !c || !this._xf) return;
-    const f = [...this._xf.querySelectorAll('iframe')].find((x) => x.contentWindow === ev.source), u = f && { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url, pesca: c.pesca_url }[f.dataset.t];
+    const f = [...this._xf.querySelectorAll('iframe')].find((x) => x.contentWindow === ev.source), u = f && { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url, pesca: c.pesca_url, carrello: c.carrello_url }[f.dataset.t];
     if (!u) return;
     try { if (ev.origin !== new URL(u, location.href).origin) return; } catch (e) { return; }
     const v = Number(d.costo); if (!(v > 0 && v < 5)) return;
