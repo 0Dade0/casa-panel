@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://tile.openstreetmap.org; connect-src https://api.anthropic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://tile.openstreetmap.org; connect-src https://api.anthropic.com https://geocoding-api.open-meteo.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b1220">
@@ -55,10 +55,13 @@ select.chip{max-width:190px;appearance:none;-webkit-appearance:none}
 .ris{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}@media(min-width:560px){.ris{grid-template-columns:repeat(4,1fr)}}.ris div{background:var(--card2);border-radius:12px;padding:10px 12px}.ris b{display:block;font-size:16px}.ris .no{color:var(--sub)}.ris .si{color:var(--warn)}
 .avv{padding:22px;text-align:center;color:var(--sub);border:1px dashed var(--line);border-radius:var(--r)}
 .ia h3{font-size:14px;margin:14px 0 4px;color:var(--acc)}.ia ul{margin:4px 0;padding-left:20px}.err{color:var(--warn)}
+.cerca{display:flex;gap:8px;margin-top:12px}.cerca input{flex:1;min-width:0;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px}
+.tro{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:11px 2px;min-height:44px}.tro b{display:block}
+#cerca:not(:empty){margin-bottom:12px}
 details summary{cursor:pointer;color:var(--sub);padding:8px 0}
 </style>
 </head>
-<body><div class="wrap"><h1 id="tit">Meteo</h1><nav class="chips" id="chips" aria-label="Luogo"></nav><main id="main"></main></div>
+<body><div class="wrap"><h1 id="tit">Meteo</h1><nav class="chips" id="chips" aria-label="Luogo"></nav><div id="cerca"></div><main id="main"></main></div>
 <script>
 "use strict";
 const $ = (s, e = document) => e.querySelector(s);
@@ -191,12 +194,40 @@ async function leggiCampi() {
   campi.forEach((c) => { const p = pos(c); if (!p || !(p[0] > 35 && p[0] < 48 && p[1] > 5 && p[1] < 20)) return; const g = G.find((x) => x.campo === c.id); out.push({ id: c.id, nome: String(c.nome), lat: +p[0], lon: +p[1], gara: g ? g.data : "" }); });
   LUOGHI = out.sort((a, b) => (a.gara || "9") .localeCompare(b.gara || "9") || a.nome.localeCompare(b.nome)); disegnaChip();
 }
-const luogo = () => LUOGHI.find((x) => x.id === SCELTO);
+/* ---------- localita' scelte: restano su questo dispositivo. A Open-Meteo va solo il nome scritto nella ricerca ---------- */
+const CHIAVE = "meteo-luoghi-v1", MAXL = 6; let CERCA = null, NC = 0;
+const inArea = (la, lo) => la >= 35 && la <= 48 && lo >= 5 && lo <= 20; // limiti di Casa Meteo
+let MIEI = []; try { MIEI = JSON.parse(localStorage.getItem(CHIAVE) || "[]").filter((x) => x && x.id && x.nome && inArea(x.lat, x.lon)).slice(0, MAXL); } catch (e) { MIEI = []; }
+const salvaMiei = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(MIEI)); return true; } catch (e) { return false; } };
+const mia = () => MIEI.find((x) => x.id === SCELTO);
+async function cercaLuogo(q) {
+  q = q.trim(); const n = ++NC; CERCA = { q, esiti: null, msg: "" }; if (q.length < 2) { CERCA.msg = "Scrivi almeno 2 lettere."; return disegnaCerca(); }
+  CERCA.msg = "Cerco…"; disegnaCerca(); const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?" + new URLSearchParams({ name: q, count: "30", language: "it", format: "json" }), { signal: ctrl.signal, credentials: "omit", referrerPolicy: "no-referrer" });
+    if (!r.ok) throw new Error(); const L = ((await r.json()).results || []).filter((x) => x && x.name && Number.isFinite(x.latitude) && Number.isFinite(x.longitude)), ok = L.filter((x) => inArea(x.latitude, x.longitude));
+    if (n !== NC || !CERCA) return; ok.sort((a, b) => (b.country_code === "IT") - (a.country_code === "IT")); // sort stabile: resta l'ordine del servizio
+    CERCA.esiti = ok.slice(0, 8).map((x) => ({ id: "luogo:" + (x.id || x.latitude + "," + x.longitude), nome: String(x.name), dove: [...new Set([x.admin3, x.admin2, x.admin1, x.country_code === "IT" ? "" : x.country])].filter((z) => z && z !== x.name).join(", "), lat: x.latitude, lon: x.longitude }));
+    CERCA.msg = ok.length ? "" : L.length ? "Trovata, ma è fuori dalla zona coperta (Italia e dintorni)." : "Nessuna località trovata.";
+  } catch (e) { if (n !== NC || !CERCA) return; CERCA.msg = "Ricerca non riuscita: controlla la connessione e riprova."; }
+  finally { clearTimeout(t); }
+  disegnaCerca();
+}
+function disegnaCerca() {
+  const el = $("#cerca"), i = $("#cq"), fuoco = i && document.activeElement === i; if (!CERCA) { el.innerHTML = ""; return; } const q = i ? i.value : CERCA.q;
+  el.innerHTML = `<section class="card"><h2>Scegli una località</h2>${MIEI.length ? `<div class="mods">${MIEI.map((x) => `<button data-a="via" data-v="${esc(x.id)}" aria-label="Togli ${esc(x.nome)}">${esc(x.nome)} ✕</button>`).join("")}</div>` : ""}
+  <form class="cerca" id="cf"><input id="cq" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="words" placeholder="Es. Ostellato" aria-label="Nome della località" value="${esc(q)}"><button class="btn pri" type="submit">Cerca</button><button class="btn" type="button" data-a="chiudi">Chiudi</button></form>
+  <p class="sub" role="status">${esc(CERCA.msg)}</p>${(CERCA.esiti || []).map((x, k) => `<button class="tro" data-a="prendi" data-v="${k}"><b>${esc(x.nome)}</b><span class="sub">${esc(x.dove)}</span></button>`).join("")}</section>`;
+  if (fuoco) $("#cq").focus();
+}
+function prendi(k) { const x = CERCA && CERCA.esiti && CERCA.esiti[k]; if (!x) return; MIEI = [x, ...MIEI.filter((z) => z.id !== x.id)].slice(0, MAXL); salvaMiei(); NC++; CERCA = null; disegnaCerca(); vai(x.id); scrollTo(0, 0); }
+function togli(id) { MIEI = MIEI.filter((x) => x.id !== id); salvaMiei(); delete DATI[id]; disegnaCerca(); if (SCELTO === id) vai("casa"); else disegnaChip(); }
+const luogo = () => LUOGHI.find((x) => x.id === SCELTO) || mia();
 const punto = () => { const l = luogo(); return SCELTO === "telefono" ? { telefono: true } : l ? { lat: l.lat, lon: l.lon } : {}; };
 const nomeL = () => SCELTO === "casa" ? "Casa" : SCELTO === "telefono" ? "Dove sono" : (luogo() || {}).nome || "";
 function disegnaChip() {
-  const g = LUOGHI.filter((x) => x.gara).slice(0, 3), b = (id, t) => `<button class="chip ${SCELTO === id ? "on" : ""}" data-a="luogo" data-v="${esc(id)}" ${SCELTO === id ? 'aria-current="true"' : ""}>${esc(t)}</button>`, alt = LUOGHI.length && !g.some((x) => x.id === SCELTO) && luogo();
-  $("#chips").innerHTML = b("casa", "Casa") + (TEL ? b("telefono", "Dove sono") : "") + g.map((x) => b(x.id, `${x.nome} · ${x.gara.slice(8)}/${x.gara.slice(5, 7)}`)).join("") + (LUOGHI.length ? `<select class="chip ${alt ? "on" : ""}" id="altri" aria-label="Altri campi gara"><option value="">Altri campi</option>${LUOGHI.map((x) => `<option value="${esc(x.id)}" ${alt && x.id === SCELTO ? "selected" : ""}>${esc(x.nome)}</option>`).join("")}</select>` : "");
+  const g = LUOGHI.filter((x) => x.gara).slice(0, 3), b = (id, t) => `<button class="chip ${SCELTO === id ? "on" : ""}" data-a="luogo" data-v="${esc(id)}" ${SCELTO === id ? 'aria-current="true"' : ""}>${esc(t)}</button>`, alt = LUOGHI.length && !g.some((x) => x.id === SCELTO) && LUOGHI.some((x) => x.id === SCELTO);
+  $("#chips").innerHTML = b("casa", "Casa") + (TEL ? b("telefono", "Dove sono") : "") + MIEI.map((x) => b(x.id, x.nome)).join("") + `<button class="chip" data-a="cerca" aria-expanded="${!!CERCA}">＋ Località</button>` + g.map((x) => b(x.id, `${x.nome} · ${x.gara.slice(8)}/${x.gara.slice(5, 7)}`)).join("") + (LUOGHI.length ? `<select class="chip ${alt ? "on" : ""}" id="altri" aria-label="Altri campi gara"><option value="">Altri campi</option>${LUOGHI.map((x) => `<option value="${esc(x.id)}" ${alt && x.id === SCELTO ? "selected" : ""}>${esc(x.nome)}</option>`).join("")}</select>` : "");
 }
 async function carica(forza) {
   if (!PRONTO) return; const k = SCELTO, D = DATI[k] || (DATI[k] = {}), p = punto();
@@ -296,9 +327,10 @@ function disegna() {
 }
 document.addEventListener("click", (ev) => {
   const b = ev.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, v = b.dataset.v;
-  if (a === "luogo") vai(v); if (a === "mis") { MIS = v; disegna(); } if (a === "mod") { MOD = MOD === v ? "" : v; disegna(); } if (a === "gioca") gioca(!GIOCA); if (a === "ia") analizza();
+  if (a === "luogo") vai(v); if (a === "prendi") prendi(+v); if (a === "via") togli(v); if (a === "chiudi" || (a === "cerca" && CERCA)) { NC++; CERCA = null; disegnaCerca(); disegnaChip(); } else if (a === "cerca") { CERCA = { q: "", esiti: null, msg: "" }; disegnaCerca(); disegnaChip(); $("#cq").focus(); } if (a === "mis") { MIS = v; disegna(); } if (a === "mod") { MOD = MOD === v ? "" : v; disegna(); } if (a === "gioca") gioca(!GIOCA); if (a === "ia") analizza();
 });
 function vai(v) { SCELTO = v; gioca(false); const R = (DATI[v] || {}).R; if (R) QUI = Math.max(0, R.mappa.quadri.findLastIndex((x) => !x.prev)); disegnaChip(); disegna(); carica(); }
+document.addEventListener("submit", (ev) => { if (ev.target.id === "cf") { ev.preventDefault(); cercaLuogo($("#cq").value); } });
 document.addEventListener("change", (ev) => { if (ev.target.id === "altri" && ev.target.value) vai(ev.target.value); });
 document.addEventListener("input", (ev) => { if (ev.target.id === "qd") { gioca(false); QUI = +ev.target.value; quadro(); } });
 document.addEventListener("toggle", (ev) => { if (ev.target.id === "det") TAB = ev.target.open; }, true);
