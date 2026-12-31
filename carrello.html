@@ -331,7 +331,7 @@ var JSCRYPTO = (function(){
    L'IA non si chiama da qui: la pagina passa foto e testo a Casa Panel e la
    richiesta la fa Home Assistant (AI Task). La chiave qui non arriva mai.
    ====================================================================== */
-const VER = "1.4", FILE = "carrello.json", ITER = 310000, IVU = "carrello";
+const VER = "1.4.1", FILE = "carrello.json", ITER = 310000, IVU = "carrello";
 const CSUB = (window.crypto && window.crypto.subtle) ? window.crypto.subtle : JSCRYPTO.subtle;
 const CATEGORIE = ["Acqua", "Bevande", "Bevande vegetali", "Vino e alcolici", "Frutta", "Verdura", "Carne", "Pesce", "Uova", "Latticini", "Vegetale", "Pane e pasta", "Dispensa", "Colazione e dolci", "Surgelati", "Bambini", "Animali", "Igiene persona", "Pulizia casa", "Carta casa", "Sacchetti", "Casa e altro", "Spedizione"];
 const $ = (s, r) => (r || document).querySelector(s);
@@ -943,7 +943,7 @@ async function fpSalva() {
 /* ---------- offerte: collegamento con Home Assistant ---------- */
 let OFF = null, OFFERR = "", OFFT = null; const ATTOFF = {};
 function offChiedi(dati, ms) { return new Promise((ok, no) => { if (!pronto || !IA.origine) return no(new Error("aprilo da Casa Panel")); const id = uid(); ATTOFF[id] = { ok, no, t: setTimeout(() => { delete ATTOFF[id]; no(new Error("Home Assistant non risponde")); }, ms || 30000) }; window.parent.postMessage({ tipo: "carrello-offerte", id, dati: dati || null }, IA.origine); }); }
-async function offAggiorna(dati) { try { OFF = await offChiedi(dati); OFFERR = ""; if (!OFF || !OFF.cfg || !Array.isArray(OFF.offerte)) { OFF = null; throw new Error("risposta non valida"); } } catch (e) { OFFERR = e.message; if (dati) throw e; } finally { clearTimeout(OFFT); if (OFF && OFF.in_corso) OFFT = setTimeout(offAggiorna, 6000); if (["off", "con", "and"].includes(VISTA) && !$("#ov").innerHTML) disegna(true); } }
+async function offAggiorna(dati) { try { OFF = await offChiedi(dati); OFFERR = ""; if (!OFF || !OFF.cfg || !Array.isArray(OFF.offerte)) { OFF = null; throw new Error("risposta non valida"); } if (!dati) offManda(); } catch (e) { OFFERR = e.message; if (dati) throw e; } finally { clearTimeout(OFFT); if (OFF && OFF.in_corso) OFFT = setTimeout(offAggiorna, 6000); if (["off", "con", "and"].includes(VISTA) && !$("#ov").innerHTML) disegna(true); } }
 const LUNGA = ["Acqua", "Bevande", "Bevande vegetali", "Vino e alcolici", "Vegetale", "Pane e pasta", "Dispensa", "Colazione e dolci", "Bambini", "Animali", "Igiene persona", "Pulizia casa", "Carta casa"];
 const online = (p) => p.online != null ? !!p.online : LUNGA.includes(p.cat);
 const segui = (p) => p.segui != null ? !!p.segui : !["Sacchetti", "Spedizione"].includes(p.cat) && (!!p.man || new Set(acquisti(p.id).filter((a) => a.r.t > 0).map((a) => a.s.id)).size > 1);
