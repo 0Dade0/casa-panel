@@ -36,7 +36,7 @@
  *                                                                     nessuno tocca. Per cambiare i tempi: { secondi: 60, pausa_minuti: 5,
  *                                                                     utenti: [tablet], schede: [casa, clima, ...], lato_minimo: 800 })
  */
-const CP_VERSION = '1.18.0';
+const CP_VERSION = '1.19.0';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -157,7 +157,7 @@ class CasaPanel extends HTMLElement {
   }
 
   connectedCallback() {
-    if (this._root && !this._onMsg) { this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); this._meteoMsg(ev); this._iaMsg(ev); }; window.addEventListener('message', this._onMsg); }
+    if (this._root && !this._onMsg) { this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); this._carrelloOff(ev); this._meteoMsg(ev); this._iaMsg(ev); }; window.addEventListener('message', this._onMsg); }
     if (!this._usato) { this._usato = () => { this._usatoAt = Date.now(); }; ['pointerdown', 'keydown', 'wheel'].forEach((e) => window.addEventListener(e, this._usato, { capture: true, passive: true })); }
     if (!this._scTimer) { this._tabAt = Date.now(); this._scTimer = setInterval(() => this._scorri(), 5000); }
     if (!this._timer) {
@@ -291,7 +291,7 @@ class CasaPanel extends HTMLElement {
     this._xf = this._root.querySelector('.xframe');   // pagina esterna (tab Crypto): resta caricata anche cambiando tab
     this._wrap = this._root.querySelector('.wrap');
     // tab Salute: la pagina manda solo le date delle prossime scadenze (nessun nome né contenuto sanitario)
-    this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); this._meteoMsg(ev); this._iaMsg(ev); };
+    this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); this._carrelloOff(ev); this._meteoMsg(ev); this._iaMsg(ev); };
     window.addEventListener('message', this._onMsg);
     this._onResize = () => { this._fitKey = ''; this._render(true); };
     window.addEventListener('resize', this._onResize);
@@ -589,6 +589,7 @@ class CasaPanel extends HTMLElement {
     const sal = this._saluteConta();
     if (sal && sal.scadute + sal.presto) { const n = sal.scadute + sal.presto;
       A.push({ l: sal.scadute ? 'warn' : 'info', i: 'mdi:heart-pulse', t: n === 1 ? '1 controllo salute in scadenza' : `${n} controlli salute in scadenza`, s: (sal.scadute ? `${sal.scadute} già ${sal.scadute === 1 ? 'scaduto' : 'scaduti'} · ` : 'nei prossimi 30 giorni · ') + 'apri il tab Salute', go: 'salute' }); }
+    if (this._offN) A.push({ l: 'info', i: 'mdi:cart-outline', t: this._offN === 1 ? '1 prodotto sotto il tuo prezzo' : `${this._offN} prodotti sotto il tuo prezzo`, s: 'apri il tab Carrello, Offerte', go: 'carrello' });
     const rank = { bad: 0, done: 1, warn: 2, info: 3 };
     return A.sort((a, b) => rank[a.l] - rank[b.l]);
   }
@@ -597,6 +598,7 @@ class CasaPanel extends HTMLElement {
   _render(force = false) {
     if (!this._hass || !this._cfg || !this._root) return;
     this._lastRender = Date.now();
+    this._offControlla();
     const alerts = this._alerts();
     const tabs = [
       ['casa', 'mdi:home-outline', 'Casa'], ['clima', 'mdi:thermometer', 'Clima'], ['energia', 'mdi:lightning-bolt-outline', 'Energia'],
@@ -763,6 +765,23 @@ class CasaPanel extends HTMLElement {
       rispondi(x == null ? { errore: 'risposta vuota' } : { testo: typeof x === 'string' ? x : JSON.stringify(x) });
     } catch (e) { rispondi({ errore: String((e && e.message) || e || 'errore di Home Assistant').slice(0, 300) }); }
     this._carrelloPulisci(ids);
+  }
+  /* offerte del Carrello: la ricerca la fa l'integrazione Casa IA dentro Home Assistant, qui passano solo impostazioni e risultati */
+  async _carrelloOff(ev) {
+    const d = ev && ev.data, c = this._cfg;
+    if (!d || d.tipo !== 'carrello-offerte' || !c || !c.carrello_url || !this._hass || !this._xf) return;
+    const f = this._xf.querySelector('iframe[data-t="carrello"]'); let org;
+    if (!f || ev.source !== f.contentWindow) return;
+    try { org = new URL(c.carrello_url, location.href).origin; if (ev.origin !== org) return; } catch (e) { return; }
+    let o; try { const dati = d.dati && typeof d.dati === 'object' ? await this._hass.callApi('POST', 'casa_ia/offerte', d.dati) : await this._hass.callApi('GET', 'casa_ia/offerte'); o = { dati }; this._offSet(dati); }
+    catch (e) { const s = e && e.status_code; o = { errore: s === 404 ? 'manca Casa IA 1.1.0 in Home Assistant' : s === 503 ? 'le offerte non sono attive in Casa IA' : 'Home Assistant non risponde' }; }
+    try { ev.source.postMessage(Object.assign({ tipo: 'carrello-offerte-esito', id: d.id }, o), org); } catch (e) { /* pagina chiusa */ }
+  }
+  /* quanti prodotti sono in offerta sotto il prezzo obiettivo: avviso in Casa Panel */
+  _offSet(d) { const n = d && d.cfg && d.cfg.attivo && Array.isArray(d.offerte) ? new Set(d.offerte.filter((o) => o && o.sotto).map((o) => o.id)).size : 0; if (n !== this._offN) { this._offN = n; this._schedule(); } }
+  async _offControlla() {
+    if (!this._cfg || !this._cfg.carrello_url || !this._hass || !this._hass.callApi || document.hidden || (this._offT && Date.now() - this._offT < 18e5)) return; this._offT = Date.now();
+    try { this._offSet(await this._hass.callApi('GET', 'casa_ia/offerte')); } catch (e) { this._offT = Date.now() + 6 * 36e5; /* integrazione assente: si riprova tra qualche ora */ }
   }
   /* solo un amministratore può togliere le foto da HA: quelle rimaste si tolgono alla prima occasione */
   async _carrelloPulisci(ids) {
