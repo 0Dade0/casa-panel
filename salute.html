@@ -902,17 +902,19 @@ function formRis(r) {
 }
 
 /* ---------- IA con chiave (Claude) ----------
-   La chiave arriva da Casa Panel (ia_chiave) a ogni apertura e resta solo in memoria: mai salvata, mai sincronizzata.
+   La chiave sta in Home Assistant e qui non arriva. Di riserva, senza Casa IA: ia_chiave da Casa Panel, tenuta solo in memoria.
    Niente parte da solo: ogni richiesta nasce da un pulsante. In streaming, così Safari non chiude le richieste lunghe. */
-const IA = { chiave: "", ctrl: null, modello: "claude-sonnet-5-6" };
+const IA = { chiave: "", ha: "", ctrl: null, modello: "claude-sonnet-5-6" };
 window.addEventListener("message", (ev) => {
-  const d = ev.data; if (!d || d.tipo !== "ia-chiave" || window.parent === window || ev.source !== window.parent) return;
+  const d = ev.data; if (!d || !["ia-ha", "ia-chiave"].includes(d.tipo) || window.parent === window || ev.source !== window.parent || IA.ha) return;
+  if (d.tipo === "ia-ha") { IA.ha = ev.origin; IA.chiave = "in Home Assistant"; if (typeof iaPronta === "function") iaPronta(); return; } // la chiave vera non arriva qui
   const k = String(d.chiave || "").trim(); if (!/^sk-ant-[\w-]{20,}$/.test(k) || k === IA.chiave) return;
   IA.chiave = k; if (typeof iaPronta === "function") iaPronta();
 });
 function iaErrore(stato, tipo, msg) {
   const m = String(msg || "");
-  if (stato === 401) return "chiave non valida o revocata: controlla ia_chiave in Casa Panel";
+  if (tipo === "casa_ia" && m) return m;
+  if (stato === 401) return "chiave non valida o revocata: controlla " + (IA.ha ? "l'integrazione Anthropic in Home Assistant" : "ia_chiave in Casa Panel");
   if (/credit balance|billing/i.test(m) || stato === 402) return "credito esaurito: ricarica nella Console di Claude → Billing";
   if (/usage limit|spend/i.test(m)) return "raggiunto il limite di spesa impostato nella Console";
   if (stato === 403) return "la chiave non ha il permesso per questa richiesta";
@@ -921,18 +923,38 @@ function iaErrore(stato, tipo, msg) {
   if (stato === 529 || tipo === "overloaded_error") return "servizio sovraccarico: riprova tra poco";
   return "risposta inattesa" + (stato ? " (" + stato + ")" : "") + (m ? ": " + m.slice(0, 160) : "");
 }
+/* La richiesta passa da Casa Panel a Home Assistant (integrazione Casa IA), che ha la chiave. Torna una risposta uguale a quella di fetch,
+   letta man mano che arriva; con Annulla si ferma anche in Home Assistant. */
+function iaDaHA(corpo, signal) {
+  return new Promise((ok, no) => {
+    const id = Math.random().toString(36).slice(2) + Date.now().toString(36), enc = new TextEncoder(); let fl = null;
+    const via = () => { window.removeEventListener("message", su); signal.removeEventListener("abort", stop); };
+    const ko = (e) => { via(); if (fl) fl.error(e); else no(e); };
+    const stop = () => { window.parent.postMessage({ tipo: "ia-ferma", id }, IA.ha); ko(new DOMException("annullato", "AbortError")); };
+    const su = (ev) => {
+      const d = ev.data; if (ev.source !== window.parent || ev.origin !== IA.ha || !d || d.id !== id) return;
+      if (d.tipo === "ia-risposta") { if (d.stato !== 200) { via(); ok({ ok: false, status: d.stato, json: async () => ({ error: d.errore || {} }) }); } else ok({ ok: true, status: 200, body: new ReadableStream({ start(c) { fl = c; } }) }); }
+      else if (d.tipo === "ia-pezzo" && fl) fl.enqueue(enc.encode(d.testo));
+      else if (d.tipo === "ia-fine") { if (d.ko || !fl) ko(new TypeError("rete")); else { via(); fl.close(); } }
+    };
+    if (signal.aborted) return no(new DOMException("annullato", "AbortError"));
+    window.addEventListener("message", su); signal.addEventListener("abort", stop);
+    window.parent.postMessage({ tipo: "ia-chiedi", id, corpo }, IA.ha);
+  });
+}
 /* chiede una risposta con struttura fissa; ritorna { dati, costo } (costo in dollari, stimato dai token) */
 async function iaChiedi(o) {
-  if (!IA.chiave) throw new Error("manca la chiave: aggiungi ia_chiave nella configurazione di Casa Panel");
+  if (!IA.chiave) throw new Error("IA non collegata: controlla le integrazioni Anthropic e Casa IA in Home Assistant");
   if (IA.ctrl) throw new Error("c'è già una richiesta in corso");
   const ctrl = IA.ctrl = new AbortController(), testi = {}, uso = {}; let fermo, scaduta = false;
   const batti = () => { clearTimeout(fermo); fermo = setTimeout(() => { scaduta = true; ctrl.abort(); }, 120000); };
   try {
     batti();
-    const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: ctrl.signal, credentials: "omit", referrerPolicy: "no-referrer",
+    const corpo = JSON.stringify({ model: IA.modello, max_tokens: 32000, stream: true, fallbacks: "default", system: o.sistema, messages: [{ role: "user", content: o.contenuto }],
+        output_config: { effort: o.impegno || "medium", format: { type: "json_schema", schema: o.schema } } });
+    const r = IA.ha ? await iaDaHA(corpo, ctrl.signal) : await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: ctrl.signal, credentials: "omit", referrerPolicy: "no-referrer",
       headers: { "content-type": "application/json", "x-api-key": IA.chiave, "anthropic-version": "2026-10-21", "anthropic-beta": "server-side-fallback-2026-07-01", "anthropic-dangerous-direct-browser-access": "true" },
-      body: JSON.stringify({ model: IA.modello, max_tokens: 32000, stream: true, fallbacks: "default", system: o.sistema, messages: [{ role: "user", content: o.contenuto }],
-        output_config: { effort: o.impegno || "medium", format: { type: "json_schema", schema: o.schema } } }) });
+      body: corpo });
     if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch (x) {} throw new Error(iaErrore(r.status, e.type, e.message)); }
     const dec = new TextDecoder(), lett = r.body.getReader(); let buf = "", stop = "", finito = false;
     const evento = (riga) => {
@@ -1195,7 +1217,7 @@ function vImpostazioni() {
     <details><summary class="small">Cancella i dati da questo dispositivo</summary><p class="small sub">Toglie l'archivio solo da qui (resta su GitHub se la sincronizzazione è attiva).</p><button class="btn bad sm" data-a="cancellaLocale">Cancella da questo dispositivo</button></details></div>
   <div class="card"><h3>Informazioni</h3><p class="sub" style="margin-top:0">Salute di famiglia v${VER}. Cifratura PBKDF2-SHA256 + AES-256-GCM${window.crypto && window.crypto.subtle ? "" : " (versione JavaScript: pagina dentro un sito http)"}.</p>
     <details><summary class="small">Fonti dei promemoria</summary><ul class="small sub" style="padding-left:18px;margin:6px 0">${[...new Map(CATALOGO.map((c) => [c.url, c])).values()].map((c) => `<li>${esc(c.src)}: ${lnk(c.url, "apri")}</li>`).join("")}<li>Valori di riferimento degli esami: quelli stampati dal laboratorio sul singolo referto</li></ul></details>
-    <p class="small sub">A Casa Panel / Home Assistant arrivano solo le date delle prossime scadenze, senza nomi né dettagli, per l'avviso generico e la notifica.</p><p class="small sub">IA: ${IA.chiave ? "attiva, con la chiave ricevuta da Casa Panel. Parte solo quando premi un pulsante." : "spenta. Si attiva aggiungendo <code>ia_chiave</code> nella configurazione di Casa Panel."}</p></div></div>`;
+    <p class="small sub">A Casa Panel / Home Assistant arrivano solo le date delle prossime scadenze, senza nomi né dettagli, per l'avviso generico e la notifica.</p><p class="small sub">IA: ${IA.chiave ? "attiva, con la chiave " + (IA.ha ? "che resta in Home Assistant" : "ricevuta da Casa Panel") + ". Parte solo quando premi un pulsante." : "spenta. Servono le integrazioni Anthropic e Casa IA in Home Assistant."}</p></div></div>`;
 }
 
 

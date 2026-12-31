@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.coingecko.com https://api.anthropic.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
-<title>Cruscotto Finanze · v71</title>
+<title>Cruscotto Finanze · v72</title>
 
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
@@ -383,7 +383,7 @@ body.v51s #tab-flussi>*:not(#mesiBox),body.v51s #tab-acquisto>*:not(#prezziBox),
 <div class="topbar">
 <div class="topbar-in">
 <div class="brand">
-<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v71</small></h1>
+<h1>Cruscotto Finanze <small style="font-size:11px;color:var(--muted);font-weight:400">v72</small></h1>
 <span class="sub" id="srcLabel">archivio locale</span>
 </div>
 <span class="filemeta" id="fileMeta"></span><span class="syncbadge hidden" id="syncBadge"></span>
@@ -8379,17 +8379,19 @@ function wPrezzi(){
  el('wIstat').onclick=function(){this.disabled=true;this.textContent='Aggiorno…';el('paUpdate').click();};
 }
 /* ---------- IA con chiave (Claude) ----------
-   La chiave arriva da Casa Panel (ia_chiave) a ogni apertura e resta solo in memoria: mai salvata, mai sincronizzata.
+   La chiave sta in Home Assistant e qui non arriva. Di riserva, senza Casa IA: ia_chiave da Casa Panel, tenuta solo in memoria.
    Niente parte da solo: ogni richiesta nasce da un pulsante. In streaming, così Safari non chiude le richieste lunghe. */
-const IA = { chiave: "", ctrl: null, modello: "claude-sonnet-5-6" };
+const IA = { chiave: "", ha: "", ctrl: null, modello: "claude-sonnet-5-6" };
 window.addEventListener("message", (ev) => {
-  const d = ev.data; if (!d || d.tipo !== "ia-chiave" || window.parent === window || ev.source !== window.parent) return;
+  const d = ev.data; if (!d || !["ia-ha", "ia-chiave"].includes(d.tipo) || window.parent === window || ev.source !== window.parent || IA.ha) return;
+  if (d.tipo === "ia-ha") { IA.ha = ev.origin; IA.chiave = "in Home Assistant"; if (typeof iaPronta === "function") iaPronta(); return; } // la chiave vera non arriva qui
   const k = String(d.chiave || "").trim(); if (!/^sk-ant-[\w-]{20,}$/.test(k) || k === IA.chiave) return;
   IA.chiave = k; if (typeof iaPronta === "function") iaPronta();
 });
 function iaErrore(stato, tipo, msg) {
   const m = String(msg || "");
-  if (stato === 401) return "chiave non valida o revocata: controlla ia_chiave in Casa Panel";
+  if (tipo === "casa_ia" && m) return m;
+  if (stato === 401) return "chiave non valida o revocata: controlla " + (IA.ha ? "l'integrazione Anthropic in Home Assistant" : "ia_chiave in Casa Panel");
   if (/credit balance|billing/i.test(m) || stato === 402) return "credito esaurito: ricarica nella Console di Claude → Billing";
   if (/usage limit|spend/i.test(m)) return "raggiunto il limite di spesa impostato nella Console";
   if (stato === 403) return "la chiave non ha il permesso per questa richiesta";
@@ -8398,18 +8400,38 @@ function iaErrore(stato, tipo, msg) {
   if (stato === 529 || tipo === "overloaded_error") return "servizio sovraccarico: riprova tra poco";
   return "risposta inattesa" + (stato ? " (" + stato + ")" : "") + (m ? ": " + m.slice(0, 160) : "");
 }
+/* La richiesta passa da Casa Panel a Home Assistant (integrazione Casa IA), che ha la chiave. Torna una risposta uguale a quella di fetch,
+   letta man mano che arriva; con Annulla si ferma anche in Home Assistant. */
+function iaDaHA(corpo, signal) {
+  return new Promise((ok, no) => {
+    const id = Math.random().toString(36).slice(2) + Date.now().toString(36), enc = new TextEncoder(); let fl = null;
+    const via = () => { window.removeEventListener("message", su); signal.removeEventListener("abort", stop); };
+    const ko = (e) => { via(); if (fl) fl.error(e); else no(e); };
+    const stop = () => { window.parent.postMessage({ tipo: "ia-ferma", id }, IA.ha); ko(new DOMException("annullato", "AbortError")); };
+    const su = (ev) => {
+      const d = ev.data; if (ev.source !== window.parent || ev.origin !== IA.ha || !d || d.id !== id) return;
+      if (d.tipo === "ia-risposta") { if (d.stato !== 200) { via(); ok({ ok: false, status: d.stato, json: async () => ({ error: d.errore || {} }) }); } else ok({ ok: true, status: 200, body: new ReadableStream({ start(c) { fl = c; } }) }); }
+      else if (d.tipo === "ia-pezzo" && fl) fl.enqueue(enc.encode(d.testo));
+      else if (d.tipo === "ia-fine") { if (d.ko || !fl) ko(new TypeError("rete")); else { via(); fl.close(); } }
+    };
+    if (signal.aborted) return no(new DOMException("annullato", "AbortError"));
+    window.addEventListener("message", su); signal.addEventListener("abort", stop);
+    window.parent.postMessage({ tipo: "ia-chiedi", id, corpo }, IA.ha);
+  });
+}
 /* chiede una risposta con struttura fissa; ritorna { dati, costo } (costo in dollari, stimato dai token) */
 async function iaChiedi(o) {
-  if (!IA.chiave) throw new Error("manca la chiave: aggiungi ia_chiave nella configurazione di Casa Panel");
+  if (!IA.chiave) throw new Error("IA non collegata: controlla le integrazioni Anthropic e Casa IA in Home Assistant");
   if (IA.ctrl) throw new Error("c'è già una richiesta in corso");
   const ctrl = IA.ctrl = new AbortController(), testi = {}, uso = {}; let fermo, scaduta = false;
   const batti = () => { clearTimeout(fermo); fermo = setTimeout(() => { scaduta = true; ctrl.abort(); }, 120000); };
   try {
     batti();
-    const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: ctrl.signal, credentials: "omit", referrerPolicy: "no-referrer",
+    const corpo = JSON.stringify({ model: IA.modello, max_tokens: 32000, stream: true, fallbacks: "default", system: o.sistema, messages: [{ role: "user", content: o.contenuto }],
+        output_config: { effort: o.impegno || "medium", format: { type: "json_schema", schema: o.schema } } });
+    const r = IA.ha ? await iaDaHA(corpo, ctrl.signal) : await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: ctrl.signal, credentials: "omit", referrerPolicy: "no-referrer",
       headers: { "content-type": "application/json", "x-api-key": IA.chiave, "anthropic-version": "2026-10-21", "anthropic-beta": "server-side-fallback-2026-07-01", "anthropic-dangerous-direct-browser-access": "true" },
-      body: JSON.stringify({ model: IA.modello, max_tokens: 32000, stream: true, fallbacks: "default", system: o.sistema, messages: [{ role: "user", content: o.contenuto }],
-        output_config: { effort: o.impegno || "medium", format: { type: "json_schema", schema: o.schema } } }) });
+      body: corpo });
     if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch (x) {} throw new Error(iaErrore(r.status, e.type, e.message)); }
     const dec = new TextDecoder(), lett = r.body.getReader(); let buf = "", stop = "", finito = false;
     const evento = (riga) => {

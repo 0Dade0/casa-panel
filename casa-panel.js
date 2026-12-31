@@ -26,12 +26,14 @@
  *                                                                     da solo quando in HA c'è l'integrazione Casa Meteo)
  *   salute_scadenze: input_text.salute_scadenze                       (facoltativo: riceve SOLO le date delle prossime scadenze
  *                                                                     per l'avviso generico e la notifica, nessun dato sanitario)
- *   ia_chiave: sk-ant-...                                            (facoltativa: chiave API di Claude per i pulsanti IA di Salute, Spese,
- *                                                                     Libreria e Pesca; passata solo a quelle pagine e tenuta in memoria)
+ *   (IA di Spese, Salute, Libreria, Pesca e Meteo: nessuna riga da scrivere. Con le integrazioni Anthropic e Casa IA in Home Assistant
+ *    la chiave resta lì e le richieste passano da HA)
+ *   ia_chiave: sk-ant-...                                            (solo riserva, usata se Casa IA non è installata: chiave passata a quelle
+ *                                                                     cinque pagine e tenuta in memoria)
  *   ia_credito: input_number.claude_credito                          (facoltativo: aiutante con il credito Claude stimato; lo crea
  *                                                                     il pannello la prima volta che un amministratore scrive il saldo)
  */
-const CP_VERSION = '1.16.0';
+const CP_VERSION = '1.17.0';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -152,7 +154,7 @@ class CasaPanel extends HTMLElement {
   }
 
   connectedCallback() {
-    if (this._root && !this._onMsg) { this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); this._meteoMsg(ev); }; window.addEventListener('message', this._onMsg); }
+    if (this._root && !this._onMsg) { this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); this._meteoMsg(ev); this._iaMsg(ev); }; window.addEventListener('message', this._onMsg); }
     if (!this._timer) {
       this._timer = setInterval(() => {
         this._tick++;
@@ -192,7 +194,7 @@ class CasaPanel extends HTMLElement {
     if (this._watch && this._watchAt > Date.now() - 60000) return this._watch;
     const c = this._cfg, ids = new Set();
     const add = (x) => x && ids.add(x);
-    if (c.ia_chiave) add(this._credEnt());
+    if (this._iaAttiva()) add(this._credEnt());
     c.stanze.forEach((r) => ['temperatura', 'umidita', 'co2', 'pm25'].forEach((k) => add(r[k])));
     c.elettrodomestici.forEach((a) => { add(a.potenza); add(a.presa); add(a.stato); });
     c.consumi.forEach((x) => add(x.entita));
@@ -282,7 +284,7 @@ class CasaPanel extends HTMLElement {
     this._xf = this._root.querySelector('.xframe');   // pagina esterna (tab Crypto): resta caricata anche cambiando tab
     this._wrap = this._root.querySelector('.wrap');
     // tab Salute: la pagina manda solo le date delle prossime scadenze (nessun nome né contenuto sanitario)
-    this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); this._meteoMsg(ev); };
+    this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); this._meteoMsg(ev); this._iaMsg(ev); };
     window.addEventListener('message', this._onMsg);
     this._onResize = () => { this._fitKey = ''; this._render(true); };
     window.addEventListener('resize', this._onResize);
@@ -637,11 +639,36 @@ class CasaPanel extends HTMLElement {
     if (!repo || !token || !f.contentWindow) return;
     try { f.contentWindow.postMessage({ tipo: 'salute-sync', repo, token, dev: c.finanze_dispositivo || 'Casa Panel' }, new URL(c.salute_url, location.href).origin); } catch (e) { /* la pagina chiederà i dati */ }
   }
-  /* chiave IA (Claude): solo alle pagine che la usano e solo al loro indirizzo, mai a Crypto o Frigate */
+  /* IA delle schede: la chiave sta in Home Assistant (integrazioni Anthropic e Casa IA), alla pagina si dice solo che può chiedere.
+     ia_chiave resta come riserva quando Casa IA non è installata. Mai a Crypto o Frigate. */
+  _iaHa() { const x = this._hass?.config?.components || []; return x.includes('casa_ia') && x.includes('anthropic'); }
+  _iaAttiva() { return !!(this._cfg.ia_chiave || this._cfg.carrello_ia || this._iaHa()); }
+  _iaUrl(t) { const c = this._cfg; return { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url, pesca: c.pesca_url, meteo: this._meteoUrl() }[t] || ''; }
   _iaSync(f, t) {
-    const c = this._cfg, u = { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url, pesca: c.pesca_url, meteo: this._meteoUrl() }[t];
-    if (!c.ia_chiave || !u || !f.contentWindow) return;
-    try { f.contentWindow.postMessage({ tipo: 'ia-chiave', chiave: String(c.ia_chiave).trim() }, new URL(u, location.href).origin); } catch (e) { /* senza chiave restano i pulsanti di copia */ }
+    const c = this._cfg, u = this._iaUrl(t), ha = this._iaHa();
+    if (!(ha || c.ia_chiave) || !u || !f.contentWindow) return;
+    try { f.contentWindow.postMessage(ha ? { tipo: 'ia-ha' } : { tipo: 'ia-chiave', chiave: String(c.ia_chiave).trim() }, new URL(u, location.href).origin); } catch (e) { /* senza IA restano i pulsanti di copia */ }
+  }
+  /* una scheda chiede all'IA: la richiesta va a Home Assistant e la risposta torna alla pagina man mano che arriva. Qui non si salva niente. */
+  async _iaMsg(ev) {
+    const d = ev && ev.data;
+    if (!d || !['ia-chiedi', 'ia-ferma'].includes(d.tipo) || typeof d.id !== 'string' || !this._cfg || !this._hass || !this._xf) return;
+    const f = [...this._xf.querySelectorAll('iframe')].find((x) => x.contentWindow === ev.source), u = f && this._iaUrl(f.dataset.t); let org;
+    if (!u) return;
+    try { org = new URL(u, location.href).origin; if (ev.origin !== org) return; } catch (e) { return; }
+    const giri = this._iaGiri || (this._iaGiri = new Map());
+    if (d.tipo === 'ia-ferma') { giri.get(d.id)?.abort(); return; }
+    const di = (o) => { try { ev.source.postMessage(Object.assign({ id: d.id }, o), org); } catch (e) { /* pagina chiusa */ } };
+    if (typeof d.corpo !== 'string' || giri.has(d.id)) return di({ tipo: 'ia-fine', ko: 1 });
+    const ctrl = new AbortController(); giri.set(d.id, ctrl);
+    try {
+      const r = await this._hass.fetchWithAuth('/api/casa_ia/messaggi', { method: 'POST', headers: { 'content-type': 'application/json' }, body: d.corpo, signal: ctrl.signal });
+      if (!r.ok) { let x = {}; try { x = await r.json(); } catch (e) { /* risposta senza dettagli */ } di({ tipo: 'ia-risposta', stato: x.stato || (r.status === 502 ? 0 : r.status), errore: x.error || { type: 'casa_ia', message: 'Casa IA non risponde in Home Assistant (' + r.status + ')' } }); return; }
+      di({ tipo: 'ia-risposta', stato: 200 });
+      const l = r.body.getReader(), dec = new TextDecoder();
+      for (;;) { const { done, value } = await l.read(); if (done) break; const testo = dec.decode(value, { stream: true }); if (testo) di({ tipo: 'ia-pezzo', testo }); }
+      di({ tipo: 'ia-fine' });
+    } catch (e) { di({ tipo: 'ia-fine', ko: 1 }); } finally { giri.delete(d.id); }
   }
   /* tab Meteo: la pagina chiede radar e previsioni, qui si leggono da HA (integrazione Casa Meteo). Passano solo questi due comandi. */
   async _meteoMsg(ev) {
@@ -746,7 +773,7 @@ class CasaPanel extends HTMLElement {
   _iaCosto(ev) {
     const d = ev && ev.data, c = this._cfg;
     if (!d || d.tipo !== 'ia-costo' || !c || !this._xf) return;
-    const f = [...this._xf.querySelectorAll('iframe')].find((x) => x.contentWindow === ev.source), u = f && { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url, pesca: c.pesca_url, carrello: c.carrello_url, meteo: this._meteoUrl() }[f.dataset.t];
+    const f = [...this._xf.querySelectorAll('iframe')].find((x) => x.contentWindow === ev.source), u = f && (f.dataset.t === 'carrello' ? c.carrello_url : this._iaUrl(f.dataset.t));
     if (!u) return;
     try { if (ev.origin !== new URL(u, location.href).origin) return; } catch (e) { return; }
     const v = Number(d.costo); if (!(v > 0 && v < 5)) return;
@@ -777,7 +804,7 @@ class CasaPanel extends HTMLElement {
     } catch (e) { er.textContent = this._st(id) ? 'Non salvato: riprova' : 'La prima volta serve un utente amministratore di Home Assistant'; }
   }
   _credTile() {
-    if (!this._cfg.ia_chiave) return '';
+    if (!this._iaAttiva()) return '';
     const n = this._n(this._credEnt()), basso = n != null && n < 1; if (this._credPend()) this._credScala();
     return `<button class="cred ${basso ? 'warn' : ''}" data-a="credito" aria-label="Credito Claude">${ic('mdi:creation')}<span><small>Credito Claude</small><b>${n == null ? 'Imposta' : `circa ${fmt(n, 2)} $`}</b></span></button>`;
   }
@@ -1240,7 +1267,7 @@ class CasaPanel extends HTMLElement {
         <div class="kv"><span>Dispositivi non raggiungibili</span><b class="${offI.length ? 'warn' : 'ok'}">${offI.length}</b></div>
         ${offI.map((o) => `<div class="kv sm" data-a="more" data-id="${o.id}"><span>${esc(o.name)}<br><small class="sub">${esc(o.id)}</small></span><b class="sub">${esc(o.why)}</b></div>`).join('')}
         <div class="bignum"><b>${unav}</b><span>entità non disponibili in tutto Home Assistant<br><small class="sub">molte sono normali: doppioni disattivati, dispositivi spenti</small></span></div>
-        <div class="sub small">casa-panel v${CP_VERSION}</div></div>
+        <div class="sub small">casa-panel v${CP_VERSION}${this._iaHa() ? ' · IA con la chiave in Home Assistant' : this._cfg.ia_chiave ? ' · IA con ia_chiave della card' : ''}</div></div>
     </div>`;
   }
 }
