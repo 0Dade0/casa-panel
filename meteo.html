@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://tile.openstreetmap.org; connect-src https://api.anthropic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1220">
+<title>Meteo</title>
+<style>
+:root{--bg:#0b1220;--card:#131c2e;--card2:#18233a;--line:#22304d;--ink:#e8eef8;--sub:#8ea3c0;--acc:#4fd1e8;--ok:#3ddc97;--warn:#f6b93b;--bad:#ff5d6c;--pio:#5aa9ff;--sel:#f6b93b;--r:16px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:12px 14px 48px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 10px}p{margin:6px 0}
+.sub{color:var(--sub);font-size:13px}.num{font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;min-width:0}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:10px -14px 12px;padding:0 14px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:600;font-size:14px;min-height:42px}
+.chip.on{background:var(--acc);color:#05202a;border-color:var(--acc)}
+select.chip{max-width:190px;appearance:none;-webkit-appearance:none}
+.g{display:grid;gap:12px}@media(min-width:820px){.g.due{grid-template-columns:1.1fr 1fr}}
+.frase{font-size:20px;font-weight:700;line-height:1.25;text-wrap:balance}
+.frase.w{color:var(--warn)}.frase.b{color:var(--bad)}
+.tl{display:flex;align-items:flex-end;gap:2px;height:64px;margin:12px 0 4px}.tl i{flex:1;background:var(--line);border-radius:4px 4px 0 0;min-height:3px}.tl i.p{background:var(--pio)}
+.tlx{display:flex;justify-content:space-between}
+.map{position:relative;overflow:hidden;border-radius:12px;height:320px;background:#18233a;isolation:isolate}
+.map .t{position:absolute;left:0;top:0;width:256px;height:256px;filter:grayscale(.6) brightness(.72)}
+.map .r{position:absolute;image-rendering:auto;opacity:.9}
+.map .q{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:#fff;border:4px solid #e0245e;box-shadow:0 0 0 2px #0008}
+.map .o{position:absolute;left:8px;top:8px;background:#0b1220d9;border-radius:8px;padding:4px 9px;font-weight:700;font-size:14px}
+.map .c{position:absolute;right:4px;bottom:3px;font-size:10px;background:#0b1220b3;padding:1px 5px;border-radius:5px;color:#cfdaea}.map .c a{color:inherit}
+.ctr{display:flex;gap:10px;align-items:center;margin-top:10px}.ctr input{flex:1;accent-color:var(--acc);height:32px;min-width:0}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:600;font-size:14px;min-height:44px}
+.btn.pri{background:var(--acc);color:#05202a;border-color:var(--acc)}.btn:disabled{opacity:.5}
+.leg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:12px;color:var(--sub)}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.ore{display:flex;overflow-x:auto;gap:0;margin:0 -14px;padding:0 10px 4px}
+.o1{flex:0 0 64px;text-align:center;padding:4px 2px;border-left:1px solid transparent}.o1.nd{border-left-color:var(--line)}
+.o1 b{display:block;font-size:16px}.o1 .s{font-size:12px;color:var(--sub);display:block;white-space:nowrap}.o1 .pg{color:var(--pio)}
+.o1 svg.f{display:block;margin:5px auto 1px}.o1 .v{font-weight:700;font-size:14px;display:block}
+.ico{font-size:22px;line-height:1.3;display:block}
+.fid{display:inline-block;font-size:12px;border-radius:99px;padding:2px 9px;border:1px solid var(--line);color:var(--sub);white-space:nowrap}
+.fid::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--ok)}.fid.media::before{background:var(--warn)}.fid.bassa::before{background:var(--bad)}
+.gio{display:grid;grid-template-columns:46px 30px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.gio:first-of-type{border:0}
+.gio .a{font-weight:700}.gio .tt{text-align:right;font-weight:700;white-space:nowrap}.gio .d{font-size:13px;color:var(--sub);min-width:0}.gio .d b{color:var(--ink);font-weight:600}
+.seg{display:flex;gap:4px;background:var(--card2);border-radius:12px;padding:3px;margin-bottom:10px}.seg button{flex:1;border:0;background:none;border-radius:9px;padding:9px 4px;font-weight:600;font-size:13px;color:var(--sub);min-width:0}.seg button.on{background:var(--line);color:var(--ink)}
+.gr{position:relative;touch-action:pan-y}.gr svg{display:block;width:100%;height:auto;overflow:visible}
+.tip{position:absolute;top:0;pointer-events:none;background:#0b1220f2;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12px;white-space:nowrap;z-index:2}
+.mods{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.mods button{background:none;border:1px solid var(--line);border-radius:99px;padding:7px 11px;font-size:13px;color:var(--sub)}.mods button.on{border-color:var(--sel);color:var(--ink)}
+.tab{overflow-x:auto;margin:8px -14px 0;padding:0 14px}table{border-collapse:collapse;font-size:13px;width:100%}th,td{padding:7px 8px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}th{color:var(--sub);font-weight:600}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+.ris{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}@media(min-width:560px){.ris{grid-template-columns:repeat(4,1fr)}}.ris div{background:var(--card2);border-radius:12px;padding:10px 12px}.ris b{display:block;font-size:16px}.ris .no{color:var(--sub)}.ris .si{color:var(--warn)}
+.avv{padding:22px;text-align:center;color:var(--sub);border:1px dashed var(--line);border-radius:var(--r)}
+.ia h3{font-size:14px;margin:14px 0 4px;color:var(--acc)}.ia ul{margin:4px 0;padding-left:20px}.err{color:var(--warn)}
+details summary{cursor:pointer;color:var(--sub);padding:8px 0}
+</style>
+</head>
+<body><div class="wrap"><h1 id="tit">Meteo</h1><nav class="chips" id="chips" aria-label="Luogo"></nav><main id="main"></main></div>
+<script>
+"use strict";
+const $ = (s, e = document) => e.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const n0 = (x) => x == null ? "–" : String(Math.round(x)), n1 = (x) => x == null ? "–" : (Math.round(x * 10) / 10).toFixed(1).replace(".", ",");
+const TZ = "Europe/Rome", fOra = new Intl.DateTimeFormat("it-IT", { timeZone: TZ, hour: "2-digit" }), fOM = new Intl.DateTimeFormat("it-IT", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }), fGG = new Intl.DateTimeFormat("it-IT", { timeZone: TZ, weekday: "short" }), fDL = new Intl.DateTimeFormat("it-IT", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }), fISO = new Intl.DateTimeFormat("sv-SE", { timeZone: TZ });
+const ora = (t) => fOra.format(t * 1e3), oraM = (t) => fOM.format(t * 1e3), iso = (t) => fISO.format(t * 1e3), oggi = () => fISO.format(Date.now());
+const VENTI = ["nord", "nord-est", "est", "sud-est", "sud", "sud-ovest", "ovest", "nord-ovest"], SIG = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"], daDove = (g) => g == null ? "" : VENTI[Math.round(g / 45) % 8], sig = (g) => g == null ? "" : SIG[Math.round(g / 45) % 8];
+const CO = { sunny: ["☀️", "Sereno"], "clear-night": ["🌙", "Sereno"], partlycloudy: ["⛅", "Parzialmente nuvoloso"], cloudy: ["☁️", "Nuvoloso"], windy: ["💨", "Ventoso"], fog: ["🌫️", "Nebbia"], rainy: ["🌧️", "Pioggia"], pouring: ["🌧️", "Pioggia forte"], snowy: ["🌨️", "Neve"], "snowy-rainy": ["🌨️", "Pioggia e neve"], lightning: ["🌩️", "Temporali"], "lightning-rainy": ["⛈️", "Temporali"] };
+const freccia = (g, k = 18) => g == null ? "" : `<svg class="f" width="${k}" height="${k}" viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(${Math.round(g + 180) % 360} 12 12)" d="M12 2l6 18-6-4-6 4z" fill="#4fd1e8"/></svg>`;
+
+/* ---------- dati: arrivano da Home Assistant attraverso Casa Panel ---------- */
+let NR = 0; const ATT = new Map();
+function chiedi(cmd, p) {
+  return new Promise((ok, no) => {
+    if (window.parent === window) return no(new Error("apri questa pagina da Casa Panel"));
+    const id = ++NR, t = setTimeout(() => { ATT.delete(id); no(new Error("Home Assistant non risponde")); }, 70000);
+    ATT.set(id, { ok, no, t }); window.parent.postMessage({ tipo: "meteo-chiedi", id, cmd, punto: p }, "*");
+  });
+}
+window.addEventListener("message", (ev) => {
+  const d = ev.data; if (!d || window.parent === window || ev.source !== window.parent) return;
+  if (d.tipo === "meteo-esito") { const a = ATT.get(d.id); if (!a) return; ATT.delete(d.id); clearTimeout(a.t); d.err ? a.no(new Error(String(d.err))) : a.ok(d.dati); }
+  if (d.tipo === "meteo-pronto") { PRONTO = true; TEL = !!d.telefono; disegnaChip(); carica(); }
+});
+
+/* ---------- IA (Claude): stessa parte della scheda Pesca, la chiave arriva da Casa Panel e resta in memoria ---------- */
+const IA = { chiave: "", ctrl: null, modello: "claude-sonnet-5-6" };
+window.addEventListener("message", (ev) => {
+  const d = ev.data; if (!d || d.tipo !== "ia-chiave" || window.parent === window || ev.source !== window.parent) return;
+  const k = String(d.chiave || "").trim(); if (!/^sk-ant-[\w-]{20,}$/.test(k) || k === IA.chiave) return;
+  IA.chiave = k; if (typeof iaPronta === "function") iaPronta();
+});
+function iaErrore(stato, tipo, msg) {
+  const m = String(msg || "");
+  if (stato === 401) return "chiave non valida o revocata: controlla ia_chiave in Casa Panel";
+  if (/credit balance|billing/i.test(m) || stato === 402) return "credito esaurito: ricarica nella Console di Claude → Billing";
+  if (/usage limit|spend/i.test(m)) return "raggiunto il limite di spesa impostato nella Console";
+  if (stato === 403) return "la chiave non ha il permesso per questa richiesta";
+  if (stato === 413) return "file troppo grandi: caricane meno alla volta";
+  if (stato === 429) return "troppe richieste: riprova tra un minuto";
+  if (stato === 529 || tipo === "overloaded_error") return "servizio sovraccarico: riprova tra poco";
+  return "risposta inattesa" + (stato ? " (" + stato + ")" : "") + (m ? ": " + m.slice(0, 160) : "");
+}
+/* chiede una risposta con struttura fissa; ritorna { dati, costo } (costo in dollari, stimato dai token) */
+async function iaChiedi(o) {
+  if (!IA.chiave) throw new Error("manca la chiave: aggiungi ia_chiave nella configurazione di Casa Panel");
+  if (IA.ctrl) throw new Error("c'è già una richiesta in corso");
+  const ctrl = IA.ctrl = new AbortController(); let fermo, scaduta = false; const testi = {}, uso = {};
+  const batti = () => { clearTimeout(fermo); fermo = setTimeout(() => { scaduta = true; ctrl.abort(); }, 120000); };
+  try {
+    batti();
+    const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: ctrl.signal, credentials: "omit", referrerPolicy: "no-referrer",
+      headers: { "content-type": "application/json", "x-api-key": IA.chiave, "anthropic-version": "2026-10-21", "anthropic-beta": "server-side-fallback-2026-07-01", "anthropic-dangerous-direct-browser-access": "true" },
+      body: JSON.stringify({ model: IA.modello, max_tokens: 32000, stream: true, fallbacks: "default", system: o.sistema, messages: [{ role: "user", content: o.contenuto }],
+        output_config: { effort: o.impegno || "medium", format: { type: "json_schema", schema: o.schema } } }) });
+    if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch (x) {} throw new Error(iaErrore(r.status, e.type, e.message)); }
+    const dec = new TextDecoder(), lett = r.body.getReader(); let buf = "", stop = "", finito = false;
+    const evento = (riga) => {
+      const d = JSON.parse(riga);
+      if (d.type === "error") throw new Error(iaErrore(0, d.error && d.error.type, d.error && d.error.message));
+      if (d.type === "message_start") Object.assign(uso, d.message.usage);
+      if (d.type === "content_block_start" && d.content_block.type === "text") testi[d.index] = d.content_block.text || "";
+      if (d.type === "content_block_delta" && d.delta.type === "text_delta") { testi[d.index] = (testi[d.index] || "") + d.delta.text; }
+      if (d.type === "message_delta") { stop = d.delta.stop_reason || stop; Object.entries(d.usage || {}).forEach(([k, v]) => { if (v != null) uso[k] = v; }); }
+      if (d.type === "message_stop") finito = true;
+    };
+    for (;;) {
+      const { done, value } = await lett.read(); if (done) break; batti();
+      buf += dec.decode(value, { stream: true }); let i;
+      while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l.startsWith("data:")) evento(l.slice(5)); }
+    }
+    if (!finito) throw new Error("risposta interrotta: riprova");
+    if (stop === "refusal") throw new Error("Claude non ha elaborato questa richiesta");
+    if (stop === "max_tokens") throw new Error("risposta troppo lunga: carica meno pagine alla volta");
+    if (stop !== "end_turn") throw new Error("risposta incompleta: riprova");
+    const ult = Object.keys(testi).map(Number).sort((a, b) => a - b).pop(); let dati;
+    try { dati = JSON.parse(testi[ult]); } catch (e) { throw new Error("risposta non leggibile: riprova"); }
+    const ing = (uso.input_tokens || 0) + 1.25 * (uso.cache_creation_input_tokens || 0) + 0.05 * (uso.cache_read_input_tokens || 0);
+    return { dati, costo: (ing * 2 + (uso.output_tokens || 0) * 10) / 1e6 };
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error(scaduta ? "nessuna risposta per 2 minuti: riprova" : "annullato");
+    if (e instanceof TypeError) throw new Error("connessione non riuscita"); throw e;
+  } finally { iaConta(uso, testi); clearTimeout(fermo); if (IA.ctrl === ctrl) IA.ctrl = null; }
+}
+/* costo stimato della richiesta per il pannello (listino Sonnet 5.6): solo la cifra, nessun contenuto */
+function iaConta(u, t) { if (!u.input_tokens && !u.output_tokens) return; const out = Math.max(u.output_tokens || 0, Math.ceil(Object.values(t).join("").length / 3)), c = (((u.input_tokens || 0) + 1.25 * (u.cache_creation_input_tokens || 0) + 0.05 * (u.cache_read_input_tokens || 0)) * 2 + out * 10) / 1e6; try { if (window.parent !== window) window.parent.postMessage({ tipo: "ia-costo", costo: c }, "*"); } catch (e) {} }
+const iaCosto = (c) => c < 0.01 ? "meno di 0,01 $" : "circa " + c.toFixed(2).replace(".", ",") + " $";
+const iaOgg = (p) => ({ type: "object", properties: p, required: Object.keys(p), additionalProperties: false });
+const iaLista = (x) => ({ type: "array", items: x }), iaTx = { type: "string" }, iaNum = { type: ["number", "null"] };
+
+/* ---------- luoghi: casa, telefono, campi della scheda Pesca (letti da questo dispositivo) ---------- */
+let PRONTO = false, TEL = false, LUOGHI = [], SCELTO = "casa", DATI = {}, MIS = "vento", MOD = "", TAB = false, QUI = 0, GIOCA = null, AI = {};
+const idbTutti = () => new Promise((ok) => {
+  let r, nuovo = false; try { r = indexedDB.open("pesca-archivio"); } catch (e) { return ok([]); }
+  r.onupgradeneeded = () => { nuovo = true; r.transaction.abort(); }; r.onerror = () => ok([]);
+  r.onsuccess = () => { try { if (nuovo) return ok([]); const s = r.result.transaction("f", "readonly").objectStore("f"), k = s.getAllKeys(), v = s.getAll(); v.onsuccess = () => { ok(k.result.map((x, i) => [String(x), v.result[i]])); r.result.close(); }; v.onerror = () => ok([]); } catch (e) { ok([]); } };
+});
+async function leggiCampi() {
+  let db; try { db = JSON.parse(localStorage.getItem("pesca-db-v1")); } catch (e) { } const I = db && db.items; if (!I) return;
+  const met = {}; (await idbTutti()).forEach(([k, v]) => { if (k.startsWith("meteo/")) try { met[k.slice(6)] = JSON.parse(v.t); } catch (e) { } });
+  const pos = (c) => {
+    if (Array.isArray(c.pos)) return c.pos; const X = met[c.arc || c.id.slice(6)]; if (!X || !X.pos) return null;
+    const C = {}; Object.values(X.d || {}).forEach((r) => { C[r[0]] = (C[r[0]] || 0) + 1000; }); Object.values(X.g || {}).forEach((r) => { C[r[0]] = (C[r[0]] || 0) + 1; });
+    return X.pos[Object.keys(C).sort((a, b) => C[b] - C[a])[0]] || null;
+  };
+  const V = Object.values(I).filter((x) => x && !x.del), campi = V.filter((x) => String(x.id).startsWith("campo:") && x.nome), G = V.filter((x) => String(x.id).startsWith("gara:") && x.data >= oggi()).sort((a, b) => a.data.localeCompare(b.data)), out = [];
+  campi.forEach((c) => { const p = pos(c); if (!p || !(p[0] > 35 && p[0] < 48 && p[1] > 5 && p[1] < 20)) return; const g = G.find((x) => x.campo === c.id); out.push({ id: c.id, nome: String(c.nome), lat: +p[0], lon: +p[1], gara: g ? g.data : "" }); });
+  LUOGHI = out.sort((a, b) => (a.gara || "9") .localeCompare(b.gara || "9") || a.nome.localeCompare(b.nome)); disegnaChip();
+}
+const luogo = () => LUOGHI.find((x) => x.id === SCELTO);
+const punto = () => { const l = luogo(); return SCELTO === "telefono" ? { telefono: true } : l ? { lat: l.lat, lon: l.lon } : {}; };
+const nomeL = () => SCELTO === "casa" ? "Casa" : SCELTO === "telefono" ? "Dove sono" : (luogo() || {}).nome || "";
+function disegnaChip() {
+  const g = LUOGHI.filter((x) => x.gara).slice(0, 3), b = (id, t) => `<button class="chip ${SCELTO === id ? "on" : ""}" data-a="luogo" data-v="${esc(id)}" ${SCELTO === id ? 'aria-current="true"' : ""}>${esc(t)}</button>`, alt = LUOGHI.length && !g.some((x) => x.id === SCELTO) && luogo();
+  $("#chips").innerHTML = b("casa", "Casa") + (TEL ? b("telefono", "Dove sono") : "") + g.map((x) => b(x.id, `${x.nome} · ${x.gara.slice(8)}/${x.gara.slice(5, 7)}`)).join("") + (LUOGHI.length ? `<select class="chip ${alt ? "on" : ""}" id="altri" aria-label="Altri campi gara"><option value="">Altri campi</option>${LUOGHI.map((x) => `<option value="${esc(x.id)}" ${alt && x.id === SCELTO ? "selected" : ""}>${esc(x.nome)}</option>`).join("")}</select>` : "");
+}
+async function carica(forza) {
+  if (!PRONTO) return; const k = SCELTO, D = DATI[k] || (DATI[k] = {}), p = punto();
+  const una = async (n, cmd, eta) => {
+    if (D[n + "B"] || (!forza && D[n + "At"] && Date.now() - D[n + "At"] < eta)) return; D[n + "B"] = true; if (!D[n]) disegna();
+    try { D[n] = await chiedi(cmd, p); D[n + "E"] = ""; D[n + "At"] = Date.now(); if (n === "R") QUI = Math.max(0, D.R.mappa.quadri.findLastIndex((x) => !x.prev)); } catch (e) { D[n + "E"] = e.message; D[n + "At"] = Date.now() - eta + 60000; }
+    D[n + "B"] = false; if (SCELTO === k) disegna();
+  };
+  await Promise.all([una("R", "radar", 240000), una("M", "previsione", 1500000)]);
+}
+setInterval(() => { if (document.visibilityState === "visible") carica(); }, 30000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { leggiCampi(); carica(); } });
+
+/* ---------- radar ---------- */
+const forza = (mm) => mm < 2.5 ? "Pioggia debole" : mm < 10 ? "Pioggia" : mm < 30 ? "Pioggia forte" : "Nubifragio";
+function fraseR(r) {
+  if (!r.copertura) return ["Il radar non copre questo punto", ""]; let s, c = "";
+  if (r.piove) { s = r.fine ? `Sta piovendo, smette fra circa ${r.fine} minuti` : "Sta piovendo, continua per almeno un'ora"; c = "w"; }
+  else if (r.inizio != null) { s = `${forza(r.intensita)} ${r.inizio === 0 ? "in arrivo adesso" : `fra circa ${r.inizio} minuti`}`; c = r.intensita >= 10 ? "b" : "w"; }
+  else s = "Nessuna pioggia nella prossima ora"; if ((r.grandine || 0) >= 40) { s += `. Possibile grandine (${r.grandine}%)`; c = "b"; } return [s, c];
+}
+function vRadar(D) {
+  const r = D.R; if (!r) return `<section class="card"><h2>Radar</h2><p class="${D.RE ? "err" : "sub"}">${D.RE ? "Radar non disponibile: " + esc(D.RE) : "Leggo il radar…"}</p></section>`;
+  const [s, c] = fraseR(r), mx = Math.max(4, ...r.linea.map((x) => x.max)), v = r.vicina;
+  return `<section class="card"><h2>Radar in tempo reale</h2><div class="frase ${c}" role="status">${esc(s)}</div>
+  <p class="sub">${v && !r.piove ? `Pioggia più vicina: ${v.km} km verso ${v.da}. ` : ""}${r.verso ? `Le piogge si spostano verso ${r.verso} a ${r.velocita} km/h.` : v ? "Spostamento non misurabile con sicurezza." : "Nessuna pioggia entro 150 km."}</p>
+  ${r.linea.some((x) => x.area >= 20) ? `<div class="tl" role="img" aria-label="Pioggia prevista nei prossimi 60 minuti">${r.linea.map((x) => `<i class="${x.area >= 50 ? "p" : ""}" style="height:${Math.max(3, Math.min(100, 100 * Math.sqrt(x.mm / mx)))}%" title="fra ${x.min} min: ${n1(x.mm)} mm/h"></i>`).join("")}</div>
+  <div class="tlx sub"><span>adesso</span><span>30 min</span><span>60 min</span></div>` : ""}
+  <div class="map" id="map"></div><div class="ctr"><button class="btn" data-a="gioca" id="gio" aria-label="Avvia o ferma l'animazione">▶</button><input type="range" id="qd" min="0" max="${r.mappa.quadri.length - 1}" value="${QUI}" aria-label="Ora del radar"></div>
+  <div class="leg">${[["#78beff", "0,2"], ["#3c8cff", "1"], ["#28c878", "2,5"], ["#fadc3c", "5"], ["#ff9628", "10"], ["#f03c3c", "20"], ["#c83cdc", "50+"]].map(([a, b]) => `<span><i style="background:${a}"></i>${b}</span>`).join("")}<span>mm/h</span></div>
+  <p class="sub">Immagine delle ${oraM(r.immagine)}, ${r.ritardo} minuti fa. ${D.RE ? "Aggiornamento non riuscito, riprovo. " : ""}Affidabile soprattutto entro 20-30 minuti: i temporali che nascono sul posto non si possono anticipare. Il radar non distingue pioggia e neve.</p></section>`;
+}
+const Z = 8, mX = (lo) => (lo + 180) / 360 * 2 ** Z * 256, mY = (la) => (1 - Math.asinh(Math.tan(la * Math.PI / 180)) / Math.PI) / 2 * 2 ** Z * 256;
+function mappa() {
+  const el = $("#map"), D = DATI[SCELTO], r = D && D.R; if (!el || !r) return; const m = r.mappa, w = el.clientWidth, h = el.clientHeight, x = mX(m.lon), y = mY(m.lat), lato = 2 * (mX(m.lon + m.dl) - x), N = 2 ** Z; let t = "";
+  for (let i = Math.floor((x - w / 2) / 256); i <= Math.floor((x + w / 2) / 256); i++) for (let j = Math.floor((y - h / 2) / 256); j <= Math.floor((y + h / 2) / 256); j++) if (j >= 0 && j < N) t += `<img class="t" alt="" referrerpolicy="strict-origin-when-cross-origin" src="https://tile.openstreetmap.org/${Z}/${i}/${j}.png" style="transform:translate(${Math.round(i * 256 - x + w / 2)}px,${Math.round(j * 256 - y + h / 2)}px)">`;
+  el.innerHTML = t + `<img class="r" id="qi" alt="" style="width:${lato}px;height:${lato}px;left:${w / 2 - lato / 2}px;top:${h / 2 - lato / 2}px"><span class="q"></span><span class="o" id="qo"></span><span class="c">Radar-DPC <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it" target="_blank" rel="noopener">CC BY-SA</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span>`; quadro();
+}
+function quadro() { const r = (DATI[SCELTO] || {}).R, i = $("#qi"); if (!r || !i) return; QUI = Math.min(QUI, r.mappa.quadri.length - 1); const q = r.mappa.quadri[QUI]; i.src = "data:image/png;base64," + q.png; $("#qo").textContent = oraM(q.t) + (q.prev ? " previsto" : ""); $("#qd").value = QUI; }
+function gioca(si) { clearInterval(GIOCA); GIOCA = null; if (si) GIOCA = setInterval(() => { const r = (DATI[SCELTO] || {}).R; if (!r) return; QUI = (QUI + 1) % r.mappa.quadri.length; quadro(); }, 600); const b = $("#gio"); if (b) b.textContent = si ? "⏸" : "▶"; }
+
+/* ---------- previsioni ---------- */
+function vRischi(M) {
+  const L = M.ore.slice(0, 48), mx = (f) => L.reduce((a, o) => f(o) > f(a) ? o : a, L[0]), q = (o) => `${iso(o.ts) === oggi() ? "oggi" : fGG.format(o.ts * 1e3)} alle ${ora(o.ts)}`, t = mx((o) => o.temporale), v = mx((o) => o.raffica || 0), ne = L.reduce((s, o) => s + o.neve, 0), n = L.find((o) => o.neve >= .1), pi = L.reduce((s, o) => s + o.pioggia, 0), pr = mx((o) => o.prob);
+  const b = (tit, si, a, s) => `<div><span class="sub">${tit}</span><b class="${si ? "si" : "no"}">${a}</b><span class="sub">${s}</span></div>`;
+  return `<section class="card"><h2>Rischi nelle prossime 48 ore</h2><div class="ris">${b("Vento", (v.raffica || 0) >= 40, `raffiche ${n0(v.raffica)} km/h`, `da ${daDove(v.dir)}, ${q(v)}`)}${b("Pioggia", pr.prob >= 50, pi < .2 ? "asciutto" : n1(pi) + " mm", pi < .2 ? "" : `più probabile ${q(pr)}`)}${b("Temporali", t.temporale >= 30, t.temporale >= 60 ? "probabili" : t.temporale >= 30 ? "possibili" : t.temporale >= 10 ? "poco probabili" : "nessuno", t.temporale >= 10 ? q(t) + ", con rischio grandine" : "")}${b("Neve", ne >= .5, ne < .1 ? "nessuna" : n1(ne) + " cm", n ? "da " + q(n) : "")}</div></section>`;
+}
+function vOre(M) {
+  let g = ""; return `<section class="card"><h2>Ora per ora</h2><div class="ore num">${M.ore.slice(0, 48).map((o) => { const d = iso(o.ts), nd = d !== g; g = d; return `<div class="o1 ${nd ? "nd" : ""}"><span class="s">${nd ? fGG.format(o.ts * 1e3) + " " : ""}${ora(o.ts)}</span><span class="ico" role="img" aria-label="${CO[o.cond][1]}">${CO[o.cond][0]}</span><b>${n0(o.t)}°</b><span class="s ${o.prob >= 30 ? "pg" : ""}">${o.prob >= 10 ? o.prob + "%" : "–"}</span><span class="s ${o.pioggia >= .1 ? "pg" : ""}">${o.pioggia >= .1 ? n1(o.pioggia) + " mm" : "&nbsp;"}</span>${freccia(o.dir)}<span class="v">${n0(o.vento)}</span><span class="s">raf ${n0(o.raffica)}</span><span class="s">${sig(o.dir)}</span></div>`; }).join("")}</div><p class="sub">La freccia indica dove va il vento, la sigla da dove arriva. Vento e raffiche in km/h. La percentuale è la quota di modelli che prevede pioggia, pesata per precisione.</p></section>`;
+}
+function vGiorni(M) {
+  const gara = (luogo() || {}).gara;
+  return `<section class="card"><h2>Prossimi giorni</h2>${M.giorni.filter((g) => g.ore >= 4).map((g) => `<div class="gio num"><span class="a">${g.data === oggi() ? "oggi" : fGG.format(g.ts * 1e3)}<br><span class="sub">${+g.data.slice(8)}</span></span><span class="ico" role="img" aria-label="${CO[g.cond][1]}">${CO[g.cond][0]}</span><span class="d">${g.data === gara ? `<b style="color:var(--acc)">Giorno di gara</b><br>` : ""}<b>${g.pioggia >= .2 ? `${n1(g.pioggia)} mm (${g.prob}%)` : "asciutto"}</b>${g.neve >= .5 ? `, neve ${n1(g.neve)} cm` : ""}${g.temporale >= 30 ? ", temporali" : ""}<br>vento ${n0(g.vento)}, raffiche ${n0(g.raffica)} km/h da ${sig(g.dir)}</span><span class="tt">${n0(g.max)}° <span class="sub">${n0(g.min)}°</span><br><span class="fid ${g.fid}">${g.fid}</span></span></div>`).join("")}<p class="sub">Alta, media o bassa è l'accordo fra i modelli: con "bassa" ricontrolla più avanti.</p></section>`;
+}
+const LG = () => innerWidth < 700 ? 340 : 640;
+const MISURE = { vento: ["Vento", 2, "km/h", "vento"], raffica: ["Raffiche", 3, "km/h", "raffica"], pioggia: ["Pioggia", 1, "mm", "pioggia"], temp: ["Temp.", 0, "°", "t"] };
+function vModelli(M) {
+  const [, ix, u, kk] = MISURE[MIS], L = M.ore.slice(0, 49), W = LG(), H = W < 500 ? 200 : 230, sx = 34, dx = 8, su = 12, giu = 24, X = (i) => sx + i * (W - sx - dx) / (L.length - 1), tutti = L.flatMap((o) => Object.values(o.mod).map((m) => m[ix]).filter((x) => x != null));
+  let lo = MIS === "temp" ? Math.floor((Math.min(...tutti) - 1) / 5) * 5 : 0, hi = Math.max(...tutti, MIS === "pioggia" ? 2 : lo + 5), st = [1, 2, 5, 10, 20, 50].find((s) => (hi - lo) / s <= 5) || 50; hi = lo + Math.ceil((hi - lo) / st) * st;
+  const Y = (v) => su + (H - su - giu) * (1 - (v - lo) / (hi - lo)), path = (f) => { let s = "", on = false; L.forEach((o, i) => { const v = f(o); if (v == null) { on = false; return; } s += `${on ? "L" : "M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`; on = true; }); return s; }, est = L.map((o) => { const v = Object.values(o.mod).map((m) => m[ix]).filter((x) => x != null); return [Math.min(...v), Math.max(...v)]; });
+  const banda = "M" + est.map((e, i) => `${X(i).toFixed(1)} ${Y(e[1]).toFixed(1)}`).join("L") + "L" + est.map((e, i) => `${X(i).toFixed(1)} ${Y(e[0]).toFixed(1)}`).reverse().join("L") + "Z"; let gr = ""; for (let v = lo; v <= hi; v += st) gr += `<line x1="${sx}" x2="${W - dx}" y1="${Y(v)}" y2="${Y(v)}" stroke="#22304d"/><text x="${sx - 6}" y="${Y(v) + 4}" text-anchor="end" fill="#8ea3c0" font-size="12">${v}</text>`;
+  L.forEach((o, i) => { if (+ora(o.ts) % 12 === 0) gr += `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" fill="#8ea3c0" font-size="12">${+ora(o.ts) === 0 ? fGG.format(o.ts * 1e3) : "12"}</text>`; });
+  const m = M.modelli.find((x) => x.id === MOD), H6 = L.filter((o, i) => i % 6 === 0);
+  return `<section class="card"><h2>Modelli a confronto</h2><div class="seg" role="group" aria-label="Grandezza">${Object.entries(MISURE).map(([k, x]) => `<button data-a="mis" data-v="${k}" class="${MIS === k ? "on" : ""}" aria-pressed="${MIS === k}">${x[0]}</button>`).join("")}</div>
+  <div class="gr" id="gr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${MISURE[MIS][0]} nelle prossime 48 ore, ${u}">${gr}<path d="${banda}" fill="#4fd1e8" opacity=".16"/><path d="${path((o) => o[kk])}" fill="none" stroke="#4fd1e8" stroke-width="2.5" stroke-linejoin="round"/>${m ? `<path d="${path((o) => (o.mod[MOD] || [])[ix])}" fill="none" stroke="#f6b93b" stroke-width="2" stroke-dasharray="6 4"/>` : ""}<line id="cr" y1="${su}" y2="${H - giu}" stroke="#8ea3c0" visibility="hidden"/></svg><div class="tip" id="tip" hidden></div></div>
+  <div class="leg"><span><i style="background:#4fd1e8"></i>modelli incrociati</span><span><i style="background:#4fd1e8;opacity:.3"></i>dal più basso al più alto</span>${m ? `<span><i style="background:#f6b93b"></i>${esc(m.nome)}</span>` : ""}<span>${u}</span></div>
+  <div class="mods" role="group" aria-label="Mostra un modello">${M.modelli.map((x) => `<button data-a="mod" data-v="${x.id}" class="${MOD === x.id ? "on" : ""}" aria-pressed="${MOD === x.id}">${esc(x.nome)}</button>`).join("")}</div>
+  <details id="det" ${TAB ? "open" : ""}><summary>Tabella ogni 6 ore</summary><div class="tab num"><table><tr><th>${u}</th>${H6.map((o) => `<th>${fGG.format(o.ts * 1e3)} ${ora(o.ts)}</th>`).join("")}</tr><tr><td><b>Incrociati</b></td>${H6.map((o) => `<td><b>${MIS === "pioggia" ? n1(o[kk]) : n0(o[kk])}</b></td>`).join("")}</tr>${M.modelli.map((x) => `<tr><td>${esc(x.nome)}</td>${H6.map((o) => { const v = (o.mod[x.id] || [])[ix]; return `<td>${v == null ? "–" : MIS === "pioggia" ? n1(v) : n0(v)}</td>`; }).join("")}</tr>`).join("")}</table></div></details></section>`;
+}
+
+/* ---------- analisi IA: parte solo dal pulsante ---------- */
+const SCHEMA = () => iaOgg({ sintesi: iaTx, finestra: iaTx, disaccordi: iaTx, rischi: iaLista(iaTx), pesca: iaLista(iaTx), fiducia: { type: "string", enum: ["alta", "media", "bassa"] } });
+async function analizza() {
+  const k = SCELTO, D = DATI[k], M = D && D.M; if (!M || (AI[k] || {}).busy) return; const g = (luogo() || {}).gara, nomi = Object.fromEntries(M.modelli.map((m) => [m.id, m.nome])); AI[k] = { busy: true }; disegna();
+  const lim = g ? M.ore.filter((o) => iso(o.ts) === g) : [], ore = [...new Set([...M.ore.slice(0, 36), ...lim])];
+  const righe = ore.map((o) => `${iso(o.ts)} ${ora(o.ts)} | ${CO[o.cond][1]} | ${n1(o.t)}° | pioggia ${o.pioggia} mm, ${o.npio}/${o.ntot} modelli, max ${o.piomax} | neve ${o.neve} cm | temporali ${o.temporale}% | vento ${o.vento} raffiche ${o.raffica} (max ${o.rafmax}) da ${daDove(o.dir)} | ${o.p} hPa | accordo ${o.fid}`).join("\n");
+  const conf = ore.filter((o, i) => i % 6 === 0 || o.fid === "bassa").slice(0, 14).map((o) => `${iso(o.ts)} ${ora(o.ts)}: ` + Object.entries(o.mod).map(([m, v]) => `${nomi[m]} ${n1(v[0])}°/${v[1] ?? "?"}mm/${v[2] ?? "?"}-${v[3] ?? "?"}km/h`).join("; ")).join("\n");
+  const gio = M.giorni.map((x) => `${x.data}: ${CO[x.cond][1]}, ${x.min}/${x.max}°, ${x.pioggia} mm (${x.prob}%), raffiche ${x.raffica} km/h, accordo ${x.fid}`).join("\n"), r = D.R;
+  try {
+    const x = await iaChiedi({ impegno: "medium", schema: SCHEMA(), sistema: "Sei un previsore meteo che scrive in italiano per un pescatore agonista di feeder esperto. Usa solo i numeri forniti: non inventare dati, livelli dei fiumi o catture. Frasi brevi e concrete, con ore e valori. Dove i modelli non concordano dillo e nomina quali. Per pioggia e temporali entro un'ora conta il radar; fino a 48 ore pesano di più ICON-2I, ICON-D2, AROME e ALADIN; oltre, ECMWF. sintesi: 2-3 frasi. finestra: le ore migliori per pescare e perché. disaccordi: dove i modelli divergono, o che concordano. rischi: solo quelli reali, lista vuota se non ce ne sono; con temporali ricorda di chiudere le canne e allontanarsi dall'acqua. pesca: 2-4 indicazioni pratiche legate a vento, pioggia, pressione e temperatura (direzione del lancio, peso del pasturatore, ombrellone, vestiario), presentate come indicazioni e non certezze.", contenuto: `Luogo: ${nomeL()}${g ? `, gara il ${g}` : ""}. Adesso: ${fDL.format(Date.now())}, ore ${oraM(Date.now() / 1e3)}.\n\nRADAR: ${r ? fraseR(r)[0] + (r.verso ? `. Spostamento verso ${r.verso} a ${r.velocita} km/h` : "") + (r.vicina ? `. Pioggia più vicina a ${r.vicina.km} km verso ${r.vicina.da}` : "") : "non disponibile"}\n\nMODELLI INCROCIATI, ORA PER ORA:\n${righe}\n\nSINGOLI MODELLI (temperatura/pioggia/vento-raffiche):\n${conf}\n\nGIORNI:\n${gio}` });
+    AI[k] = { d: x.dati, costo: x.costo, at: Date.now() };
+  } catch (e) { AI[k] = { err: e.message }; } if (SCELTO === k) disegna();
+}
+function vIA() {
+  const a = AI[SCELTO] || {}, d = a.d, li = (L) => `<ul>${L.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  return `<section class="card ia"><h2>Analisi per la pesca</h2>${d ? `<p>${esc(d.sintesi)}</p><h3>Ore migliori</h3><p>${esc(d.finestra)}</p>${d.rischi.length ? `<h3>Rischi</h3>${li(d.rischi)}` : ""}<h3>In pesca</h3>${li(d.pesca)}<h3>Accordo fra i modelli</h3><p>${esc(d.disaccordi)}</p><p class="sub">Fatta alle ${oraM(a.at / 1e3)}, fiducia ${d.fiducia}, costo ${iaCosto(a.costo)}.</p>` : `<p class="sub">Claude legge radar e tutti i modelli per questo luogo e ti dice le ore migliori, i rischi e dove i modelli non concordano.</p>`}${a.err ? `<p class="err">Non riuscita: ${esc(a.err)}</p>` : ""}<button class="btn ${d ? "" : "pri"}" data-a="ia" ${a.busy || !IA.chiave ? "disabled" : ""}>${a.busy ? "Analizzo…" : d ? "Rifai l'analisi" : "Analizza"}</button>${IA.chiave ? "" : `<p class="sub">Serve la chiave IA già usata in Pesca e Spese.</p>`}</section>`;
+}
+const iaPronta = () => { if (DATI[SCELTO] && DATI[SCELTO].M) disegna(); };
+
+function disegna() {
+  const D = DATI[SCELTO] || {}, M = D.M, y = scrollY, sc = ($(".ore") || {}).scrollLeft || 0; $("#tit").textContent = SCELTO === "casa" ? "Meteo" : nomeL();
+  if (!PRONTO) { $("#main").innerHTML = `<div class="avv">${window.parent === window ? "Apri il Meteo da Casa Panel: i dati arrivano da Home Assistant." : "Mi collego a Home Assistant…"}</div>`; return; }
+  const o = M && M.ore[0], capo = M ? `<section class="card" style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><span style="font-size:44px;line-height:1">${CO[o.cond][0]}</span><div style="flex:1;min-width:0"><div style="font-size:30px;font-weight:700;line-height:1.1" class="num">${n0(o.t)}°</div><div class="sub">${CO[o.cond][1]}, umidità ${n0(o.um)}%, ${n0(o.p)} hPa</div></div><div style="text-align:center" class="num">${freccia(o.dir, 26)}<b>${n0(o.vento)} km/h</b><div class="sub">raffiche ${n0(o.raffica)}, ${sig(o.dir)}</div></div></section>` : "";
+  const no = `<section class="card"><h2>Previsioni</h2><p class="${D.ME ? "err" : "sub"}">${D.ME ? "Previsioni non disponibili: " + esc(D.ME) : "Incrocio i modelli…"}</p></section>`;
+  $("#main").innerHTML = capo + `<div class="g due"><div class="g" style="align-content:start">${vRadar(D)}${M ? vGiorni(M) : ""}</div><div class="g" style="align-content:start">${M ? vRischi(M) + vOre(M) + vModelli(M) + vIA() : no}</div></div>${M ? `<p class="sub">${M.modelli.length} modelli incrociati alle ${oraM(M.letto)}${D.ME ? ", aggiornamento non riuscito" : ""}. Dati: <a style="color:inherit" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (DWD, Météo-France, ECMWF, NOAA, ItaliaMeteo-ARPAE, CHMI, Met Office) e Radar-DPC, Dipartimento della Protezione Civile.</p>` : ""}`;
+  mappa(); const e = $(".ore"); if (e) e.scrollLeft = sc; scrollTo(0, y); if (GIOCA) $("#gio").textContent = "⏸";
+}
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, v = b.dataset.v;
+  if (a === "luogo") vai(v); if (a === "mis") { MIS = v; disegna(); } if (a === "mod") { MOD = MOD === v ? "" : v; disegna(); } if (a === "gioca") gioca(!GIOCA); if (a === "ia") analizza();
+});
+function vai(v) { SCELTO = v; gioca(false); const R = (DATI[v] || {}).R; if (R) QUI = Math.max(0, R.mappa.quadri.findLastIndex((x) => !x.prev)); disegnaChip(); disegna(); carica(); }
+document.addEventListener("change", (ev) => { if (ev.target.id === "altri" && ev.target.value) vai(ev.target.value); });
+document.addEventListener("input", (ev) => { if (ev.target.id === "qd") { gioca(false); QUI = +ev.target.value; quadro(); } });
+document.addEventListener("toggle", (ev) => { if (ev.target.id === "det") TAB = ev.target.open; }, true);
+document.addEventListener("pointermove", mira); document.addEventListener("pointerdown", mira);
+function mira(ev) {
+  const g = ev.target.closest && ev.target.closest("#gr"), t = $("#tip"), c = $("#cr"); if (!t || !c) return; if (!g) { t.hidden = true; c.setAttribute("visibility", "hidden"); return; }
+  const M = DATI[SCELTO].M, L = M.ore.slice(0, 49), r = g.getBoundingClientRect(), i = Math.max(0, Math.min(L.length - 1, Math.round(((ev.clientX - r.left) / r.width * LG() - 34) / (LG() - 42) * (L.length - 1)))), o = L[i], [, ix, u, kk] = MISURE[MIS], v = Object.values(o.mod).map((m) => m[ix]).filter((x) => x != null), f = MIS === "pioggia" ? n1 : n0, x = 34 + i * (LG() - 42) / (L.length - 1);
+  c.setAttribute("x1", x); c.setAttribute("x2", x); c.setAttribute("visibility", "visible"); t.hidden = false; t.innerHTML = `<b>${fGG.format(o.ts * 1e3)} ${ora(o.ts)}: ${f(o[kk])} ${u}</b><br>modelli da ${f(Math.min(...v))} a ${f(Math.max(...v))}${MIS === "vento" || MIS === "raffica" ? `<br>da ${daDove(o.dir)}` : ""}${MOD && o.mod[MOD] ? `<br>${esc(M.modelli.find((m) => m.id === MOD).nome)}: ${f(o.mod[MOD][ix])}` : ""}`;
+  t.style.left = Math.max(0, Math.min(r.width - t.offsetWidth, x / LG() * r.width - t.offsetWidth / 2)) + "px";
+}
+let rs; addEventListener("resize", () => { clearTimeout(rs); rs = setTimeout(mappa, 200); });
+disegnaChip(); disegna(); leggiCampi(); if (window.parent !== window) window.parent.postMessage({ tipo: "meteo-ciao" }, "*");
+</script></body></html>

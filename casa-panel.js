@@ -22,6 +22,8 @@
  *                                                                     stesso repository/token delle Spese, o carrello_repo/carrello_token)
  *   carrello_ia: ai_task.carrello_lettura                            (facoltativo: AI Task di HA che legge le foto. La chiave sta solo in HA)
  *   carrello_ia_analisi: ai_task.carrello_analisi                    (facoltativo: AI Task più capace, rilegge quando i conti non tornano)
+ *   meteo_url: https://0dade0.github.io/casa-panel/meteo.html        (tab "Meteo": radar e modelli incrociati; facoltativo, il tab compare
+ *                                                                     da solo quando in HA c'è l'integrazione Casa Meteo)
  *   salute_scadenze: input_text.salute_scadenze                       (facoltativo: riceve SOLO le date delle prossime scadenze
  *                                                                     per l'avviso generico e la notifica, nessun dato sanitario)
  *   ia_chiave: sk-ant-...                                            (facoltativa: chiave API di Claude per i pulsanti IA di Salute, Spese,
@@ -29,7 +31,7 @@
  *   ia_credito: input_number.claude_credito                          (facoltativo: aiutante con il credito Claude stimato; lo crea
  *                                                                     il pannello la prima volta che un amministratore scrive il saldo)
  */
-const CP_VERSION = '1.15.0';
+const CP_VERSION = '1.16.0';
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -145,12 +147,12 @@ class CasaPanel extends HTMLElement {
     const old = this._hass;
     this._hass = h;
     if (!this._root) this._init();
-    if (!this._wxSub && this._weatherId()) this._subscribeWeather();
+    if (this._weatherId() && this._wxId !== this._weatherId()) this._subscribeWeather();
     if (!old || this._watchedChanged(old, h)) this._schedule();
   }
 
   connectedCallback() {
-    if (this._root && !this._onMsg) { this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); }; window.addEventListener('message', this._onMsg); }
+    if (this._root && !this._onMsg) { this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); this._meteoMsg(ev); }; window.addEventListener('message', this._onMsg); }
     if (!this._timer) {
       this._timer = setInterval(() => {
         this._tick++;
@@ -181,7 +183,10 @@ class CasaPanel extends HTMLElement {
   }
   _excluded(id) { return this._cfg.escludi.some((r) => r.test(id)); }
   _locked() { const b = this._cfg.blocco; return !!(b && this._st(b) && this._v(b) !== 'disarmed'); }
-  _weatherId() { return this._cfg.meteo || Object.keys(this._hass?.states || {}).find((k) => k.startsWith('weather.')); }
+  /* con l'integrazione Casa Meteo la Home usa i modelli incrociati; se non risponde torna l'entità di prima */
+  _meteoOk() { return !!this._hass?.states?.['weather.casa_meteo']; }
+  _meteoUrl() { return this._meteoOk() ? this._cfg.meteo_url || 'https://0dade0.github.io/casa-panel/meteo.html' : ''; }
+  _weatherId() { const cm = this._hass?.states?.['weather.casa_meteo']; if (cm && !['unavailable', 'unknown'].includes(cm.state)) return cm.entity_id; return this._cfg.meteo || Object.keys(this._hass?.states || {}).find((k) => k.startsWith('weather.') && k !== 'weather.casa_meteo'); }
 
   _watchedIds() {
     if (this._watch && this._watchAt > Date.now() - 60000) return this._watch;
@@ -197,7 +202,7 @@ class CasaPanel extends HTMLElement {
     c.telecamere.forEach((t) => add(t.entita));
     Object.values(c.sicurezza).flat().forEach(add);
     if (c.esterno) { add(c.esterno.temperatura); add(c.esterno.umidita); }
-    add(c.blocco); add(this._weatherId()); add(this._saluteEnt()); add(this._acquaEnt());
+    add(c.blocco); add(this._weatherId()); add('weather.casa_meteo'); add('binary_sensor.casa_meteo_pioggia_in_arrivo_casa'); add('sensor.casa_meteo_radar_casa'); add(this._saluteEnt()); add(this._acquaEnt());
     this._btProxies().forEach((p) => p.ids.forEach(add));
     Object.keys(this._hass.states).forEach((k) => { if (/^(person|switch|light|fan|cover|vacuum|lock|camera|media_player)\./.test(k)) ids.add(k); });
     this._watch = [...ids]; this._watchAt = Date.now();
@@ -260,6 +265,7 @@ class CasaPanel extends HTMLElement {
   _subscribeWeather() {
     const id = this._weatherId();
     if (!id || !this._hass.connection) return;
+    (this._wxSub || []).forEach((p) => p.then((f) => f && f()).catch(() => null)); this._wxId = id; this._fcH = this._fcD = null;
     this._wxSub = ['hourly', 'daily'].map((type) =>
       this._hass.connection.subscribeMessage((ev) => { if (type === 'hourly') this._fcH = ev.forecast; else this._fcD = ev.forecast; this._schedule(); },
         { type: 'weather/subscribe_forecast', entity_id: id, forecast_type: type }).catch(() => null));
@@ -276,7 +282,7 @@ class CasaPanel extends HTMLElement {
     this._xf = this._root.querySelector('.xframe');   // pagina esterna (tab Crypto): resta caricata anche cambiando tab
     this._wrap = this._root.querySelector('.wrap');
     // tab Salute: la pagina manda solo le date delle prossime scadenze (nessun nome né contenuto sanitario)
-    this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); };
+    this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); this._meteoMsg(ev); };
     window.addEventListener('message', this._onMsg);
     this._onResize = () => { this._fitKey = ''; this._render(true); };
     window.addEventListener('resize', this._onResize);
@@ -572,6 +578,7 @@ class CasaPanel extends HTMLElement {
       ...(this._cfg.salute_url ? [['salute', 'mdi:heart-pulse', 'Salute']] : []),
       ...(this._cfg.libreria_url ? [['libreria', 'mdi:bookshelf', 'Libreria']] : []),
       ...(this._cfg.pesca_url ? [['pesca', 'mdi:fish', 'Pesca']] : []),
+      ...(this._meteoUrl() ? [['meteo', 'mdi:weather-partly-rainy', 'Meteo']] : []),
       ...(this._cfg.carrello_url ? [['carrello', 'mdi:cart-outline', 'Carrello']] : []),
     ];
     const lockIc = this._cfg.blocco ? (this._locked() ? 'mdi:lock-outline' : 'mdi:lock-open-variant-outline') : null;
@@ -581,16 +588,16 @@ class CasaPanel extends HTMLElement {
       + `<button class="tb ico ${this._tab === 'avvisi' ? 'on' : ''}" data-a="tab" data-t="avvisi">${ic('mdi:bell-outline')}${alerts.length ? `<b class="badge ${alerts[0].l}">${alerts.length}</b>` : ''}</button>`;
     // sul telefono la barra scorre: la scheda scelta resta visibile
     if (this._navTab !== this._tab) { this._navTab = this._tab; const on = this._nav.querySelector('.tb.on'); if (on) this._nav.scrollLeft = on.offsetLeft - (this._nav.clientWidth - on.offsetWidth) / 2; }
-    const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi, crypto: () => '', finanze: () => '', salute: () => '', libreria: () => '', pesca: () => '', carrello: () => '', frigate: this._vFrigate }[this._tab] || this._vCasa;
+    const fn = { casa: this._vCasa, clima: this._vClima, energia: this._vEnergia, telecamere: this._vCam, aria: this._vAria, comandi: this._vComandi, musica: this._vMusica, robot: this._vRobot, avvisi: this._vAvvisi, crypto: () => '', finanze: () => '', salute: () => '', libreria: () => '', pesca: () => '', carrello: () => '', meteo: () => '', frigate: this._vFrigate }[this._tab] || this._vCasa;
     this._main.innerHTML = `<section class="view v-${this._tab}">${fn.call(this, alerts)}</section>`;
     // tab esterni (Crypto, Spese): ogni pagina ha il suo iframe, creato una sola volta (i render periodici non lo ricaricano)
-    const xUrl = { crypto: this._cfg.crypto_url, finanze: this._cfg.finanze_url, salute: this._cfg.salute_url, libreria: this._cfg.libreria_url, pesca: this._cfg.pesca_url, carrello: this._cfg.carrello_url, frigate: this._frigateOk() ? this._cfg.frigate_url : '' }[this._tab] || '';
+    const xUrl = { crypto: this._cfg.crypto_url, finanze: this._cfg.finanze_url, salute: this._cfg.salute_url, libreria: this._cfg.libreria_url, pesca: this._cfg.pesca_url, carrello: this._cfg.carrello_url, meteo: this._meteoUrl(), frigate: this._frigateOk() ? this._cfg.frigate_url : '' }[this._tab] || '';
     if (xUrl) {
       let f = this._xf.querySelector(`iframe[data-t="${this._tab}"]`);
       if (f && f.dataset.src !== xUrl) { f.remove(); f = null; }
       if (!f) {
         f = document.createElement('iframe');
-        f.dataset.t = this._tab; f.dataset.src = xUrl; f.src = ['salute', 'finanze', 'libreria', 'pesca', 'carrello'].includes(this._tab) ? xUrl + (xUrl.includes('?') ? '&' : '?') + 'cp=' + CP_VERSION + '-' + Math.floor(Date.now() / 6e5) : xUrl; // la seconda parte cambia ogni 10 minuti: le pagine aggiornate su GitHub si vedono subito
+        f.dataset.t = this._tab; f.dataset.src = xUrl; f.src = ['salute', 'finanze', 'libreria', 'pesca', 'carrello', 'meteo'].includes(this._tab) ? xUrl + (xUrl.includes('?') ? '&' : '?') + 'cp=' + CP_VERSION + '-' + Math.floor(Date.now() / 6e5) : xUrl; // la seconda parte cambia ogni 10 minuti: le pagine aggiornate su GitHub si vedono subito
         f.referrerPolicy = 'no-referrer'; f.setAttribute('allow', 'clipboard-write; fullscreen; autoplay'); f.allowFullscreen = true;
         if (this._tab === 'finanze') f.addEventListener('load', () => { this._finanzeSync(f); this._iaSync(f, 'finanze'); });
         if (this._tab === 'salute') f.addEventListener('load', () => { this._saluteSync(f); this._iaSync(f, 'salute'); });
@@ -632,9 +639,22 @@ class CasaPanel extends HTMLElement {
   }
   /* chiave IA (Claude): solo alle pagine che la usano e solo al loro indirizzo, mai a Crypto o Frigate */
   _iaSync(f, t) {
-    const c = this._cfg, u = { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url, pesca: c.pesca_url }[t];
+    const c = this._cfg, u = { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url, pesca: c.pesca_url, meteo: this._meteoUrl() }[t];
     if (!c.ia_chiave || !u || !f.contentWindow) return;
     try { f.contentWindow.postMessage({ tipo: 'ia-chiave', chiave: String(c.ia_chiave).trim() }, new URL(u, location.href).origin); } catch (e) { /* senza chiave restano i pulsanti di copia */ }
+  }
+  /* tab Meteo: la pagina chiede radar e previsioni, qui si leggono da HA (integrazione Casa Meteo). Passano solo questi due comandi. */
+  async _meteoMsg(ev) {
+    const d = ev && ev.data, u = this._cfg && this._hass && this._xf ? this._meteoUrl() : '';
+    if (!d || !u || !['meteo-ciao', 'meteo-chiedi'].includes(d.tipo)) return;
+    const f = this._xf.querySelector('iframe[data-t="meteo"]'); let org;
+    if (!f || ev.source !== f.contentWindow) return;
+    try { org = new URL(u, location.href).origin; if (ev.origin !== org) return; } catch (e) { return; }
+    const di = (o) => { try { ev.source.postMessage(o, org); } catch (e) { /* pagina chiusa */ } };
+    if (d.tipo === 'meteo-ciao') { const t = this._st('sensor.casa_meteo_radar_telefono'); di({ tipo: 'meteo-pronto', telefono: !!t && t.state !== 'unavailable' && t.state !== 'unknown' }); this._iaSync(f, 'meteo'); return; }
+    const cmd = { radar: 'casa_meteo/radar', previsione: 'casa_meteo/previsione' }[d.cmd], p = d.punto || {}; if (!cmd) return;
+    const m = { type: cmd }; if (p.telefono === true) m.telefono = true; else if (Number.isFinite(p.lat) && Number.isFinite(p.lon)) { m.lat = p.lat; m.lon = p.lon; }
+    try { di({ tipo: 'meteo-esito', id: d.id, dati: await this._hass.callWS(m) }); } catch (e) { di({ tipo: 'meteo-esito', id: d.id, err: (e && e.message) || 'Home Assistant non raggiungibile' }); }
   }
   /* tab Libreria: stesso repository/token delle Spese (o libreria_repo/libreria_token), passati solo alla pagina Libreria */
   _libreriaSync(f) {
@@ -726,7 +746,7 @@ class CasaPanel extends HTMLElement {
   _iaCosto(ev) {
     const d = ev && ev.data, c = this._cfg;
     if (!d || d.tipo !== 'ia-costo' || !c || !this._xf) return;
-    const f = [...this._xf.querySelectorAll('iframe')].find((x) => x.contentWindow === ev.source), u = f && { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url, pesca: c.pesca_url, carrello: c.carrello_url }[f.dataset.t];
+    const f = [...this._xf.querySelectorAll('iframe')].find((x) => x.contentWindow === ev.source), u = f && { finanze: c.finanze_url, salute: c.salute_url, libreria: c.libreria_url, pesca: c.pesca_url, carrello: c.carrello_url, meteo: this._meteoUrl() }[f.dataset.t];
     if (!u) return;
     try { if (ev.origin !== new URL(u, location.href).origin) return; } catch (e) { return; }
     const v = Number(d.costo); if (!(v > 0 && v < 5)) return;
@@ -803,13 +823,14 @@ class CasaPanel extends HTMLElement {
     if (w) {
       const [wi, wl] = WX[w.state] || ['mdi:weather-cloudy', w.state];
       const tExt = c.esterno ? this._n(c.esterno.temperatura) : null;
+      const ra = this._st('binary_sensor.casa_meteo_pioggia_in_arrivo_casa'), pio = ra && ra.state === 'on' ? ra.attributes.testo : '';
       const hrs = (this._fcH || []).slice(0, 5).map((f) => {
         const d = new Date(f.datetime); const [fi] = WX[f.condition] || ['mdi:weather-cloudy'];
         return `<div class="hr"><small>${String(d.getHours()).padStart(2, '0')}</small>${ic(fi, 'wsm')}<b>${fmt(f.temperature)}°</b></div>`;
       }).join('');
-      meteo = `<div class="card wx" data-a="more" data-id="${wid}"><div class="wxnow">${ic(wi, 'wbig')}<div><div class="wt">${fmt(tExt ?? w.attributes.temperature, tExt != null ? 1 : 0)}°</div><div class="wl">${esc(wl)}</div>
+      meteo = `<div class="card wx" ${this._meteoUrl() ? 'data-a="tab" data-t="meteo"' : `data-a="more" data-id="${wid}"`}><div class="wxnow">${ic(wi, 'wbig')}<div><div class="wt">${fmt(tExt ?? w.attributes.temperature, tExt != null ? 1 : 0)}°</div><div class="wl">${esc(wl)}</div>
         ${c.esterno && this._n(c.esterno.umidita) != null ? `<small class="sub">${ic('mdi:water-percent', 'xs')} ${fmt(this._n(c.esterno.umidita))}% fuori</small>` : ''}</div></div>
-        <div class="wxh"><div class="ctl">Prossime ore</div><div class="hrs">${hrs || '<span class="sub">…</span>'}</div></div></div>`;
+        <div class="wxh"><div class="ctl"${pio ? ' style="color:#f6b93b"' : ''}>${pio ? esc(pio) : 'Prossime ore'}</div><div class="hrs">${hrs || '<span class="sub">…</span>'}</div></div></div>`;
       giorni = (this._fcD || []).slice(1, 5).map((f) => {
         const d = new Date(f.datetime); const [fi] = WX[f.condition] || ['mdi:weather-cloudy'];
         return `<div class="day"><small>${GG[d.getDay()]}</small>${ic(fi, 'wmd')}<b>${fmt(f.temperature)}°<span class="sub">/${fmt(f.templow)}°</span></b>${f.precipitation ? `<small class="rain">${fmt(f.precipitation, 0)} mm</small>` : '<small>&nbsp;</small>'}</div>`;
