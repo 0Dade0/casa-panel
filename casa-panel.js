@@ -36,7 +36,17 @@
  *                                                                     nessuno tocca. Per cambiare i tempi: { secondi: 60, pausa_minuti: 5,
  *                                                                     utenti: [tablet], schede: [casa, clima, ...], lato_minimo: 800 })
  */
-const CP_VERSION = '1.19.0';
+const CP_VERSION = '1.20.0';
+
+/* ---------- scheda chiesta da un link: homeassistant://navigate/?scheda=meteo (widget dell'iPhone). "luogo" vale solo per il Meteo ----------
+   HA porta la richiesta fino alla dashboard; resta qui finche' la scheda non esiste, poi si toglie dall'indirizzo. */
+let LINK = null;
+const leggiLink = () => {
+  const q = new URLSearchParams(location.search), t = q.get('scheda'); if (!t) return false;
+  LINK = { t, luogo: (q.get('luogo') || '').slice(0, 120), at: Date.now() }; q.delete('scheda'); q.delete('luogo');
+  try { const s = q.toString(); history.replaceState(history.state, '', location.pathname + (s ? '?' + s : '') + location.hash); } catch (e) { /* resta nell'indirizzo */ }
+  return true;
+};
 
 /* ---------- utilità ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -157,6 +167,8 @@ class CasaPanel extends HTMLElement {
   }
 
   connectedCallback() {
+    if (leggiLink() || LINK) this._schedule();
+    if (!this._onLink) { this._onLink = () => { if (leggiLink()) this._render(true); }; ['location-changed', 'popstate'].forEach((e) => window.addEventListener(e, this._onLink)); }
     if (this._root && !this._onMsg) { this._onMsg = (ev) => { this._saluteStato(ev); this._iaCosto(ev); this._libreriaUscite(ev); this._carrelloIa(ev); this._carrelloOff(ev); this._meteoMsg(ev); this._iaMsg(ev); }; window.addEventListener('message', this._onMsg); }
     if (!this._usato) { this._usato = () => { this._usatoAt = Date.now(); }; ['pointerdown', 'keydown', 'wheel'].forEach((e) => window.addEventListener(e, this._usato, { capture: true, passive: true })); }
     if (!this._scTimer) { this._tabAt = Date.now(); this._scTimer = setInterval(() => this._scorri(), 5000); }
@@ -168,6 +180,7 @@ class CasaPanel extends HTMLElement {
     }
   }
   disconnectedCallback() {
+    if (this._onLink) { ['location-changed', 'popstate'].forEach((e) => window.removeEventListener(e, this._onLink)); this._onLink = null; }
     if (this._onResize) { window.removeEventListener('resize', this._onResize); window.removeEventListener('orientationchange', this._onResize); }
     if (this._onMsg) { window.removeEventListener('message', this._onMsg); this._onMsg = null; }
     clearInterval(this._timer); this._timer = null;
@@ -594,6 +607,16 @@ class CasaPanel extends HTMLElement {
     return A.sort((a, b) => rank[a.l] - rank[b.l]);
   }
 
+  /* apre la scheda chiesta dal link; se non c'e' ancora (HA in avvio) riprova ai render successivi, per un minuto */
+  _apriLink() {
+    if (Date.now() - LINK.at > 60000) { LINK = null; return; }
+    if (!this.isConnected || !this._tabIds.includes(LINK.t)) return;
+    const { t, luogo } = LINK; LINK = null; this._tab = t; this._tabAt = this._usatoAt = Date.now(); this._main.scrollTop = 0;
+    if (t !== 'meteo' || !luogo) return;
+    this._meteoLuogo = luogo; const f = this._xf.querySelector('iframe[data-t="meteo"]');
+    if (f && this._meteoSu === f) { try { f.contentWindow.postMessage({ tipo: 'meteo-luogo', luogo }, new URL(this._meteoUrl(), location.href).origin); this._meteoLuogo = ''; } catch (e) { /* lo riceve all'apertura */ } }
+  }
+
   /* ----- render ----- */
   _render(force = false) {
     if (!this._hass || !this._cfg || !this._root) return;
@@ -614,6 +637,7 @@ class CasaPanel extends HTMLElement {
       ...(this._cfg.carrello_url ? [['carrello', 'mdi:cart-outline', 'Carrello']] : []),
     ];
     this._tabIds = tabs.map((t) => t[0]);
+    if (LINK) this._apriLink();
     const lockIc = this._cfg.blocco ? (this._locked() ? 'mdi:lock-outline' : 'mdi:lock-open-variant-outline') : null;
     this._nav.innerHTML = tabs.map(([id, i, l]) => `<button class="tb ${this._tab === id ? 'on' : ''}" data-a="tab" data-t="${id}">${ic(i)}<span>${l}</span></button>`).join('')
       + `<span class="sp"></span>`
@@ -711,7 +735,7 @@ class CasaPanel extends HTMLElement {
     try { org = new URL(u, location.href).origin; if (ev.origin !== org) return; } catch (e) { return; }
     const di = (o) => { try { ev.source.postMessage(o, org); } catch (e) { /* pagina chiusa */ } };
     if (d.tipo === 'meteo-tocco') { this._usatoAt = Date.now(); return; }
-    if (d.tipo === 'meteo-ciao') { const t = this._st('sensor.casa_meteo_radar_telefono'); di({ tipo: 'meteo-pronto', telefono: !!t && t.state !== 'unavailable' && t.state !== 'unknown' }); this._iaSync(f, 'meteo'); return; }
+    if (d.tipo === 'meteo-ciao') { const t = this._st('sensor.casa_meteo_radar_telefono'); di({ tipo: 'meteo-pronto', telefono: !!t && t.state !== 'unavailable' && t.state !== 'unknown', luogo: this._meteoLuogo || '' }); this._meteoLuogo = ''; this._meteoSu = f; this._iaSync(f, 'meteo'); return; }
     const cmd = { radar: 'casa_meteo/radar', previsione: 'casa_meteo/previsione' }[d.cmd], p = d.punto || {}; if (!cmd) return;
     const m = { type: cmd }; if (p.telefono === true) m.telefono = true; else if (Number.isFinite(p.lat) && Number.isFinite(p.lon)) { m.lat = p.lat; m.lon = p.lon; }
     try { di({ tipo: 'meteo-esito', id: d.id, dati: await this._hass.callWS(m) }); } catch (e) { di({ tipo: 'meteo-esito', id: d.id, err: (e && e.message) || 'Home Assistant non raggiungibile' }); }
